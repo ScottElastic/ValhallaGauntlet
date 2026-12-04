@@ -1,0 +1,327 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace ValhallaGauntlet.Arena
+{
+    /// <summary>One piece of the arena, relative to the arena's centre and facing.</summary>
+    internal readonly struct Placement
+    {
+        public readonly string Prefab;
+
+        /// <summary>x = right, y = up from the arena floor, z = towards the armory.</summary>
+        public readonly Vector3 Position;
+
+        /// <summary>Degrees, added to the arena's facing.</summary>
+        public readonly float Yaw;
+
+        /// <summary>What the round loop needs to find again (a station's stand, the table), or null.</summary>
+        public readonly string Role;
+
+        public Placement(string prefab, Vector3 position, float yaw, string role = null)
+        {
+            Prefab = prefab;
+            Position = position;
+            Yaw = yaw;
+            Role = role;
+        }
+    }
+
+    /// <summary>
+    /// Where every piece of the arena goes. Pure geometry: nothing here touches the world, so the
+    /// same settings always give the same arena and the round loop can recompute spawn points
+    /// from the stored settings.
+    ///
+    /// The arena is a regular octagon of stone walls. Side 0 faces the way the builder looked and
+    /// has the armory behind it, reached through an iron gate. The diagonal sides (1, 3, 5, 7)
+    /// each open into a walled pen that the waves spawn in. Each side is <see cref="Segments"/>
+    /// 4 m wall pieces long and <see cref="Rows"/> 2 m rows high.
+    /// </summary>
+    internal sealed class ArenaLayout
+    {
+        public const string Wall = "stone_wall_4x2";      // 4 x 2 x 1 m, pivot in the middle
+        public const string Pillar = "stone_pillar";      // 1 x 2 x 1 m, pivot in the middle
+        public const string Block1 = "stone_wall_1x1";    // 1 x 1 x 1 m
+        public const string Block2 = "stone_wall_2x1";    // 2 x 1 x 1 m
+        public const string Gate = "iron_grate";          // 2 x 3 m door, pivot 1 m above its foot
+        public const string Column = "blackmarble_column_3"; // 2 x 8 x 2 m, pivot in the middle
+        public const string Brazier = "piece_brazierfloor01"; // pivot 0.95 m above its foot
+        public const string Torch = "piece_groundtorch";  // pivot 0.65 m above its foot
+        public const string ArmorStand = "ArmorStand";
+        public const string ItemStand = "itemstand";      // wall-mounted
+        public const string Table = "piece_table_oak";    // 6.45 x 1.85 m
+
+        public const string RoleTable = "table";
+        public const string RoleArmorStand = "armor";     // "armor:<station>"
+        public const string RoleItemStand = "item";       // "item:<station>:<slot>"
+
+        public const int MaxStations = 8;
+
+        private static readonly float Tan22 = Mathf.Tan(22.5f * Mathf.Deg2Rad);
+        private static readonly float Cos22 = Mathf.Cos(22.5f * Mathf.Deg2Rad);
+
+        public readonly int Segments;
+        public readonly int Rows;
+        public readonly int Stations;
+
+        /// <summary>Length of one side's inner face.</summary>
+        public readonly float SideLength;
+
+        /// <summary>Centre to the middle of a side's inner face.</summary>
+        public readonly float Apothem;
+
+        /// <summary>Centre to an inner corner.</summary>
+        public readonly float CornerRadius;
+
+        public readonly List<Placement> Pieces = new List<Placement>();
+
+        /// <summary>Middle of each spawn pen, at floor level.</summary>
+        public readonly List<Vector3> SpawnPoints = new List<Vector3>();
+
+        /// <summary>Middle of the armory floor.</summary>
+        public Vector3 ArmoryCenter { get; private set; }
+
+        /// <summary>Farthest any piece reaches from the centre, horizontally.</summary>
+        public float Footprint { get; private set; }
+
+        public ArenaLayout(int segments, int rows, int stations)
+        {
+            // An even count puts a seam in the middle of every side, where gates and pens go.
+            Segments = Mathf.Max(4, segments + (segments & 1));
+            // The armory gate is 3 m tall and the wall above it is built from 1 m blocks up to 4 m.
+            Rows = Mathf.Max(3, rows);
+            Stations = Mathf.Clamp(stations, 1, MaxStations);
+
+            SideLength = 4f * Segments;
+            Apothem = SideLength / (2f * Tan22);
+            CornerRadius = Apothem / Cos22;
+
+            for (int side = 0; side < 8; side++)
+            {
+                AddSide(side);
+                AddCorner(side);
+            }
+
+            AddArmory();
+            AddCover();
+
+            foreach (Placement p in Pieces)
+            {
+                float reach = new Vector2(p.Position.x, p.Position.z).magnitude + 1.5f;
+                if (reach > Footprint) Footprint = reach;
+            }
+        }
+
+        /// <summary>
+        /// Whether a point (relative to the centre, as in <see cref="Placement.Position"/>) is
+        /// inside the walls: the octagon, the armory or a pen. The ground there has to be levelled;
+        /// outside it can stay as it is.
+        /// </summary>
+        public bool Covers(Vector3 p)
+        {
+            bool inOctagon = true;
+            for (int side = 0; side < 8; side++)
+            {
+                if (Vector3.Dot(p, Normal(side * 45f)) > Apothem + 1f) inOctagon = false;
+            }
+
+            if (inOctagon) return true;
+
+            for (int side = 0; side < 8; side++)
+            {
+                if (side != 0 && !IsPenSide(side)) continue;
+                float along = Vector3.Dot(p, Tangent(side * 45f));
+                float @out = Vector3.Dot(p, Normal(side * 45f)) - Apothem;
+                float halfWidth = side == 0 ? 9f : 5f;
+                float depth = side == 0 ? 14f : 10f;
+                if (Mathf.Abs(along) <= halfWidth && @out >= 0f && @out <= depth) return true;
+            }
+
+            return false;
+        }
+
+        private static bool IsPenSide(int side) => (side & 1) == 1;
+
+        /// <summary>Outward direction of a side.</summary>
+        private static Vector3 Normal(float yaw) => Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
+
+        /// <summary>Along a side, left to right as seen from the centre.</summary>
+        private static Vector3 Tangent(float yaw) => Quaternion.Euler(0f, yaw, 0f) * Vector3.right;
+
+        /// <summary>
+        /// A point on side <paramref name="side"/>: <paramref name="along"/> metres along it from its
+        /// middle, <paramref name="out"/> metres out from its inner face, <paramref name="up"/> above the floor.
+        /// </summary>
+        private Vector3 OnSide(int side, float along, float @out, float up)
+        {
+            float yaw = side * 45f;
+            return Normal(yaw) * (Apothem + @out) + Tangent(yaw) * along + Vector3.up * up;
+        }
+
+        private void Add(string prefab, Vector3 position, float yaw, string role = null) =>
+            Pieces.Add(new Placement(prefab, position, yaw, role));
+
+        private static float RowHeight(int row) => 1f + 2f * row;
+
+        private void AddSide(int side)
+        {
+            float yaw = side * 45f;
+            int middleLeft = Segments / 2 - 1;
+            int middleRight = Segments / 2;
+
+            for (int i = 0; i < Segments; i++)
+            {
+                float along = -SideLength / 2f + 2f + 4f * i;
+                bool middle = i == middleLeft || i == middleRight;
+                for (int row = 0; row < Rows; row++)
+                {
+                    if (middle && IsPenSide(side)) continue;         // open into the pen
+                    if (middle && side == 0 && row < 2) continue;    // armory gate, built below
+                    Add(Wall, OnSide(side, along, 0.5f, RowHeight(row)), yaw);
+                }
+            }
+
+            if (side == 0) AddArmoryGate();
+            else if (IsPenSide(side)) AddPen(side);
+        }
+
+        /// <summary>Fills the outer wedge where two sides meet.</summary>
+        private void AddCorner(int side)
+        {
+            float yaw = side * 45f + 22.5f;
+            for (int row = 0; row < Rows; row++)
+            {
+                Add(Pillar, Normal(yaw) * (CornerRadius + 0.5f) + Vector3.up * RowHeight(row), yaw);
+            }
+        }
+
+        /// <summary>The middle 8 m of side 0 below 4 m: a 2 m iron gate in 1 m stone blocks.</summary>
+        private void AddArmoryGate()
+        {
+            for (int level = 0; level < 4; level++)
+            {
+                float up = 0.5f + level;
+                foreach (float sign in new[] { -1f, 1f })
+                {
+                    Add(Block2, OnSide(0, sign * 3f, 0.5f, up), 0f);
+                    Add(Block1, OnSide(0, sign * 1.5f, 0.5f, up), 0f);
+                }
+
+                if (level == 3) Add(Block2, OnSide(0, 0f, 0.5f, up), 0f); // lintel
+            }
+
+            Add(Gate, OnSide(0, 0f, 0.5f, 1f), 0f);
+        }
+
+        /// <summary>An 8 x 8 m walled pen behind the opening in a diagonal side.</summary>
+        private void AddPen(int side)
+        {
+            float yaw = side * 45f;
+            for (int row = 0; row < Rows; row++)
+            {
+                float up = RowHeight(row);
+                foreach (float sign in new[] { -1f, 1f })
+                {
+                    Add(Wall, OnSide(side, sign * 4.5f, 3f, up), yaw + 90f);
+                    Add(Wall, OnSide(side, sign * 4.5f, 7f, up), yaw + 90f);
+                    Add(Wall, OnSide(side, sign * 2f, 9.5f, up), yaw);
+                    Add(Pillar, OnSide(side, sign * 4.5f, 9.5f, up), yaw);
+                }
+            }
+
+            SpawnPoints.Add(OnSide(side, 0f, 5f, 0f));
+        }
+
+        /// <summary>
+        /// A 16 x 12 m room behind side 0 (inside: 8 m either side of the gate, 1 to 13 m out),
+        /// with the gear stations along its walls and the dining table in the middle.
+        /// </summary>
+        private void AddArmory()
+        {
+            for (int row = 0; row < Rows; row++)
+            {
+                float up = RowHeight(row);
+                foreach (float sign in new[] { -1f, 1f })
+                {
+                    foreach (float @out in new[] { 3f, 7f, 11f })
+                    {
+                        Add(Wall, OnSide(0, sign * 8.5f, @out, up), 90f);
+                    }
+
+                    Add(Wall, OnSide(0, sign * 2f, 13.5f, up), 0f);
+                    Add(Wall, OnSide(0, sign * 6f, 13.5f, up), 0f);
+                    Add(Pillar, OnSide(0, sign * 8.5f, 13.5f, up), 0f);
+                }
+            }
+
+            ArmoryCenter = OnSide(0, 0f, 7f, 0f);
+            Add(Table, ArmoryCenter, 0f, RoleTable);
+
+            foreach (float sign in new[] { -1f, 1f })
+            {
+                Add(Torch, OnSide(0, sign * 7.3f, 1.8f, 0.65f), 0f);
+                Add(Torch, OnSide(0, sign * 7.3f, 12.2f, 0.65f), 0f);
+            }
+
+            for (int station = 0; station < Stations; station++)
+            {
+                AddStation(station);
+            }
+        }
+
+        /// <summary>
+        /// Stations 0-3 stand along the back wall, 4-5 on the left wall and 6-7 on the right.
+        /// Each is an armor stand with two item stands on the wall behind it.
+        /// </summary>
+        private void AddStation(int station)
+        {
+            Vector3 wallPoint;   // on the wall's inner face, at floor level
+            Vector3 inward;      // from the wall into the room
+            if (station < 4)
+            {
+                wallPoint = OnSide(0, -6f + 4f * station, 13f, 0f);
+                inward = -Vector3.forward;
+            }
+            else
+            {
+                float sign = station < 6 ? -1f : 1f;
+                float @out = (station & 1) == 0 ? 4.5f : 9.5f;
+                wallPoint = OnSide(0, sign * 8f, @out, 0f);
+                inward = new Vector3(-sign, 0f, 0f);
+            }
+
+            Vector3 along = Vector3.Cross(Vector3.up, inward);
+            float facing = Quaternion.LookRotation(inward).eulerAngles.y;
+
+            Add(ArmorStand, wallPoint + inward * 0.6f, facing, $"{RoleArmorStand}:{station}");
+            Add(ItemStand, wallPoint + along * -1.1f + Vector3.up * 1.5f, facing, $"{RoleItemStand}:{station}:0");
+            Add(ItemStand, wallPoint + along * 1.1f + Vector3.up * 1.5f, facing, $"{RoleItemStand}:{station}:1");
+        }
+
+        /// <summary>
+        /// Tall columns on the diagonals (in line with the pens), low walls between them, and a
+        /// brazier in every corner for light.
+        /// </summary>
+        private void AddCover()
+        {
+            float columnRadius = Apothem * 0.38f;
+            float wallRadius = Apothem * 0.55f;
+            for (int i = 0; i < 4; i++)
+            {
+                float diagonal = 45f + 90f * i;
+                Add(Column, Normal(diagonal) * columnRadius + Vector3.up * 4f, diagonal);
+
+                float cardinal = 90f * i;
+                foreach (float sign in new[] { -1f, 1f })
+                {
+                    Add(Wall, Normal(cardinal) * wallRadius + Tangent(cardinal) * (sign * 2f) + Vector3.up, cardinal);
+                }
+            }
+
+            for (int corner = 0; corner < 8; corner++)
+            {
+                float yaw = corner * 45f + 22.5f;
+                Add(Brazier, Normal(yaw) * (CornerRadius - 1.5f) + Vector3.up * 0.95f, yaw);
+            }
+        }
+    }
+}

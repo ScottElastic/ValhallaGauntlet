@@ -1,0 +1,101 @@
+using HarmonyLib;
+using UnityEngine;
+
+namespace ValhallaGauntlet.Arena
+{
+    /// <summary>
+    /// Marks the arena's pieces in their saved data and keeps them intact: no damage, no wear,
+    /// no hammer removal, and torches that never run out. The mark travels with the piece's ZDO,
+    /// so it holds after a restart and on every player's game.
+    /// </summary>
+    internal static class ArenaPieces
+    {
+        /// <summary>Set (to 1) on every arena piece.</summary>
+        public static readonly int ArenaKey = "ValhallaGauntlet.Arena".GetStableHashCode();
+
+        /// <summary>A station's stand or the table, see <see cref="ArenaLayout"/>.</summary>
+        public static readonly int RoleKey = "ValhallaGauntlet.Role".GetStableHashCode();
+
+        // The build settings, stored on the table so the arena can be found and recomputed.
+        public static readonly int CenterKey = "ValhallaGauntlet.Center".GetStableHashCode();
+        public static readonly int YawKey = "ValhallaGauntlet.Yaw".GetStableHashCode();
+        public static readonly int SegmentsKey = "ValhallaGauntlet.Segments".GetStableHashCode();
+        public static readonly int RowsKey = "ValhallaGauntlet.Rows".GetStableHashCode();
+        public static readonly int StationsKey = "ValhallaGauntlet.Stations".GetStableHashCode();
+
+        public static bool IsArena(ZNetView nview)
+        {
+            if (!nview) return false;
+            ZDO zdo = nview.GetZDO();
+            return zdo != null && zdo.GetInt(ArenaKey) == 1;
+        }
+
+        /// <summary>Marks a piece this game has just created and owns.</summary>
+        public static void Tag(GameObject piece, string role)
+        {
+            ZDO zdo = piece.GetComponent<ZNetView>().GetZDO();
+            zdo.Set(ArenaKey, 1);
+            if (!string.IsNullOrEmpty(role)) zdo.Set(RoleKey, role);
+            Harden(piece);
+        }
+
+        /// <summary>Per-instance settings that aren't saved, so they're reapplied whenever a piece loads.</summary>
+        public static void Harden(GameObject piece)
+        {
+            Piece p = piece.GetComponent<Piece>();
+            if (p) p.m_canBeRemoved = false;
+
+            WearNTear wear = piece.GetComponent<WearNTear>();
+            if (wear)
+            {
+                wear.m_noRoofWear = false;
+                wear.m_noSupportWear = false;
+            }
+
+            ZNetView nview = piece.GetComponent<ZNetView>();
+            foreach (Fireplace fire in piece.GetComponentsInChildren<Fireplace>())
+            {
+                fire.m_infiniteFuel = true;
+                if (nview && nview.IsOwner() && nview.GetZDO().GetFloat(ZDOVars.s_fuel) < fire.m_maxFuel)
+                {
+                    nview.GetZDO().Set(ZDOVars.s_fuel, fire.m_maxFuel);
+                }
+            }
+        }
+
+        [HarmonyPatch(typeof(Piece), nameof(Piece.Awake))]
+        private static class PieceAwake
+        {
+            private static void Postfix(Piece __instance)
+            {
+                if (IsArena(__instance.m_nview)) Harden(__instance.gameObject);
+            }
+        }
+
+        /// <summary>Hits on arena pieces do nothing: no damage, no damage numbers.</summary>
+        [HarmonyPatch(typeof(WearNTear), nameof(WearNTear.RPC_Damage))]
+        private static class NoHits
+        {
+            private static bool Prefix(WearNTear __instance) => !IsArena(__instance.m_nview);
+        }
+
+        /// <summary>Covers the damage that doesn't come from hits: fire, rain, ash, snow.</summary>
+        [HarmonyPatch(typeof(WearNTear), nameof(WearNTear.ApplyDamage))]
+        private static class NoDamage
+        {
+            private static bool Prefix(WearNTear __instance, ref bool __result)
+            {
+                if (!IsArena(__instance.m_nview)) return true;
+                __result = false;
+                return false;
+            }
+        }
+
+        /// <summary>Hammer removal; <c>arena clear</c> destroys pieces directly instead.</summary>
+        [HarmonyPatch(typeof(WearNTear), nameof(WearNTear.RPC_Remove))]
+        private static class NoRemove
+        {
+            private static bool Prefix(WearNTear __instance) => !IsArena(__instance.m_nview);
+        }
+    }
+}

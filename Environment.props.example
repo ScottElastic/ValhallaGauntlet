@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copy this file to Environment.props (git-ignored) and point it at your Valheim install.
+  The JotunnLib build package reads it to find the game and BepInEx assemblies.
+-->
+<Project ToolsVersion="Current" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <!-- Required: your Valheim folder. -->
+    <VALHEIM_INSTALL>C:\Program Files (x86)\Steam\steamapps\common\Valheim</VALHEIM_INSTALL>
+
+    <!-- Optional: BepInEx folder, if not inside the Valheim folder (e.g. an r2modman profile). -->
+    <!-- <BEPINEX_PATH>$(VALHEIM_INSTALL)\BepInEx</BEPINEX_PATH> -->
+
+    <!-- Optional: where Debug builds are copied. Defaults to $(BEPINEX_PATH)\plugins. -->
+    <!-- <MOD_DEPLOYPATH>$(VALHEIM_INSTALL)\BepInEx\plugins</MOD_DEPLOYPATH> -->
+  </PropertyGroup>
+</Project>

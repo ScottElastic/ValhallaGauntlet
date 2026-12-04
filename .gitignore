@@ -1,0 +1,18 @@
+# Build output
+bin/
+obj/
+*.user
+.vs/
+.idea/
+
+# Local machine settings (copy Environment.props.example)
+Environment.props
+
+# Never commit game or BepInEx assemblies: they're copyrighted and differ per machine
+*.dll
+*.pdb
+*.mdb
+publicized_assemblies/
+
+# Release packages
+*.zip

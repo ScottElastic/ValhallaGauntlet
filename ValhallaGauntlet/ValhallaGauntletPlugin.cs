@@ -1,0 +1,28 @@
+using BepInEx;
+using HarmonyLib;
+using Jotunn.Managers;
+using Jotunn.Utils;
+
+namespace ValhallaGauntlet
+{
+    [BepInPlugin(PluginGUID, PluginName, PluginVersion)]
+    [BepInDependency(Jotunn.Main.ModGuid)]
+    // The arena, gear stations and tethers need code on every player's game, so everyone in
+    // the world must run Valhalla Gauntlet, at the same minor version.
+    [NetworkCompatibility(CompatibilityLevel.EveryoneMustHaveMod, VersionStrictness.Minor)]
+    internal class ValhallaGauntletPlugin : BaseUnityPlugin
+    {
+        public const string PluginGUID = "com.valhallagauntlet.valheim";
+        public const string PluginName = "ValhallaGauntlet";
+        public const string PluginVersion = "0.1.0";
+
+        private void Awake()
+        {
+            GauntletConfig.Bind(Config);
+            CommandManager.Instance.AddConsoleCommand(new ArenaCommand());
+            new Harmony(PluginGUID).PatchAll();
+
+            Jotunn.Logger.LogInfo($"{PluginName} {PluginVersion} loaded. Open the console (F5) and type: arena build");
+        }
+    }
+}
