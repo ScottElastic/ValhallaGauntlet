@@ -77,8 +77,20 @@ namespace ValhallaGauntlet.Arena
         /// <summary>Middle of each spawn pen, at floor level.</summary>
         public readonly List<Vector3> SpawnPoints = new List<Vector3>();
 
+        /// <summary>
+        /// Where each pen opens into the arena, 4 m inside the walls. Bosses arrive here: most of
+        /// them don't fit in a pen.
+        /// </summary>
+        public readonly List<Vector3> PenMouths = new List<Vector3>();
+
         /// <summary>Middle of the armory floor.</summary>
         public Vector3 ArmoryCenter { get; private set; }
+
+        /// <summary>Inside the armory, between the gate and the table.</summary>
+        public Vector3 ArmoryEntry { get; private set; }
+
+        /// <summary>In the arena, 3 m in front of the armory gate.</summary>
+        public Vector3 GateFront { get; private set; }
 
         /// <summary>Farthest any piece reaches from the centre, horizontally.</summary>
         public float Footprint { get; private set; }
@@ -137,6 +149,14 @@ namespace ValhallaGauntlet.Arena
             }
 
             return false;
+        }
+
+        /// <summary>Whether a point (relative to the centre) is inside the armory's walls.</summary>
+        public bool InArmory(Vector3 p)
+        {
+            // Side 0 faces +z, so the armory runs along x and out along z.
+            float @out = p.z - Apothem;
+            return Mathf.Abs(p.x) <= 8f && @out >= 1f && @out <= 13f;
         }
 
         private static bool IsPenSide(int side) => (side & 1) == 1;
@@ -229,6 +249,7 @@ namespace ValhallaGauntlet.Arena
             }
 
             SpawnPoints.Add(OnSide(side, 0f, 5f, 0f));
+            PenMouths.Add(OnSide(side, 0f, -4f, 0f));
         }
 
         /// <summary>
@@ -254,6 +275,8 @@ namespace ValhallaGauntlet.Arena
             }
 
             ArmoryCenter = OnSide(0, 0f, 7f, 0f);
+            ArmoryEntry = OnSide(0, 0f, 3f, 0f);
+            GateFront = OnSide(0, 0f, -3f, 0f);
             Add(Table, ArmoryCenter, 0f, RoleTable);
 
             foreach (float sign in new[] { -1f, 1f })

@@ -1,5 +1,6 @@
 using BepInEx.Configuration;
 using ValhallaGauntlet.Arena;
+using ValhallaGauntlet.Waves;
 
 namespace ValhallaGauntlet
 {
@@ -13,6 +14,31 @@ namespace ValhallaGauntlet
         public static ConfigEntry<int> WallRows;
         public static ConfigEntry<int> Stations;
 
+        // 2 - Waves
+        public static ConfigEntry<int> WavesPerTier;
+        public static ConfigEntry<bool> BossWaves;
+        public static ConfigEntry<float> BossHealth;
+        public static ConfigEntry<float> BaseBudget;
+        public static ConfigEntry<float> BudgetGrowth;
+        public static ConfigEntry<float> PerExtraPlayer;
+        public static ConfigEntry<int> MaxStars;
+        public static ConfigEntry<float> StarChancePerWave;
+        public static ConfigEntry<int> MaxSpawnsPerWave;
+
+        // 3 - Timing
+        public static ConfigEntry<float> FirstIntermission;
+        public static ConfigEntry<float> Intermission;
+        public static ConfigEntry<float> SpawnInterval;
+        public static ConfigEntry<int> BatchSize;
+        public static ConfigEntry<int> MaxAlive;
+        public static ConfigEntry<float> WipeGraceSeconds;
+
+        // 4 - Armory
+        public static ConfigEntry<int> FoodsPerPlayer;
+        public static ConfigEntry<float> ExtraMeadChance;
+        public static ConfigEntry<int> Arrows;
+        public static ConfigEntry<bool> CreatureLoot;
+
         public static void Bind(ConfigFile cfg)
         {
             const string arena = "1 - Arena";
@@ -22,6 +48,65 @@ namespace ValhallaGauntlet
                 "Height of the arena walls in 2 m rows. Applies to the next 'arena build'.");
             Stations = Synced(cfg, arena, "Stations", 4, new AcceptableValueRange<int>(1, ArenaLayout.MaxStations),
                 "Gear stations in the armory: one per player, so this is the most players a run supports. Applies to the next 'arena build'.");
+
+            const string waves = "2 - Waves";
+            WavesPerTier = Synced(cfg, waves, "WavesPerTier", 3, new AcceptableValueRange<int>(1, 10),
+                "Waves in each biome before the next biome's creatures (and gear) arrive. 3 means waves 1-3 are the Meadows, 4-6 the Black Forest, and so on.");
+            BossWaves = Synced(cfg, waves, "BossWaves", true, null,
+                "The last wave of each biome is led by that biome's boss.");
+            BossHealth = Synced(cfg, waves, "BossHealth", 0.5f, new AcceptableValueRange<float>(0.05f, 1f),
+                "Share of its full health a boss arrives with.");
+            BaseBudget = Synced(cfg, waves, "BaseBudget", 20f, new AcceptableValueRange<float>(1f, 500f),
+                "Size of wave 1 for one player, in spawn points (a Greyling costs 1, a Troll 18).");
+            BudgetGrowth = Synced(cfg, waves, "BudgetGrowth", 1.15f, new AcceptableValueRange<float>(1f, 2f),
+                "Each wave is this many times bigger than the last.");
+            PerExtraPlayer = Synced(cfg, waves, "PerExtraPlayer", 0.5f, new AcceptableValueRange<float>(0f, 2f),
+                "Extra wave size per player after the first (0.5 = +50% each).");
+            MaxStars = Synced(cfg, waves, "MaxStars", 2, new AcceptableValueRange<int>(0, 5),
+                "Most stars a creature can have.");
+            StarChancePerWave = Synced(cfg, waves, "StarChancePerWave", 0.04f, new AcceptableValueRange<float>(0f, 0.5f),
+                "Chance per wave number of each extra star (capped at 75%).");
+            MaxSpawnsPerWave = Synced(cfg, waves, "MaxSpawnsPerWave", 60, new AcceptableValueRange<int>(1, 200),
+                "Most creatures in one wave. Budget beyond that buys stars instead.");
+
+            const string timing = "3 - Timing";
+            FirstIntermission = Synced(cfg, timing, "FirstIntermission", 60f, new AcceptableValueRange<float>(5f, 600f),
+                "Seconds in the armory before wave 1.");
+            Intermission = Synced(cfg, timing, "Intermission", 45f, new AcceptableValueRange<float>(5f, 600f),
+                "Seconds between a cleared wave and the next.");
+            SpawnInterval = Synced(cfg, timing, "SpawnInterval", 3f, new AcceptableValueRange<float>(0.5f, 30f),
+                "Seconds between groups coming out of the pens.");
+            BatchSize = Synced(cfg, timing, "BatchSize", 4, new AcceptableValueRange<int>(1, 20),
+                "Creatures per group.");
+            MaxAlive = Synced(cfg, timing, "MaxAlive", 20, new AcceptableValueRange<int>(1, 100),
+                "Most creatures in the arena at once. The rest wait their turn.");
+            WipeGraceSeconds = Synced(cfg, timing, "WipeGraceSeconds", 10f, new AcceptableValueRange<float>(0f, 120f),
+                "Seconds with nobody alive in the arena before the run ends.");
+
+            const string armory = "4 - Armory";
+            FoodsPerPlayer = Synced(cfg, armory, "FoodsPerPlayer", 3, new AcceptableValueRange<int>(0, 3),
+                "Different foods on the table per player each intermission.");
+            ExtraMeadChance = Synced(cfg, armory, "ExtraMeadChance", 0.35f, new AcceptableValueRange<float>(0f, 1f),
+                "Chance per player of a bonus mead (stamina, resistance...) on top of the healing mead.");
+            Arrows = Synced(cfg, armory, "Arrows", 40, new AcceptableValueRange<int>(0, 100),
+                "Arrows per station each intermission, once the armory has handed out a bow.");
+            CreatureLoot = Synced(cfg, armory, "CreatureLoot", false, null,
+                "Creatures drop their usual loot. Off by default: the armory provides.");
+        }
+
+        public static WaveSettings ToWaveSettings()
+        {
+            return new WaveSettings
+            {
+                BaseBudget = BaseBudget.Value,
+                BudgetGrowth = BudgetGrowth.Value,
+                PerExtraPlayer = PerExtraPlayer.Value,
+                MaxSpawnsPerWave = MaxSpawnsPerWave.Value,
+                StarChancePerWave = StarChancePerWave.Value,
+                MaxLevel = MaxStars.Value + 1,
+                BossWaves = BossWaves.Value,
+                WavesPerTier = WavesPerTier.Value,
+            };
         }
 
         private static ConfigEntry<T> Synced<T>(ConfigFile cfg, string section, string key, T value,
