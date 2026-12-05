@@ -61,6 +61,29 @@ namespace ValhallaGauntlet.Arena
                     nview.GetZDO().Set(ZDOVars.s_fuel, fire.m_maxFuel);
                 }
             }
+
+            // The armory has no roof, and its crafting stations are there to repair gear.
+            foreach (CraftingStation station in piece.GetComponentsInChildren<CraftingStation>())
+            {
+                station.m_craftRequireRoof = false;
+                station.m_craftRequireFire = false;
+            }
+        }
+
+        /// <summary>
+        /// Repairs need the station at the item's recipe level, counted up to 4 (vanilla gets there
+        /// with extensions such as the forge's anvils). Arena stations count as level 4, so every
+        /// armory item can be repaired without building extensions.
+        /// </summary>
+        public const int StationLevel = 4;
+
+        [HarmonyPatch(typeof(CraftingStation), nameof(CraftingStation.GetLevel))]
+        private static class StationAtFullLevel
+        {
+            private static void Postfix(CraftingStation __instance, ref int __result)
+            {
+                if (__result < StationLevel && IsArena(__instance.m_nview)) __result = StationLevel;
+            }
         }
 
         [HarmonyPatch(typeof(Piece), nameof(Piece.Awake))]

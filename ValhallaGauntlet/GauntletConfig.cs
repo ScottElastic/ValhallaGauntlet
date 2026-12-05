@@ -37,7 +37,11 @@ namespace ValhallaGauntlet
         public static ConfigEntry<int> FoodsPerPlayer;
         public static ConfigEntry<float> ExtraMeadChance;
         public static ConfigEntry<int> Arrows;
+        public static ConfigEntry<int> SpoilsPerPlayer;
         public static ConfigEntry<bool> CreatureLoot;
+
+        // 5 - Bots
+        public static ConfigEntry<float> BotDamageTaken;
 
         public static void Bind(ConfigFile cfg)
         {
@@ -90,8 +94,16 @@ namespace ValhallaGauntlet
                 "Chance per player of a bonus mead (stamina, resistance...) on top of the healing mead.");
             Arrows = Synced(cfg, armory, "Arrows", 40, new AcceptableValueRange<int>(0, 100),
                 "Arrows per station each intermission, once the armory has handed out a bow.");
+            SpoilsPerPlayer = Synced(cfg, armory, "SpoilsPerPlayer", 2, new AcceptableValueRange<int>(0, 10),
+                "Random extras per fighter in the armory's spoils chest after every beaten wave: the biome's other armor sets, " +
+                "odd weapons, bombs, arrows and meads, or a 2-3 star copy of the biome's gear.");
             CreatureLoot = Synced(cfg, armory, "CreatureLoot", false, null,
                 "Creatures drop their usual loot. Off by default: the armory provides.");
+
+            const string bots = "5 - Bots";
+            BotDamageTaken = Synced(cfg, bots, "BotDamageTaken", 0.5f, new AcceptableValueRange<float>(0.1f, 2f),
+                "Share of the damage bots ('arena bots') take from creatures. Bots can't block, dodge or drink meads, " +
+                "so they take less than a player would to keep up. Raise it to make them more fragile.");
         }
 
         public static WaveSettings ToWaveSettings()

@@ -4,9 +4,10 @@ An arena survival mode for Valheim. You and your friends are chained together in
 octagonal arena while wave after wave of monsters pours through the gates. Between waves,
 the armory restocks with better gear and the dining table fills with food and meads.
 
-**Status: 0.2.0, early development.** You can build the arena and run the gauntlet: waves,
-bosses, and an armory that restocks gear and food. The chains, the skill boost and putting
-your own gear aside come next.
+**Status: 0.3.0, early development.** You can build the arena and run the gauntlet: waves,
+bosses, an armory that restocks gear and food, a spoils chest, stations to repair your gear,
+and bots to fill out your team. The chains, the skill boost and putting your own gear aside
+come next.
 
 ## The arena
 
@@ -16,8 +17,12 @@ console (F5) and type `arena build`. You get:
 - A flat, paved stone octagon about 58 m across, with 8 m walls, marble columns and low walls
   for cover, and a brazier in every corner.
 - Four walled pens on the diagonals, where the waves come from.
-- The armory behind an iron gate: a long dining table and a gear station for each player
-  (an armor stand and two item stands).
+- The armory behind an iron gate: a long dining table, a gear station for each player
+  (an armor stand and two item stands), a spoils chest, and a workbench, forge, black forge
+  and galdr table for repairs.
+
+Built an arena with an older version? Stand within 150 m of it and type `arena rebuild` to
+rebuild it in place with the current layout.
 
 Nothing in the arena can be damaged or taken apart with the hammer, and its fires never go
 out. The build clears trees, rocks and ruins from the site, but it won't build over anyone's
@@ -34,7 +39,8 @@ the walls (up to one player per gear station) is taken to the armory. Then, roun
    floor and table. Eat, drink, get ready. Wave 1 starts after 60 seconds, later waves after 45.
 2. **The wave.** The gate shuts and stays locked, and anyone still inside the armory is put out
    in front of it. Monsters pour out of the four pens in groups.
-3. **Beaten.** When the last one dies, the gate opens and the armory restocks for the next wave.
+3. **Beaten.** When the last one dies, the gate opens, the armory restocks for the next wave
+   and the spoils chest fills up.
 
 Every three waves the monsters move up a biome: waves 1-3 are the Meadows, 4-6 the Black
 Forest, 7-9 the Swamp, and so on. The third wave of each biome is led by its boss, who arrives
@@ -44,15 +50,36 @@ The run ends when nobody is left alive inside the walls, or when the host types 
 
 **The armory** restocks before every wave, one set per player:
 
-- **Gear** for the coming wave, on your station: a club first, then a troll hide cape and a
-  wooden shield, then troll armor, a stone axe and a bow, and on up through the biomes to the
-  Ashlands. Gear you leave on a stand is replaced by the next upgrade for that spot.
+- **Gear** for the coming wave, on your station: a club, a wooden shield and leather armor
+  first, then a cape, a helmet, an axe and a bow, then troll armor and flint weapons, and on
+  up through the biomes to the Deep North's heavy armor and gold weapons. Gear you leave on a
+  stand is replaced by the next upgrade for that spot.
 - **Arrows**, 40 a round, once you've been given a bow.
 - **The table:** three different foods from the current biome for each player, a healing mead
   each, and sometimes a bonus mead.
+- **Spoils**, after every beaten wave: two random extras per fighter in the chest. They are
+  the biome's other armor sets (berserker, root, fenris, lox, eitr-weave...), odd weapons,
+  bombs, arrows and meads, or a 2-3 star copy of the biome's gear. First come, first served.
+- **Repairs:** the workbench, forge, black forge and galdr table work at full level with no
+  roof or fire, and every piece of armory gear can be repaired at one of them.
 
 Arena monsters drop nothing, and beating an arena boss doesn't count as defeating it in your
 world.
+
+## Bots
+
+No friends online? `arena bots 3` before `arena start` adds three AI Vikings to the run. Each
+one takes a gear station of its own and the waves are sized as if three more players had
+joined, so it's a way to try a bigger fight alone or fill out a small group.
+
+- Bots wear their station's gear as it's handed out (their station stays empty) and fight the
+  wave alongside you. Between waves they wait at their station.
+- A bot that falls is back at the next intermission, healed and re-geared.
+- Bots can't block, dodge or drink meads, so they're given more health than a player and take
+  half damage from monsters (`5 - Bots / BotDamageTaken`). You and your bots can't hurt each
+  other.
+- The armory has one station per fighter, so with the default 4 stations that's you and up
+  to three bots. `arena bots 0` turns them off; the count resets when you restart the game.
 
 ## Planned
 
@@ -62,7 +89,7 @@ world.
 - **Nothing lost:** your skills and inventory are put aside when the run starts and given back
   when it ends. Until then, what you take from the armory is yours to keep, and what you die
   with stays in your tombstone like anywhere else.
-- **Deep North gear**, a score screen, and an on-screen wave counter.
+- A score screen and an on-screen wave counter.
 
 ## Installing
 
@@ -84,12 +111,14 @@ Open the console with F5 (start Valheim with `-console` to enable it).
 | Command | What it does |
 | --- | --- |
 | `arena build` | Builds the arena around you, with the armory the way you're facing. Host or admin only. |
+| `arena rebuild` | Rebuilds the arena in place with the current layout (for arenas built with an older version). Host or admin only. |
 | `arena clear` | Removes the arena within 150 m of you. The ground stays level and paved. Host or admin only. |
 | `arena info` | Shows where the arena is and how much of it is loaded. |
 | `arena start [wave]` | Starts a run with everyone in the arena, at wave 1 or the wave you give (with all the gear up to it). Host only. |
 | `arena stop` | Ends the run. Host only. |
 | `arena skip` | Ends the intermission now, or abandons the current wave and moves to the next. Host only. |
 | `arena status` | Shows the wave, phase, monsters left, kills and fighters. |
+| `arena bots [count]` | Sets how many bots join the next run, or shows the count. Host only. |
 | `arena plan [wave]` | Shows what a wave would bring, and the gear handed out before it. |
 | `arena items [filter]` | Lists item names and types, and any armory item the game doesn't have. |
 | `arena pieces [filter]` | Lists building pieces with their size and material. |
@@ -122,7 +151,9 @@ only admins can change them in game.
 | `4 - Armory / FoodsPerPlayer` | 3 | Different foods on the table per player. |
 | `4 - Armory / ExtraMeadChance` | 0.35 | Chance per player of a bonus mead. |
 | `4 - Armory / Arrows` | 40 | Arrows per station each round, once a bow has been handed out. |
+| `4 - Armory / SpoilsPerPlayer` | 2 | Random extras per fighter in the spoils chest after every beaten wave. |
 | `4 - Armory / CreatureLoot` | false | Monsters drop their usual loot. |
+| `5 - Bots / BotDamageTaken` | 0.5 | Share of the damage bots take from monsters. Raise it to make them more fragile. |
 
 ## License
 

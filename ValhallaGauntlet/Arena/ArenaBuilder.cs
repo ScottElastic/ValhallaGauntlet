@@ -120,6 +120,69 @@ namespace ValhallaGauntlet.Arena
             Print($"Removed {pieces.Count} arena pieces. The ground stays levelled and paved.");
         }
 
+        /// <summary>
+        /// Builds the nearby arena again where it stands, facing the same way, with the current
+        /// layout and config: how an arena from an older version gets new pieces.
+        /// </summary>
+        public static void Rebuild()
+        {
+            Player player = Player.m_localPlayer;
+            if (!player)
+            {
+                Print("Load a world first.");
+                return;
+            }
+
+            if (!ZNet.instance.IsServer() && !SynchronizationManager.Instance.PlayerIsAdmin)
+            {
+                Print("Only the host or an admin can rebuild the arena.");
+                return;
+            }
+
+            if (Run.GauntletRun.Instance && Run.GauntletRun.Instance.IsActive)
+            {
+                Print("A run is on. Type 'arena stop' first.");
+                return;
+            }
+
+            ZNetView table = FindTable(player.transform.position, out _);
+            if (!table)
+            {
+                Print($"No arena within {SearchRadius:0} m. Build one with: arena build");
+                return;
+            }
+
+            ZDO settings = table.GetZDO();
+            Vector3 origin = settings.GetVec3(ArenaPieces.CenterKey, table.transform.position);
+            float yaw = settings.GetFloat(ArenaPieces.YawKey);
+            var layout = new ArenaLayout(GauntletConfig.WallSegments.Value, GauntletConfig.WallRows.Value,
+                GauntletConfig.Stations.Value);
+            float radius = layout.Footprint + 2f;
+
+            // Checked before anything is removed, so a failed check leaves the old arena standing.
+            if (!CheckSite(layout, origin, yaw, radius, out _, out string problem))
+            {
+                Print(problem);
+                return;
+            }
+
+            List<ZNetView> old = Within(origin, SearchRadius).Where(ArenaPieces.IsArena).ToList();
+            foreach (ZNetView nview in old)
+            {
+                nview.ClaimOwnership();
+                ZNetScene.instance.Destroy(nview.gameObject);
+            }
+
+            ClearSite(origin, radius);
+            LevelGround(origin, origin.y, radius);
+            int placed = PlacePieces(layout, origin, yaw, out List<string> missing);
+            Print($"Rebuilt the arena in place: removed {old.Count} old pieces, placed {placed}.");
+            if (missing.Count > 0)
+            {
+                Print($"Missing prefabs (skipped): {string.Join(", ", missing.Distinct())}");
+            }
+        }
+
         public static void Info()
         {
             Player player = Player.m_localPlayer;

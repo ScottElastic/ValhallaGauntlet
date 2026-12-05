@@ -3,6 +3,7 @@ using System.Linq;
 using UnityEngine;
 using ValhallaGauntlet.Arena;
 using ValhallaGauntlet.Armory;
+using ValhallaGauntlet.Bots;
 using ValhallaGauntlet.Waves;
 
 namespace ValhallaGauntlet.Run
@@ -20,6 +21,7 @@ namespace ValhallaGauntlet.Run
     /// fighters, one gear station each. Every round: an intermission in the armory (gate open,
     /// stations and table restocked), then the gate locks and a wave comes out of the pens. Beat
     /// it and the gate opens again; the run ends when no fighter is left alive in the arena.
+    /// Bots (<c>arena bots</c>) join as extra fighters, to try bigger runs alone.
     /// </summary>
     internal class GauntletRun : MonoBehaviour
     {
@@ -48,6 +50,9 @@ namespace ValhallaGauntlet.Run
         public int AliveCount => mobs.Count;
         public int QueuedCount => queue.Count;
 
+        /// <summary>Bots that join the next run, on top of the players in the arena. Not saved.</summary>
+        public int BotCount { get; private set; }
+
         private sealed class Fighter
         {
             public long PeerId;
@@ -56,6 +61,14 @@ namespace ValhallaGauntlet.Run
             public bool InFight;
             public bool WasAlive;
             public Vector3 Position;
+
+            public bool IsBot;
+
+            /// <summary>The bot's body; none while it's dead.</summary>
+            public ZDOID Body = ZDOID.None;
+
+            /// <summary>What the bot has taken from the armory so far.</summary>
+            public readonly List<string> Gear = new List<string>();
         }
 
         private sealed class Mob
@@ -134,20 +147,56 @@ namespace ValhallaGauntlet.Run
                 fighters.Add(new Fighter { PeerId = p.PeerId, Name = p.Name, Station = fighters.Count, WasAlive = true, InFight = true, Position = p.Position });
             }
 
+            int bots = Mathf.Min(BotCount, site.Layout.Stations - fighters.Count);
+            for (int b = 0; b < bots; b++)
+            {
+                fighters.Add(new Fighter
+                {
+                    IsBot = true,
+                    Name = GauntletBot.Names[b % GauntletBot.Names.Length] + " (bot)",
+                    Station = fighters.Count,
+                    WasAlive = true,
+                    InFight = true,
+                });
+            }
+
             List<string> missing = ArmoryStock.MissingItems();
             if (missing.Count > 0)
             {
                 ArenaCommand.Print($"These armory items aren't in the game and will be skipped: {string.Join(", ", missing)}");
             }
 
+            List<string> unrepairable = ArmoryStock.UnrepairableItems();
+            if (unrepairable.Count > 0)
+            {
+                Jotunn.Logger.LogWarning($"No armory station can repair: {string.Join(", ", unrepairable)}");
+            }
+
+            GauntletBot.DespawnOthers(0);
             ArmoryStock.ClearStations(site);
+            ArmoryStock.ClearChest(site);
             ArenaGate.Set(site.FindGate(), open: true, locked: false);
-            Restock(cumulative: Wave > 1);
+            Restock(cumulative: Wave > 1, spoils: false);
             SendToArmory();
+            ReadyBots();
             BeginIntermission(GauntletConfig.FirstIntermission.Value);
 
             Announce($"The gauntlet begins! Gear up in the armory. Wave {Wave} in {Mathf.CeilToInt(PhaseTimer)}s.");
-            return $"Run started at wave {Wave} with {fighters.Count} fighter(s): {FighterNames()}.";
+            string unplaced = BotCount > bots ? $" Only {bots} of {BotCount} bots fit: the armory has {site.Layout.Stations} stations." : "";
+            return $"Run started at wave {Wave} with {fighters.Count} fighter(s): {FighterNames()}.{unplaced}";
+        }
+
+        /// <summary>How many bots join the next run.</summary>
+        public string SetBots(string arg)
+        {
+            if (arg == null) return $"{BotCount} bot(s) join the next run. Change it with: arena bots <0-{ArenaLayout.MaxStations - 1}>";
+            if (!int.TryParse(arg, out int count) || count < 0) return "Give a number of bots, like: arena bots 3";
+
+            BotCount = Mathf.Min(count, ArenaLayout.MaxStations - 1);
+            string when = IsActive ? " from the next run on" : " when you type 'arena start'";
+            return BotCount == 0
+                ? "No bots in the next run."
+                : $"{BotCount} bot(s) will join{when}, one gear station each, so the arena needs a station for you and one per bot.";
         }
 
         public string StopRun()
@@ -270,6 +319,7 @@ namespace ValhallaGauntlet.Run
         {
             ArenaGate.Set(site.FindGate(), open: false, locked: true);
             SendOutOfArmory();
+            foreach (Fighter bot in fighters.Where(f => f.IsBot)) GauntletBot.SetFighting(bot.Body, true);
 
             int count = Mathf.Max(1, fighters.Count(f => f.InFight));
             CurrentPlan = WavePlanner.Plan(Wave, count, CreatureCatalog.Default.ToList(), CreatureCatalog.Bosses.ToList(),
@@ -323,15 +373,51 @@ namespace ValhallaGauntlet.Run
         {
             Wave++;
             ArenaGate.Set(site.FindGate(), open: true, locked: false);
-            Restock(cumulative: false);
+            Restock(cumulative: false, spoils: true);
+            ReadyBots();
             BeginIntermission(GauntletConfig.Intermission.Value);
-            Announce($"{headline} The armory is open and restocked. Wave {Wave} in {Mathf.CeilToInt(PhaseTimer)}s.");
+            Announce($"{headline} The armory is open and restocked, with spoils in the chest. Wave {Wave} in {Mathf.CeilToInt(PhaseTimer)}s.");
         }
 
-        private void Restock(bool cumulative)
+        /// <summary>
+        /// Gear on the players' stations, food for everyone, spoils after a beaten wave. Bots take
+        /// their gear straight off the rack, so their stations stay empty.
+        /// </summary>
+        private void Restock(bool cumulative, bool spoils)
         {
-            string report = ArmoryStock.Restock(site, Wave, fighters.Count, cumulative, ref bowGiven, rng);
+            List<int> stations = fighters.Where(f => !f.IsBot).Select(f => f.Station).ToList();
+            string report = ArmoryStock.Restock(site, Wave, stations, fighters.Count, cumulative, spoils, ref bowGiven, rng,
+                out List<string> gear);
+            foreach (Fighter bot in fighters.Where(f => f.IsBot)) GauntletBot.AddGear(bot.Gear, gear);
             Jotunn.Logger.LogInfo(report);
+        }
+
+        /// <summary>
+        /// Between waves every bot goes back to its station, healed, with its new gear. A bot that
+        /// fell comes back, like a player running back from their bed.
+        /// </summary>
+        private void ReadyBots()
+        {
+            float health = GauntletBot.HealthFor(WavePlanner.TierFor(Wave, GauntletConfig.ToWaveSettings()));
+            Quaternion facing = site.Rotation(Vector3.forward);
+            foreach (Fighter bot in fighters.Where(f => f.IsBot))
+            {
+                Vector3 home = site.ToWorld(site.Layout.StationFronts[bot.Station] + Vector3.up * 0.2f);
+                if (GauntletBot.IsAlive(bot.Body, out _))
+                {
+                    GauntletBot.Order(bot.Body, false, home, health, bot.Gear);
+                    GauntletBot.Move(bot.Body, home, facing, heal: true);
+                }
+                else
+                {
+                    bot.Body = GauntletBot.Spawn(home, facing, runId, bot.Name, health, bot.Gear, rng);
+                    if (bot.Body.IsNone()) Jotunn.Logger.LogWarning($"Couldn't make {bot.Name}: the bot prefab isn't registered.");
+                }
+
+                bot.Position = home;
+                bot.WasAlive = !bot.Body.IsNone();
+                bot.InFight = bot.WasAlive;
+            }
         }
 
         /// <summary>
@@ -343,6 +429,21 @@ namespace ValhallaGauntlet.Run
             GauntletPlayers.Collect(players);
             foreach (Fighter f in fighters)
             {
+                if (f.IsBot)
+                {
+                    bool alive = GauntletBot.IsAlive(f.Body, out Vector3 position);
+                    if (alive) f.Position = position;
+                    f.InFight = alive && site.Contains(f.Position, 3f);
+                    if (f.WasAlive && !alive)
+                    {
+                        lastDeathTime = Time.time;
+                        Announce($"{f.Name} has fallen! Back next round.");
+                    }
+
+                    f.WasAlive = alive;
+                    continue;
+                }
+
                 bool found = false;
                 foreach (GauntletPlayer p in players)
                 {
@@ -434,6 +535,7 @@ namespace ValhallaGauntlet.Run
             Quaternion facing = site.Rotation(Vector3.forward);
             foreach (Fighter f in fighters)
             {
+                if (f.IsBot) continue; // bots appear at their stations
                 Vector3 local = site.Layout.ArmoryEntry + new Vector3(-3f + 2f * (f.Station % 4), 0.2f, 0f);
                 Teleport(f, site.ToWorld(local), facing);
             }
@@ -454,16 +556,19 @@ namespace ValhallaGauntlet.Run
 
         private void Teleport(Fighter f, Vector3 position, Quaternion rotation)
         {
-            GauntletPlayers.Teleport(new GauntletPlayer { PeerId = f.PeerId, Name = f.Name }, position, rotation);
+            if (f.IsBot) GauntletBot.Move(f.Body, position, rotation, heal: false);
+            else GauntletPlayers.Teleport(new GauntletPlayer { PeerId = f.PeerId, Name = f.Name }, position, rotation);
         }
 
         private void End(string message)
         {
             DespawnAll();
+            foreach (Fighter bot in fighters.Where(f => f.IsBot)) GauntletBot.Despawn(bot.Body);
             if (site != null)
             {
                 ArenaGate.Set(site.FindGate(), open: true, locked: false);
                 ArmoryStock.ClearStations(site);
+                ArmoryStock.ClearChest(site);
                 ArmoryStock.RemoveLeftovers(site);
             }
 
@@ -507,6 +612,8 @@ namespace ValhallaGauntlet.Run
                 if (id == 0 || (IsActive && id == runId)) continue;
                 GauntletSpawner.Despawn(c.gameObject);
             }
+
+            GauntletBot.DespawnOthers(IsActive ? runId : 0);
 
             if (IsActive) return;
             foreach (ZNetView nview in ZNetScene.instance.m_instances.Values)
