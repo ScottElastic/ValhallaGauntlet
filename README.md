@@ -4,7 +4,7 @@ An open-source Valheim mod: an arena survival mode. Players are chained together
 octagon and fight wave after wave of monsters, restocking gear and food from the armory
 between waves.
 
-**Status: 0.2.0, the round loop** (waves, bosses, armory restocks). Everyone who plays needs the mod. The player-facing
+**Status: 0.3.0** (waves, bosses, armory restocks, bots, spoils chest, repair stations). Everyone who plays needs the mod. The player-facing
 description lives in [ValhallaGauntlet/README.md](ValhallaGauntlet/README.md) (it doubles as
 the Thunderstore page).
 
@@ -18,8 +18,8 @@ ValhallaGauntlet/              the BepInEx plugin
   GauntletConfig.cs            tuning knobs (server-synced, admin-only)
   Arena/
     ArenaLayout.cs             where every piece goes: pure geometry, no world access
-    ArenaBuilder.cs            `arena build / clear / info`: site check, clearing, terrain, placement
-    ArenaPieces.cs             marks arena pieces and keeps them intact (Harmony patches)
+    ArenaBuilder.cs            `arena build / rebuild / clear / info`: site check, clearing, terrain, placement
+    ArenaPieces.cs             marks arena pieces, keeps them intact, crafting stations at level 4 (Harmony patches)
   Run/
     GauntletRun.cs             the round loop, run by the host: intermission, wave, restock, end
     ArenaSite.cs               a built arena found in the world: layout, transforms, gate and stations
@@ -27,8 +27,12 @@ ValhallaGauntlet/              the BepInEx plugin
     GauntletSpawner.cs         spawns wave creatures in the pens and keeps them arena creatures
     GauntletPlayers.cs         players as the host sees them; vanilla message and teleport RPCs
   Armory/
-    ArmoryCatalog.cs           gear, arrows, food and meads per biome tier
-    ArmoryStock.cs             puts it on the stations and the table
+    ArmoryCatalog.cs           gear, spoils, arrows, food and meads per biome tier
+    ArmoryStock.cs             puts it on the stations, the table and in the spoils chest
+  Bots/
+    BotPrefab.cs               the bot Viking: a Player clone with Humanoid + MonsterAI instead of Player
+    GauntletBot.cs             bot orders (ZDO keys), gear, health, fighting and resting; damage patches
+  Dev/                         Debug builds only: data dump at the main menu, `gauntletwear` to test repairs
   Waves/
     CreatureCatalog.cs         creature roster and bosses per tier (shared with HordeMode)
     WavePlanner.cs             wave number -> spawn list; pure, no Unity
@@ -68,6 +72,15 @@ solution directory.
 Start Valheim with `-console`, load a world and press F5. A Debug build logs to
 `BepInEx/LogOutput.log`.
 
+No second player to test with? `arena bots 3` before `arena start` fills the other stations
+with AI Vikings, so stations, restocks and wave scaling run as they would for four players.
+They don't exercise the network: bots live on the host, so messages and teleports to real
+peers still need a second game.
+
+A Debug build also writes `BepInEx/ValhallaGauntlet-dump.txt` at the main menu (every item
+with its type, crafting station and repair station, plus piece sizes) and adds a
+`gauntletwear` console command that halves the durability of everything you carry.
+
 A Release build (`dotnet build ValhallaGauntlet.sln -c Release`) writes a Thunderstore zip
 to `ValhallaGauntlet/bin/Release/`.
 
@@ -91,6 +104,7 @@ to `ValhallaGauntlet/bin/Release/`.
 
 1. Repo skeleton, `arena build` / `arena clear`, armory and gates
 2. Round loop: waves, gear and food restocks, per-player scaling
+   - 0.3.0: bots, spoils chest, repair stations, Deep North gear
 3. Skill and inventory snapshot/restore, death rules, reset
 4. Tethers: prototype against a tame creature, then with a second player
 5. HUD, scoring, polish

@@ -8,16 +8,17 @@ using ValhallaGauntlet.Run;
 
 namespace ValhallaGauntlet
 {
-    /// <summary><c>arena build | clear | info | start | stop | skip | status | plan | items | pieces</c> in the F5 console.</summary>
+    /// <summary><c>arena build | rebuild | clear | info | start | stop | skip | status | bots | plan | items | pieces</c> in the F5 console.</summary>
     internal class ArenaCommand : ConsoleCommand
     {
         public override string Name => "arena";
 
         public override string Help =>
-            "Valhalla Gauntlet: build (arena around you, armory the way you face) | clear | info | start [wave] | stop | skip | status | plan [wave] | items [filter] | pieces [filter]";
+            "Valhalla Gauntlet: build (arena around you, armory the way you face) | rebuild (in place, with the current layout) | clear | info | " +
+            "start [wave] | stop | skip | status | bots [count] (stand-in fighters for the next run) | plan [wave] | items [filter] | pieces [filter]";
 
         public override List<string> CommandOptionList() =>
-            new List<string> { "build", "clear", "info", "start", "stop", "skip", "status", "plan", "items", "pieces" };
+            new List<string> { "build", "rebuild", "clear", "info", "start", "stop", "skip", "status", "bots", "plan", "items", "pieces" };
 
         public override void Run(string[] args)
         {
@@ -29,8 +30,14 @@ namespace ValhallaGauntlet
                 case "build":
                     ArenaBuilder.Build();
                     break;
+                case "rebuild":
+                    ArenaBuilder.Rebuild();
+                    break;
                 case "clear":
                     ArenaBuilder.Clear();
+                    break;
+                case "bots":
+                    Print(run.SetBots(arg));
                     break;
                 case "info":
                     ArenaBuilder.Info();
@@ -49,7 +56,7 @@ namespace ValhallaGauntlet
                     break;
                 case "plan":
                     if (ZNetScene.instance == null) Print("Load a world first.");
-                    else Print(GauntletRun.Preview(ParseWave(arg), 1));
+                    else Print(GauntletRun.Preview(ParseWave(arg), 1 + run.BotCount));
                     break;
                 case "items":
                     ListItems(arg);
@@ -125,7 +132,7 @@ namespace ValhallaGauntlet
         }
 
         /// <summary>Collider bounds of a prefab in its own space, without instantiating it.</summary>
-        private static string DescribeBounds(GameObject prefab)
+        internal static string DescribeBounds(GameObject prefab)
         {
             Bounds? total = null;
             Matrix4x4 toRoot = prefab.transform.worldToLocalMatrix;

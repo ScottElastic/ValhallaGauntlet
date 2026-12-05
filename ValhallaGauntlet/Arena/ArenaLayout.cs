@@ -49,10 +49,19 @@ namespace ValhallaGauntlet.Arena
         public const string ArmorStand = "ArmorStand";
         public const string ItemStand = "itemstand";      // wall-mounted
         public const string Table = "piece_table_oak";    // 6.45 x 1.85 m
+        public const string Workbench = "piece_workbench"; // 3 x 1.1 m
+        public const string Forge = "forge";              // 1.8 x 1 m
+        public const string BlackForge = "blackforge";    // 3.6 x 1 m, centred 0.05 m right of its pivot
+        public const string MageTable = "piece_magetable"; // 2.65 x 2.2 m, reaching 1.4 m behind its pivot
+        public const string Chest = "piece_chest";        // reinforced chest, 1.85 x 0.95 m
 
         public const string RoleTable = "table";
         public const string RoleArmorStand = "armor";     // "armor:<station>"
         public const string RoleItemStand = "item";       // "item:<station>:<slot>"
+        public const string RoleChest = "chest";
+
+        /// <summary>The armory's crafting stations, where gear is repaired. Recipes name them by prefab.</summary>
+        public static readonly string[] CraftingStations = { Workbench, Forge, BlackForge, MageTable };
 
         public const int MaxStations = 8;
 
@@ -82,6 +91,9 @@ namespace ValhallaGauntlet.Arena
         /// them don't fit in a pen.
         /// </summary>
         public readonly List<Vector3> PenMouths = new List<Vector3>();
+
+        /// <summary>In front of each gear station: where its bot waits out the intermission.</summary>
+        public readonly List<Vector3> StationFronts = new List<Vector3>();
 
         /// <summary>Middle of the armory floor.</summary>
         public Vector3 ArmoryCenter { get; private set; }
@@ -254,7 +266,9 @@ namespace ValhallaGauntlet.Arena
 
         /// <summary>
         /// A 16 x 12 m room behind side 0 (inside: 8 m either side of the gate, 1 to 13 m out),
-        /// with the gear stations along its walls and the dining table in the middle.
+        /// with the gear stations along its walls, the dining table in the middle, crafting
+        /// stations either side of the gate, and the Galdr table and spoils chest halfway along
+        /// the side walls.
         /// </summary>
         private void AddArmory()
         {
@@ -289,11 +303,22 @@ namespace ValhallaGauntlet.Arena
             {
                 AddStation(station);
             }
+
+            // Against the gate wall, facing into the room: workbench and forge left of the gate,
+            // black forge right of it.
+            Add(Workbench, OnSide(0, -5.3f, 1.7f, 0f), 0f);
+            Add(Forge, OnSide(0, -2.6f, 1.6f, 0f), 0f);
+            Add(BlackForge, OnSide(0, 5f, 1.6f, 0f), 0f);
+
+            // Halfway along the side walls, between the side stations, facing into the room.
+            Add(MageTable, OnSide(0, -6.5f, 7f, 0f), 90f);
+            Add(Chest, OnSide(0, 7.4f, 7f, 0f), -90f, RoleChest);
         }
 
         /// <summary>
         /// Stations 0-3 stand along the back wall, 4-5 on the left wall and 6-7 on the right.
-        /// Each is an armor stand with two item stands on the wall behind it.
+        /// Each is an armor stand with two item stands on the wall behind it. The side stations
+        /// keep to the ends of their walls, leaving the middle for the Galdr table and the chest.
         /// </summary>
         private void AddStation(int station)
         {
@@ -307,7 +332,7 @@ namespace ValhallaGauntlet.Arena
             else
             {
                 float sign = station < 6 ? -1f : 1f;
-                float @out = (station & 1) == 0 ? 4.5f : 9.5f;
+                float @out = (station & 1) == 0 ? 3.8f : 10.2f;
                 wallPoint = OnSide(0, sign * 8f, @out, 0f);
                 inward = new Vector3(-sign, 0f, 0f);
             }
@@ -316,6 +341,7 @@ namespace ValhallaGauntlet.Arena
             float facing = Quaternion.LookRotation(inward).eulerAngles.y;
 
             Add(ArmorStand, wallPoint + inward * 0.6f, facing, $"{RoleArmorStand}:{station}");
+            StationFronts.Add(wallPoint + inward * 1.8f);
             Add(ItemStand, wallPoint + along * -1.1f + Vector3.up * 1.5f, facing, $"{RoleItemStand}:{station}:0");
             Add(ItemStand, wallPoint + along * 1.1f + Vector3.up * 1.5f, facing, $"{RoleItemStand}:{station}:1");
         }

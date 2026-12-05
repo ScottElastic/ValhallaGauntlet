@@ -28,12 +28,42 @@ namespace ValhallaGauntlet.Armory
         }
 
         /// <summary>
-        /// Restocks for <paramref name="wave"/>: that wave's gear (or, with <paramref name="cumulative"/>,
-        /// all gear up to it) for each of <paramref name="players"/> stations, then the table.
-        /// Returns a short description for the log.
+        /// Armory items that wear out but can't be repaired at any of the armory's crafting
+        /// stations (a recipe that moved to another station in a game update). Checked once per run start.
         /// </summary>
-        public static string Restock(ArenaSite site, int wave, int players, bool cumulative, ref bool bowGiven,
-            System.Random rng)
+        public static List<string> UnrepairableItems()
+        {
+            var result = new List<string>();
+            if (!ObjectDB.instance) return result;
+            foreach (string name in ArmoryCatalog.AllItems())
+            {
+                GameObject prefab = ObjectDB.instance.GetItemPrefab(name);
+                ItemDrop drop = prefab ? prefab.GetComponent<ItemDrop>() : null;
+                if (!drop) continue;
+                ItemDrop.ItemData.SharedData shared = drop.m_itemData.m_shared;
+                if (!shared.m_useDurability || !shared.m_canBeReparied) continue;
+
+                Recipe recipe = ObjectDB.instance.GetRecipe(drop.m_itemData);
+                bool repairable = recipe &&
+                                  (IsArmoryStation(recipe.m_repairStation) || IsArmoryStation(recipe.m_craftingStation));
+                if (!repairable) result.Add(name);
+            }
+
+            return result;
+        }
+
+        private static bool IsArmoryStation(CraftingStation station) =>
+            station && ArenaLayout.CraftingStations.Contains(Utils.GetPrefabName(station.gameObject));
+
+        /// <summary>
+        /// Restocks for <paramref name="wave"/>: that wave's gear (or, with <paramref name="cumulative"/>,
+        /// all gear up to it) on each of <paramref name="stations"/>, food and meads on the table
+        /// for <paramref name="people"/>, and with <paramref name="spoils"/> random extras in the
+        /// spoils chest. <paramref name="gearNames"/> gets the gear handed out, for the bots, who
+        /// take theirs straight off the rack. Returns a short description for the log.
+        /// </summary>
+        public static string Restock(ArenaSite site, int wave, ICollection<int> stations, int people, bool cumulative,
+            bool spoils, ref bool bowGiven, System.Random rng, out List<string> gearNames)
         {
             RemoveLeftovers(site);
 
@@ -43,6 +73,7 @@ namespace ValhallaGauntlet.Armory
             var names = new List<string>();
             for (int w = cumulative ? 1 : wave; w <= wave; w++) names.AddRange(ArmoryCatalog.GearFor(w, per));
             List<ItemDrop.ItemData> gear = names.Select(n => MakeItem(n, 1)).Where(i => i != null).ToList();
+            gearNames = gear.Select(i => i.m_dropPrefab.name).ToList();
             if (gear.Any(i => i.m_shared.m_itemType == ItemDrop.ItemData.ItemType.Bow)) bowGiven = true;
 
             ItemDrop.ItemData arrows = null;
@@ -53,20 +84,84 @@ namespace ValhallaGauntlet.Armory
             }
 
             Dictionary<string, ZNetView> roles = site.FindRoles();
-            int stations = Mathf.Min(players, site.Layout.Stations);
             string placement = "";
-            for (int s = 0; s < stations; s++)
+            int stocked = 0;
+            foreach (int s in stations)
             {
+                if (s < 0 || s >= site.Layout.Stations) continue;
                 string placed = StockStation(site, roles, s, gear, arrows);
-                if (s == 0) placement = placed;
+                if (stocked++ == 0) placement = placed;
             }
 
-            List<string> table = SetTable(site, roles, tier, players, rng);
+            List<string> table = SetTable(site, roles, tier, people, rng);
+            List<string> extras = spoils ? AddSpoils(site, roles, wave, tier, people, rng) : new List<string>();
 
-            string gearText = gear.Count > 0 ? string.Join(", ", gear.Select(i => i.m_dropPrefab.name)) : "nothing new";
-            return $"Restocked {stations} station(s) for wave {wave}: {gearText}" +
+            string gearText = gear.Count > 0 ? string.Join(", ", gearNames) : "nothing new";
+            return $"Restocked {stocked} station(s) for wave {wave}: {gearText}" +
                    (arrows != null ? $", {arrows.m_stack} {arrows.m_dropPrefab.name}" : "") +
-                   $". Station 1: {placement}. Table: {string.Join(", ", table)}.";
+                   $". First station: {placement}. Table: {string.Join(", ", table)}." +
+                   (spoils ? $" Spoils: {(extras.Count > 0 ? string.Join(", ", extras) : "none")}." : "");
+        }
+
+        /// <summary>
+        /// Random extras in the spoils chest, <see cref="GauntletConfig.SpoilsPerPlayer"/> per
+        /// fighter: picks from the tier's spoils, or now and then a 2 star (3 on the tier's last
+        /// wave) copy of gear the tier has handed out. They pile up until someone takes them.
+        /// </summary>
+        private static List<string> AddSpoils(ArenaSite site, Dictionary<string, ZNetView> roles, int wave, int tier,
+            int people, System.Random rng)
+        {
+            var added = new List<string>();
+            int count = Mathf.Max(0, GauntletConfig.SpoilsPerPlayer.Value) * people;
+            if (count == 0) return added;
+
+            (string Prefab, int Stack)[] pool = ArmoryCatalog.Spoils[Mathf.Min(tier, ArmoryCatalog.Spoils.Length - 1)];
+            int per = Mathf.Max(1, GauntletConfig.WavesPerTier.Value);
+            List<string> upgradable = ArmoryCatalog.TierGearSoFar(wave, per);
+            int stars = wave % per == 0 ? 3 : 2;
+
+            Container chest = roles.TryGetValue(ArenaLayout.RoleChest, out ZNetView view) && view ? view.GetComponent<Container>() : null;
+            Vector3 floor = site.ToWorld(site.Layout.ArmoryCenter) + site.Facing * new Vector3(0f, 0f, 1.6f);
+
+            for (int i = 0; i < count; i++)
+            {
+                ItemDrop.ItemData item;
+                if (upgradable.Count > 0 && rng.NextDouble() < ArmoryCatalog.UpgradeChance)
+                {
+                    item = MakeItem(upgradable[rng.Next(upgradable.Count)], 1, stars);
+                }
+                else
+                {
+                    (string prefab, int stack) = pool[rng.Next(pool.Length)];
+                    item = MakeItem(prefab, stack);
+                }
+
+                if (item == null) continue;
+                added.Add(item.m_quality > 1 ? $"{item.m_dropPrefab.name} ({item.m_quality} stars)"
+                    : item.m_stack > 1 ? $"{item.m_stack} {item.m_dropPrefab.name}" : item.m_dropPrefab.name);
+                if (!PutInChest(chest, item)) DropAt(item, floor + site.Facing * new Vector3(Random.Range(-2f, 2f), 0f, 0f));
+            }
+
+            return added;
+        }
+
+        private static bool PutInChest(Container chest, ItemDrop.ItemData item)
+        {
+            if (!chest) return false;
+            ZNetView nview = chest.m_nview;
+            if (!nview || !nview.IsValid()) return false;
+            if (!nview.IsOwner()) nview.ClaimOwnership();
+            return chest.GetInventory().AddItem(item);
+        }
+
+        /// <summary>Empties the spoils chest, for a fresh run.</summary>
+        public static void ClearChest(ArenaSite site)
+        {
+            Dictionary<string, ZNetView> roles = site.FindRoles();
+            Container chest = roles.TryGetValue(ArenaLayout.RoleChest, out ZNetView view) && view ? view.GetComponent<Container>() : null;
+            if (!chest || !view.IsValid()) return;
+            if (!view.IsOwner()) view.ClaimOwnership();
+            chest.GetInventory().RemoveAll();
         }
 
         /// <summary>Empties every station's stands, for a fresh run or the end of one.</summary>
@@ -244,8 +339,8 @@ namespace ValhallaGauntlet.Armory
             type == ItemDrop.ItemData.ItemType.Legs || type == ItemDrop.ItemData.ItemType.Shoulder ||
             type == ItemDrop.ItemData.ItemType.Utility;
 
-        /// <summary>A fresh item at full durability, or null if the game has no such item.</summary>
-        private static ItemDrop.ItemData MakeItem(string prefabName, int stack)
+        /// <summary>A fresh item at full durability and the given quality (capped at the item's most), or null if the game has no such item.</summary>
+        internal static ItemDrop.ItemData MakeItem(string prefabName, int stack, int quality = 1)
         {
             GameObject prefab = ObjectDB.instance ? ObjectDB.instance.GetItemPrefab(prefabName) : null;
             ItemDrop drop = prefab ? prefab.GetComponent<ItemDrop>() : null;
@@ -257,7 +352,7 @@ namespace ValhallaGauntlet.Armory
 
             ItemDrop.ItemData item = drop.m_itemData.Clone();
             item.m_dropPrefab = prefab;
-            item.m_quality = 1;
+            item.m_quality = Mathf.Clamp(quality, 1, Mathf.Max(1, item.m_shared.m_maxQuality));
             item.m_stack = Mathf.Clamp(stack, 1, Mathf.Max(1, item.m_shared.m_maxStackSize));
             item.m_durability = item.GetMaxDurability();
             item.m_equipped = false;

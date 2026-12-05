@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.3.0 (bots, spoils and repairs)
+
+- **Bots:** `arena bots <count>` adds AI Vikings to the next run. Each one takes a gear station
+  of its own, so a run is planned and scaled as if that many more players had joined.
+  - Bots are named (Astrid, Bjorn, Sigrid...) and wear their station's gear as it's handed out:
+    armor, a cape, a shield and their newest melee weapons.
+  - They fight the wave alongside you and wait at their station between waves.
+  - A bot that falls comes back at the next intermission, healed and re-geared.
+  - Bots can't block, dodge or drink meads. To make up for it they have more health than a
+    player of the same biome and take half damage from creatures (`5 - Bots / BotDamageTaken`).
+    Players and bots can't hurt each other.
+  - The count lasts until you restart the game.
+- **Repairs:** the armory now has a workbench, a forge, a black forge and a galdr table. All four
+  work at level 4, need no roof and no fire. Every item the armory hands out can be repaired at
+  one of them.
+- **Spoils chest:** after every beaten wave, the chest in the armory fills with two random
+  extras per fighter (`4 - Armory / SpoilsPerPlayer`). They are either one of the biome's other
+  armor sets, odd weapons, bombs, arrows and meads, or a 2-3 star copy of the biome's gear.
+  The chest is emptied when a run starts and when it ends.
+- **More gear:** the armory now hands out a fuller kit per biome (capes, helmets, shields and a
+  second weapon) and has gear for the Deep North tier, ending in the Deep North heavy armor
+  and gold weapons. The table gets Deep North food, and the bonus meads include more kinds.
+- `arena rebuild` rebuilds an existing arena in place with the current layout. **Arenas built
+  with 0.2.0 need an `arena rebuild` to get the crafting stations and the chest.** The side
+  gear stations moved slightly to make room.
+
 ## 0.2.0 (the round loop)
 
 - `arena start [wave]` starts a run. Everyone standing in the arena or the armory takes part,
