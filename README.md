@@ -4,7 +4,7 @@ An open-source Valheim mod: an arena survival mode. Players are chained together
 octagon and fight wave after wave of monsters, restocking gear and food from the armory
 between waves.
 
-**Status: 0.1.0, the arena builder.** Everyone who plays needs the mod. The player-facing
+**Status: 0.2.0, the round loop** (waves, bosses, armory restocks). Everyone who plays needs the mod. The player-facing
 description lives in [ValhallaGauntlet/README.md](ValhallaGauntlet/README.md) (it doubles as
 the Thunderstore page).
 
@@ -20,6 +20,18 @@ ValhallaGauntlet/              the BepInEx plugin
     ArenaLayout.cs             where every piece goes: pure geometry, no world access
     ArenaBuilder.cs            `arena build / clear / info`: site check, clearing, terrain, placement
     ArenaPieces.cs             marks arena pieces and keeps them intact (Harmony patches)
+  Run/
+    GauntletRun.cs             the round loop, run by the host: intermission, wave, restock, end
+    ArenaSite.cs               a built arena found in the world: layout, transforms, gate and stations
+    ArenaGate.cs               opens, shuts and locks the armory gate (lock patch on Door.Interact)
+    GauntletSpawner.cs         spawns wave creatures in the pens and keeps them arena creatures
+    GauntletPlayers.cs         players as the host sees them; vanilla message and teleport RPCs
+  Armory/
+    ArmoryCatalog.cs           gear, arrows, food and meads per biome tier
+    ArmoryStock.cs             puts it on the stations and the table
+  Waves/
+    CreatureCatalog.cs         creature roster and bosses per tier (shared with HordeMode)
+    WavePlanner.cs             wave number -> spawn list; pure, no Unity
   Package/                     Thunderstore manifest + icon
 scripts/publish.ps1            post-build: deploy (Debug) or package (Release)
 ```
@@ -66,6 +78,10 @@ to `ValhallaGauntlet/bin/Release/`.
 - **The arena is built from vanilla pieces** by `arena build`: the ground is levelled and paved
   through the game's own terrain operations, then walls, cover, gates and the armory are placed
   around the player. Arena pieces are tagged so they can't be damaged or dismantled.
+- **The host runs the round loop.** Creatures, stands and items are ordinary networked
+  objects; the host writes gear straight into the stands' saved data the way the game itself
+  does. Rules that the network doesn't carry (creature faction, loot, the gate lock, no
+  auto-pickup of restocked items) are patched on every player's game, since everyone has the mod.
 - **Runs are temporary:** skills and inventory are saved when a run starts and restored when it
   ends, so a run at skill 100 doesn't touch a character's real progress.
 - **Tethers** are a distance constraint between partners, solved on each player's own machine

@@ -1,0 +1,109 @@
+using System.Collections.Generic;
+using UnityEngine;
+using ValhallaGauntlet.Arena;
+
+namespace ValhallaGauntlet.Run
+{
+    /// <summary>
+    /// A built arena in the world: its layout, recomputed from the settings stored on its table,
+    /// and the pieces a run works with (the gate and the gear stations).
+    /// </summary>
+    internal sealed class ArenaSite
+    {
+        public readonly ArenaLayout Layout;
+
+        /// <summary>Centre of the arena floor.</summary>
+        public readonly Vector3 Center;
+
+        public readonly Quaternion Facing;
+
+        private ArenaSite(ArenaLayout layout, Vector3 center, float yaw)
+        {
+            Layout = layout;
+            Center = center;
+            Facing = Quaternion.Euler(0f, yaw, 0f);
+        }
+
+        /// <summary>The arena whose table is within <see cref="ArenaBuilder.SearchRadius"/> of a point, or null.</summary>
+        public static ArenaSite Find(Vector3 near)
+        {
+            ZNetView table = ArenaBuilder.FindTable(near, out _);
+            if (!table) return null;
+
+            ZDO zdo = table.GetZDO();
+            var layout = new ArenaLayout(zdo.GetInt(ArenaPieces.SegmentsKey), zdo.GetInt(ArenaPieces.RowsKey),
+                zdo.GetInt(ArenaPieces.StationsKey));
+            return new ArenaSite(layout, zdo.GetVec3(ArenaPieces.CenterKey, table.transform.position),
+                zdo.GetFloat(ArenaPieces.YawKey));
+        }
+
+        public Vector3 ToWorld(Vector3 local) => Center + Facing * local;
+
+        public Vector3 ToLocal(Vector3 world) => Quaternion.Inverse(Facing) * (world - Center);
+
+        /// <summary>A direction relative to the arena, in the world.</summary>
+        public Quaternion Rotation(Vector3 localDirection) =>
+            Quaternion.LookRotation(Facing * localDirection, Vector3.up);
+
+        /// <summary>Inside the arena's walls (the octagon, armory or a pen), give or take <paramref name="margin"/> metres.</summary>
+        public bool Contains(Vector3 world, float margin = 0f)
+        {
+            Vector3 local = ToLocal(world);
+            if (Layout.Covers(local)) return true;
+            if (margin <= 0f) return false;
+
+            // Covers is a union of convex shapes; scaling the point back towards the centre is a
+            // cheap, slightly generous stand-in for growing them by the margin.
+            float distance = new Vector2(local.x, local.z).magnitude;
+            if (distance <= margin) return true;
+            return Layout.Covers(local * ((distance - margin) / distance));
+        }
+
+        public bool InArmory(Vector3 world) => Layout.InArmory(ToLocal(world));
+
+        /// <summary>How far a run looks for its pieces and items.</summary>
+        public float Radius => Layout.Footprint + 5f;
+
+        /// <summary>Loaded arena pieces, by role.</summary>
+        public Dictionary<string, ZNetView> FindRoles()
+        {
+            var roles = new Dictionary<string, ZNetView>();
+            foreach (ZNetView nview in ArenaBuilder.Within(Center, Radius))
+            {
+                if (!ArenaPieces.IsArena(nview)) continue;
+                string role = nview.GetZDO().GetString(ArenaPieces.RoleKey);
+                if (!string.IsNullOrEmpty(role)) roles[role] = nview;
+            }
+
+            return roles;
+        }
+
+        public ZNetView FindTable() => Find(ArenaLayout.RoleTable);
+
+        public ArmorStand FindArmorStand(Dictionary<string, ZNetView> roles, int station) =>
+            roles.TryGetValue($"{ArenaLayout.RoleArmorStand}:{station}", out ZNetView v) && v ? v.GetComponent<ArmorStand>() : null;
+
+        public ItemStand FindItemStand(Dictionary<string, ZNetView> roles, int station, int slot) =>
+            roles.TryGetValue($"{ArenaLayout.RoleItemStand}:{station}:{slot}", out ZNetView v) && v ? v.GetComponentInChildren<ItemStand>() : null;
+
+        /// <summary>The armory gate, if it's loaded.</summary>
+        public Door FindGate()
+        {
+            Vector3 gate = ToWorld(Layout.GateFront);
+            foreach (ZNetView nview in ArenaBuilder.Within(gate, 6f))
+            {
+                if (!ArenaPieces.IsArena(nview)) continue;
+                Door door = nview.GetComponent<Door>();
+                if (door) return door;
+            }
+
+            return null;
+        }
+
+        private ZNetView Find(string role)
+        {
+            FindRoles().TryGetValue(role, out ZNetView nview);
+            return nview;
+        }
+    }
+}

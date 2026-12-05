@@ -15,7 +15,7 @@ namespace ValhallaGauntlet.Arena
         private const float MaxLevelDelta = 8f;
 
         /// <summary>How far from the player <c>clear</c> and <c>info</c> look for an arena.</summary>
-        private const float SearchRadius = 150f;
+        internal const float SearchRadius = 150f;
 
         /// <summary>Things in the way that are cleared without asking.</summary>
         private static readonly System.Type[] Clearable =
@@ -95,6 +95,12 @@ namespace ValhallaGauntlet.Arena
             if (!ZNet.instance.IsServer() && !SynchronizationManager.Instance.PlayerIsAdmin)
             {
                 Print("Only the host or an admin can remove the arena.");
+                return;
+            }
+
+            if (Run.GauntletRun.Instance && Run.GauntletRun.Instance.IsActive)
+            {
+                Print("A run is on. Type 'arena stop' first.");
                 return;
             }
 
@@ -311,7 +317,7 @@ namespace ValhallaGauntlet.Arena
         }
 
         /// <summary>The arena's table (which holds its settings) near a point, and how many arena pieces are loaded there.</summary>
-        private static ZNetView FindTable(Vector3 near, out int pieces)
+        internal static ZNetView FindTable(Vector3 near, out int pieces)
         {
             ZNetView table = null;
             pieces = 0;
@@ -326,7 +332,7 @@ namespace ValhallaGauntlet.Arena
         }
 
         /// <summary>Networked objects loaded within a horizontal distance of a point.</summary>
-        private static List<ZNetView> Within(Vector3 center, float radius)
+        internal static List<ZNetView> Within(Vector3 center, float radius)
         {
             var found = new List<ZNetView>();
             foreach (ZNetView nview in ZNetScene.instance.m_instances.Values)

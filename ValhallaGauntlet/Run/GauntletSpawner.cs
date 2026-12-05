@@ -1,0 +1,172 @@
+using System.Collections.Generic;
+using HarmonyLib;
+using UnityEngine;
+using ValhallaGauntlet.Waves;
+
+namespace ValhallaGauntlet.Run
+{
+    /// <summary>
+    /// Turns <see cref="SpawnOrder"/>s into creatures in the arena's pens, and keeps them arena
+    /// creatures on every player's game.
+    ///
+    /// The host spawns everything, but whichever game is nearest may end up simulating a
+    /// creature. Level, health, hunting and the run tag live on the creature's network object
+    /// and travel with it. Faction, loot and the boss "defeated" key are prefab fields the network
+    /// doesn't carry, so every game (everyone runs the mod) reapplies them when a tagged creature
+    /// loads: see <see cref="CharacterAwake"/>.
+    /// </summary>
+    internal static class GauntletSpawner
+    {
+        /// <summary>ZDO key holding the run id. Finds a run's creatures again after a reload.</summary>
+        public static readonly int RunKey = "ValhallaGauntlet.Run".GetStableHashCode();
+
+        private const float PenScatter = 2.5f;
+
+        private static readonly HashSet<string> warnedMissing = new HashSet<string>();
+
+        /// <summary>Spawns one creature at <paramref name="position"/>. Returns null if it couldn't.</summary>
+        public static Character Spawn(SpawnOrder order, Vector3 position, int runId)
+        {
+            GameObject prefab = ZNetScene.instance ? ZNetScene.instance.GetPrefab(order.Creature.Prefab) : null;
+            if (!prefab)
+            {
+                if (warnedMissing.Add(order.Creature.Prefab))
+                {
+                    Jotunn.Logger.LogWarning($"Unknown creature prefab '{order.Creature.Prefab}', skipping it.");
+                }
+                return null;
+            }
+
+            Quaternion rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
+            GameObject go = Object.Instantiate(prefab, position, rotation);
+
+            Character character = go.GetComponent<Character>();
+            ZNetView nview = go.GetComponent<ZNetView>();
+            if (!character || !nview || !nview.IsValid())
+            {
+                Jotunn.Logger.LogWarning($"Prefab '{order.Creature.Prefab}' isn't a networked creature, removing it.");
+                Despawn(go);
+                return null;
+            }
+
+            if (order.Level > 1) character.SetLevel(order.Level);
+            if (order.Boss)
+            {
+                // Health lives on the network object and only the owner (us, right now) can set it.
+                float share = Mathf.Clamp(GauntletConfig.BossHealth.Value, 0.05f, 1f);
+                character.SetHealth(character.GetMaxHealth() * share);
+            }
+            if (character.GetBaseAI() is MonsterAI monster) monster.SetDespawnInDay(false);
+
+            nview.GetZDO().Set(RunKey, runId);
+            ApplyArenaRules(character);
+            MakeHostile(character);
+            return character;
+        }
+
+        /// <summary>A point in a pen, scattered a little so a group doesn't spawn inside itself.</summary>
+        public static Vector3 PenPoint(ArenaSite site, int pen)
+        {
+            Vector2 offset = Random.insideUnitCircle * PenScatter;
+            Vector3 local = site.Layout.SpawnPoints[pen] + new Vector3(offset.x, 0.3f, offset.y);
+            return site.ToWorld(local);
+        }
+
+        /// <summary>Where a boss arrives: just inside the arena from a pen's opening.</summary>
+        public static Vector3 BossPoint(ArenaSite site, int pen) =>
+            site.ToWorld(site.Layout.PenMouths[pen] + Vector3.up * 0.5f);
+
+        public static int GetRunId(Character character)
+        {
+            ZNetView nview = character ? character.m_nview : null;
+            if (!nview || !nview.IsValid()) return 0;
+            return nview.GetZDO().GetInt(RunKey);
+        }
+
+        /// <summary>
+        /// Settings that aren't saved with the creature: one faction (so a mixed wave fights the
+        /// players, not itself), no loot unless the config allows it (the armory hands out the
+        /// gear), and no world progress from arena bosses.
+        /// </summary>
+        public static void ApplyArenaRules(Character character)
+        {
+            if (!character) return;
+
+            // Boss faction is hostile to players but not to the other monster factions.
+            character.m_faction = Character.Faction.Boss;
+            character.m_defeatSetGlobalKey = "";
+
+            if (!GauntletConfig.CreatureLoot.Value)
+            {
+                CharacterDrop drops = character.GetComponent<CharacterDrop>();
+                if (drops && drops.m_drops.Count > 0) drops.m_drops = new List<CharacterDrop.Drop>();
+            }
+        }
+
+        /// <summary>Points a creature at the players. Only the game simulating it can.</summary>
+        public static void MakeHostile(Character character)
+        {
+            BaseAI ai = character ? character.GetBaseAI() : null;
+            if (!ai || !character.m_nview.IsOwner()) return;
+
+            if (!ai.m_huntPlayer) ai.SetHuntPlayer(true);
+            if (!ai.IsAlerted()) ai.Alert();
+        }
+
+        public static void Despawn(GameObject go)
+        {
+            if (!go) return;
+            ZNetView nview = go.GetComponent<ZNetView>();
+            if (nview && nview.IsValid())
+            {
+                ReleaseBoss(nview.GetZDO());
+                if (!nview.IsOwner()) nview.ClaimOwnership();
+                nview.Destroy();
+            }
+            else
+            {
+                Object.Destroy(go);
+            }
+        }
+
+        /// <summary>Removes a creature by its network object, loaded here or not, whoever simulates it.</summary>
+        public static void Destroy(ZDO zdo)
+        {
+            if (zdo == null || ZDOMan.instance == null) return;
+
+            ZNetView view = ZNetScene.instance ? ZNetScene.instance.FindInstance(zdo) : null;
+            if (view)
+            {
+                Despawn(view.gameObject);
+                return;
+            }
+
+            ReleaseBoss(zdo);
+            zdo.SetOwner(ZDOMan.GetSessionID());
+            ZDOMan.instance.DestroyZDO(zdo);
+        }
+
+        /// <summary>
+        /// An alerted boss counts toward the world's active bosses (which can block portals) until
+        /// it dies. A boss removed without dying has to come off that count.
+        /// </summary>
+        private static void ReleaseBoss(ZDO zdo)
+        {
+            if (zdo == null || ZoneSystem.instance == null || !zdo.GetBool(ZDOVars.s_bossCount)) return;
+            zdo.Set(ZDOVars.s_bossCount, false);
+            ZoneSystem.instance.GetGlobalKey(GlobalKeys.activeBosses, out float active);
+            ZoneSystem.instance.SetGlobalKey(GlobalKeys.activeBosses, Mathf.Max(0f, active - 1f));
+        }
+
+        /// <summary>Reapplies the arena rules whenever any game loads an arena creature.</summary>
+        [HarmonyPatch(typeof(Character), nameof(Character.Awake))]
+        private static class CharacterAwake
+        {
+            private static void Postfix(Character __instance)
+            {
+                if (__instance.IsPlayer() || GetRunId(__instance) == 0) return;
+                ApplyArenaRules(__instance);
+            }
+        }
+    }
+}

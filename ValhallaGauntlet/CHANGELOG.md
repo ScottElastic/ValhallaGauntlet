@@ -1,5 +1,44 @@
 # Changelog
 
+## 0.2.0 (the round loop)
+
+- `arena start [wave]` starts a run. Everyone standing in the arena or the armory takes part,
+  up to one player per gear station. They're moved into the armory to gear up.
+- Each round:
+  - An intermission (60 s before wave 1, 45 s after that) with the armory gate open.
+  - At the start of the wave the gate shuts and locks, and anyone still in the armory is put
+    out in front of it.
+  - The wave comes out of the four pens in groups.
+  - Once every creature is dead, the gate opens, the armory restocks and the next
+    intermission starts.
+- The run ends when no fighter is left alive inside the walls for 10 s, or with `arena stop`.
+  Its creatures are removed, the gate opens and the stations are emptied.
+- The waves use HordeMode's creature roster and planner, in biome tiers of 3 waves: waves 1-3
+  are the Meadows, 4-6 the Black Forest, and so on. Each tier's third wave is led by its boss
+  (Eikthyr, The Elder, Bonemass, Moder, Yagluth, The Queen, Fader, then the Deep North's),
+  who arrives with half health. Waves grow with every round and with every extra player.
+- Arena creatures:
+  - They are one faction, so a mixed wave fights you and not each other.
+  - They drop no loot.
+  - Arena bosses don't count as defeated for the world.
+  - Creatures that get out of the walls go back to the pens.
+- **The armory restocks** before every wave, one set per player:
+  - Gear for the coming wave goes on each player's station: armor, capes, shields and spare
+    weapons on the armor stand, weapons on the two wall hooks, and anything else on the floor.
+    It starts with a club, then a troll hide cape and wooden shield, then troll armor, a stone
+    axe and a bow, and climbs through the biomes up to the Ashlands. The Deep North tier has no
+    gear yet.
+  - Once a bow has been handed out, every restock adds 40 arrows of the current tier.
+  - The table gets three different foods of the current biome per player, a healing mead each,
+    and a chance of a bonus mead (stamina, poison or frost resistance, and more).
+  - Food and gear left from the last restock is cleared away first. Restocked items on the
+    table and floor are picked up with E rather than automatically, so one player can't sweep
+    up everyone's food.
+- New commands: `arena stop`, `arena skip` (end the intermission now, or abandon the wave),
+  `arena status`, `arena plan [wave]` (that wave's creatures and gear), and `arena items [filter]`
+  (item names, plus any armory item the game doesn't have).
+- New config sections: `2 - Waves`, `3 - Timing` and `4 - Armory`.
+
 ## 0.1.0 (the arena)
 
 - First build. Everyone in a world must run Valhalla Gauntlet at the same minor version.

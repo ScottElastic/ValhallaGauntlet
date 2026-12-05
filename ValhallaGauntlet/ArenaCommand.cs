@@ -3,21 +3,27 @@ using System.Linq;
 using Jotunn.Entities;
 using UnityEngine;
 using ValhallaGauntlet.Arena;
+using ValhallaGauntlet.Armory;
+using ValhallaGauntlet.Run;
 
 namespace ValhallaGauntlet
 {
-    /// <summary><c>arena build | clear | info | pieces [filter]</c> in the F5 console.</summary>
+    /// <summary><c>arena build | clear | info | start | stop | skip | status | plan | items | pieces</c> in the F5 console.</summary>
     internal class ArenaCommand : ConsoleCommand
     {
         public override string Name => "arena";
 
-        public override string Help => "Valhalla Gauntlet: build (arena around you, armory the way you face) | clear | info | pieces [filter]";
+        public override string Help =>
+            "Valhalla Gauntlet: build (arena around you, armory the way you face) | clear | info | start [wave] | stop | skip | status | plan [wave] | items [filter] | pieces [filter]";
 
-        public override List<string> CommandOptionList() => new List<string> { "build", "clear", "info", "pieces" };
+        public override List<string> CommandOptionList() =>
+            new List<string> { "build", "clear", "info", "start", "stop", "skip", "status", "plan", "items", "pieces" };
 
         public override void Run(string[] args)
         {
-            string sub = args.Length > 0 ? args[0].ToLowerInvariant() : "info";
+            string sub = args.Length > 0 ? args[0].ToLowerInvariant() : "status";
+            string arg = args.Length > 1 ? args[1] : null;
+            GauntletRun run = GauntletRun.Instance;
             switch (sub)
             {
                 case "build":
@@ -29,13 +35,62 @@ namespace ValhallaGauntlet
                 case "info":
                     ArenaBuilder.Info();
                     break;
+                case "start":
+                    Print(run.StartRun(ParseWave(arg)));
+                    break;
+                case "stop":
+                    Print(run.StopRun());
+                    break;
+                case "skip":
+                    Print(run.Skip());
+                    break;
+                case "status":
+                    Print(run.Status());
+                    break;
+                case "plan":
+                    if (ZNetScene.instance == null) Print("Load a world first.");
+                    else Print(GauntletRun.Preview(ParseWave(arg), 1));
+                    break;
+                case "items":
+                    ListItems(arg);
+                    break;
                 case "pieces":
-                    ListPieces(args.Length > 1 ? args[1] : null);
+                    ListPieces(arg);
                     break;
                 default:
                     Print(Help);
                     break;
             }
+        }
+
+        private static int ParseWave(string arg) => int.TryParse(arg, out int wave) && wave > 0 ? wave : 1;
+
+        /// <summary>Lists items with their type, to find the names the armory uses.</summary>
+        private static void ListItems(string filter)
+        {
+            if (ObjectDB.instance == null || ObjectDB.instance.m_items.Count == 0)
+            {
+                Print("Load a world first.");
+                return;
+            }
+
+            var rows = new List<string>();
+            foreach (GameObject prefab in ObjectDB.instance.m_items)
+            {
+                ItemDrop drop = prefab ? prefab.GetComponent<ItemDrop>() : null;
+                if (!drop) continue;
+                ItemDrop.ItemData.SharedData shared = drop.m_itemData.m_shared;
+                string row = $"{prefab.name} | {Localize(shared.m_name)} | {shared.m_itemType}";
+                if (!string.IsNullOrEmpty(filter) && row.IndexOf(filter, System.StringComparison.OrdinalIgnoreCase) < 0) continue;
+                rows.Add(row);
+            }
+
+            rows.Sort(System.StringComparer.OrdinalIgnoreCase);
+            Print($"{rows.Count} item(s): prefab | name | type");
+            foreach (string row in rows) Print(row);
+
+            List<string> missing = ArmoryStock.MissingItems();
+            if (string.IsNullOrEmpty(filter) && missing.Count > 0) Print($"Armory items the game doesn't have: {string.Join(", ", missing)}");
         }
 
         /// <summary>
