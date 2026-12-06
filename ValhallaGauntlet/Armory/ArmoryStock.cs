@@ -73,6 +73,7 @@ namespace ValhallaGauntlet.Armory
             var names = new List<string>();
             for (int w = cumulative ? 1 : wave; w <= wave; w++) names.AddRange(ArmoryCatalog.GearFor(w, per));
             List<ItemDrop.ItemData> gear = names.Select(n => MakeItem(n, 1)).Where(i => i != null).ToList();
+            if (cumulative) gear = NewestPerSlot(gear);
             gearNames = gear.Select(i => i.m_dropPrefab.name).ToList();
             if (gear.Any(i => i.m_shared.m_itemType == ItemDrop.ItemData.ItemType.Bow)) bowGiven = true;
 
@@ -95,12 +96,55 @@ namespace ValhallaGauntlet.Armory
 
             List<string> table = SetTable(site, roles, tier, people, rng);
             List<string> extras = spoils ? AddSpoils(site, roles, wave, tier, people, rng) : new List<string>();
+            string berries = FillBerries(site, roles, people);
 
             string gearText = gear.Count > 0 ? string.Join(", ", gearNames) : "nothing new";
             return $"Restocked {stocked} station(s) for wave {wave}: {gearText}" +
                    (arrows != null ? $", {arrows.m_stack} {arrows.m_dropPrefab.name}" : "") +
                    $". First station: {placement}. Table: {string.Join(", ", table)}." +
-                   (spoils ? $" Spoils: {(extras.Count > 0 ? string.Join(", ", extras) : "none")}." : "");
+                   (spoils ? $" Spoils: {(extras.Count > 0 ? string.Join(", ", extras) : "none")}." : "") +
+                   $" Berry barrel: {berries}.";
+        }
+
+        /// <summary>
+        /// For a run started past wave 1: of all the gear up to that wave, only the newest for each
+        /// slot (each armor piece, and the mage set's apart; a shield; a bow; a weapon per skill
+        /// and grip), rather than every piece since the Meadows. Staves are all kept, as each is a
+        /// different spell. Newest first, so the latest gear gets the stands and the rest the floor.
+        /// </summary>
+        private static List<ItemDrop.ItemData> NewestPerSlot(List<ItemDrop.ItemData> gear)
+        {
+            var last = new Dictionary<string, int>();
+            for (int i = 0; i < gear.Count; i++) last[SlotOf(gear[i])] = i;
+            List<ItemDrop.ItemData> newest = gear.Where((item, i) => last[SlotOf(item)] == i).ToList();
+            newest.Reverse();
+            return newest;
+        }
+
+        private static string SlotOf(ItemDrop.ItemData item)
+        {
+            ItemDrop.ItemData.SharedData shared = item.m_shared;
+            string name = item.m_dropPrefab.name;
+            switch (shared.m_itemType)
+            {
+                case ItemDrop.ItemData.ItemType.Helmet:
+                case ItemDrop.ItemData.ItemType.Chest:
+                case ItemDrop.ItemData.ItemType.Legs:
+                case ItemDrop.ItemData.ItemType.Shoulder:
+                case ItemDrop.ItemData.ItemType.Utility:
+                    bool mage = name.IndexOf("Mage", System.StringComparison.OrdinalIgnoreCase) >= 0;
+                    return (mage ? "mage " : "") + shared.m_itemType;
+                case ItemDrop.ItemData.ItemType.Shield:
+                case ItemDrop.ItemData.ItemType.Bow:
+                    return shared.m_itemType.ToString();
+                case ItemDrop.ItemData.ItemType.OneHandedWeapon:
+                case ItemDrop.ItemData.ItemType.TwoHandedWeapon:
+                case ItemDrop.ItemData.ItemType.TwoHandedWeaponLeft:
+                    bool magic = shared.m_skillType == Skills.SkillType.ElementalMagic || shared.m_skillType == Skills.SkillType.BloodMagic;
+                    return magic ? name : $"{shared.m_itemType} {shared.m_skillType}";
+                default:
+                    return name;
+            }
         }
 
         /// <summary>
@@ -120,7 +164,7 @@ namespace ValhallaGauntlet.Armory
             List<string> upgradable = ArmoryCatalog.TierGearSoFar(wave, per);
             int stars = wave % per == 0 ? 3 : 2;
 
-            Container chest = roles.TryGetValue(ArenaLayout.RoleChest, out ZNetView view) && view ? view.GetComponent<Container>() : null;
+            Container chest = FindContainer(roles, ArenaLayout.RoleChest);
             Vector3 floor = site.ToWorld(site.Layout.ArmoryCenter) + site.Facing * new Vector3(0f, 0f, 1.6f);
 
             for (int i = 0; i < count; i++)
@@ -145,6 +189,39 @@ namespace ValhallaGauntlet.Armory
             return added;
         }
 
+        /// <summary>
+        /// Tops the barrel up to <see cref="ArmoryCatalog.FoodClearersPerFighter"/> Bukeperries per
+        /// fighter, so there are always some to clear your food with, without them piling up.
+        /// Returns what it did, for the log.
+        /// </summary>
+        private static string FillBerries(ArenaSite site, Dictionary<string, ZNetView> roles, int people)
+        {
+            Container barrel = FindContainer(roles, ArenaLayout.RoleBerries);
+            if (!barrel) return "not built (arena rebuild adds it)";
+
+            ItemDrop.ItemData berry = MakeItem(ArmoryCatalog.FoodClearer, 1);
+            if (berry == null) return "no such item";
+
+            int want = ArmoryCatalog.FoodClearersPerFighter * Mathf.Max(1, people);
+            int have = barrel.GetInventory().GetAllItems()
+                .Where(i => i.m_shared.m_name == berry.m_shared.m_name)
+                .Sum(i => i.m_stack);
+            if (have >= want) return $"{have} already";
+
+            berry.m_stack = Mathf.Min(want - have, berry.m_shared.m_maxStackSize);
+            int added = berry.m_stack;
+            if (!PutInChest(barrel, berry))
+            {
+                DropAt(berry, barrel.transform.position + site.Facing * new Vector3(0f, 0.3f, 1f));
+                return $"full, {added} on the floor";
+            }
+
+            return $"{have + added} ({added} added)";
+        }
+
+        private static Container FindContainer(Dictionary<string, ZNetView> roles, string role) =>
+            roles.TryGetValue(role, out ZNetView view) && view ? view.GetComponent<Container>() : null;
+
         private static bool PutInChest(Container chest, ItemDrop.ItemData item)
         {
             if (!chest) return false;
@@ -154,14 +231,18 @@ namespace ValhallaGauntlet.Armory
             return chest.GetInventory().AddItem(item);
         }
 
-        /// <summary>Empties the spoils chest, for a fresh run.</summary>
-        public static void ClearChest(ArenaSite site)
+        /// <summary>Empties the spoils chest and the berry barrel, for a fresh run or the end of one.</summary>
+        public static void ClearChests(ArenaSite site)
         {
             Dictionary<string, ZNetView> roles = site.FindRoles();
-            Container chest = roles.TryGetValue(ArenaLayout.RoleChest, out ZNetView view) && view ? view.GetComponent<Container>() : null;
-            if (!chest || !view.IsValid()) return;
-            if (!view.IsOwner()) view.ClaimOwnership();
-            chest.GetInventory().RemoveAll();
+            foreach (string role in new[] { ArenaLayout.RoleChest, ArenaLayout.RoleBerries })
+            {
+                Container chest = FindContainer(roles, role);
+                ZNetView view = chest ? chest.m_nview : null;
+                if (!view || !view.IsValid()) continue;
+                if (!view.IsOwner()) view.ClaimOwnership();
+                chest.GetInventory().RemoveAll();
+            }
         }
 
         /// <summary>Empties every station's stands, for a fresh run or the end of one.</summary>
@@ -184,11 +265,16 @@ namespace ValhallaGauntlet.Armory
             }
         }
 
-        /// <summary>Removes what earlier restocks left on the table and floors.</summary>
-        public static int RemoveLeftovers(ArenaSite site)
+        /// <summary>
+        /// Removes what earlier restocks left on the table and floors. With <paramref name="runItems"/>,
+        /// also what fighters dropped or died with during a run (they had their own gear put aside).
+        /// </summary>
+        public static int RemoveLeftovers(ArenaSite site, bool runItems = false)
         {
             var doomed = ArenaBuilder.Within(site.Center, site.Radius)
-                .Where(n => n.GetComponent<ItemDrop>() && n.GetZDO().GetInt(RestockKey) == 1)
+                .Where(n => (n.GetComponent<ItemDrop>() && n.GetZDO().GetInt(RestockKey) == 1) ||
+                            (runItems && n.GetZDO().GetInt(RunSnapshot.RunItemKey) != 0 &&
+                             (n.GetComponent<ItemDrop>() || n.GetComponent<TombStone>())))
                 .ToList();
             foreach (ZNetView nview in doomed)
             {
@@ -223,6 +309,7 @@ namespace ValhallaGauntlet.Armory
                 ? armor.transform.position + armor.transform.forward * 1.1f
                 : site.ToWorld(site.Layout.ArmoryCenter);
             Vector3 along = armor ? armor.transform.right : site.Facing * Vector3.right;
+            Vector3 outward = armor ? armor.transform.forward : site.Facing * Vector3.forward;
 
             var usedSlots = new HashSet<int>();
             int nextWall = 0;
@@ -256,7 +343,11 @@ namespace ValhallaGauntlet.Armory
 
                 if (!placed)
                 {
-                    DropAt(item, floor + along * (0.5f * dropped++ - 0.5f));
+                    // Rows of four in front of the station, so a big hand-out stays at its own station.
+                    int column = dropped % 4;
+                    int row = dropped / 4;
+                    dropped++;
+                    DropAt(item, floor + along * (0.5f * column - 0.75f) + outward * (0.45f * row));
                     onFloor.Add(name);
                 }
             }
@@ -278,9 +369,12 @@ namespace ValhallaGauntlet.Armory
             var items = new List<ItemDrop.ItemData>();
 
             int perPlayer = Mathf.Clamp(GauntletConfig.FoodsPerPlayer.Value, 0, 3);
+            int eitrPerPlayer = Mathf.Clamp(GauntletConfig.EitrFoodsPerPlayer.Value, 0, 3);
             for (int p = 0; p < players; p++)
             {
-                foreach (string food in PickFoods(tier, perPlayer, rng))
+                IEnumerable<string> foods = PickFoods(ArmoryCatalog.Food, tier, perPlayer, rng)
+                    .Concat(PickFoods(ArmoryCatalog.EitrFood, tier, eitrPerPlayer, rng));
+                foreach (string food in foods)
                 {
                     ItemDrop.ItemData item = MakeItem(food, 1);
                     if (item != null) items.Add(item);
@@ -318,13 +412,13 @@ namespace ValhallaGauntlet.Armory
             return items.GroupBy(i => i.m_dropPrefab.name).Select(g => $"{g.Count()}x {g.Key}").ToList();
         }
 
-        /// <summary>Different foods from the tier, topped up from lower tiers when it has too few.</summary>
-        private static IEnumerable<string> PickFoods(int tier, int count, System.Random rng)
+        /// <summary>Different foods from the tier's list, topped up from lower tiers when it has too few.</summary>
+        private static IEnumerable<string> PickFoods(string[][] lists, int tier, int count, System.Random rng)
         {
             var picks = new List<string>();
-            for (int t = Mathf.Min(tier, ArmoryCatalog.Food.Length - 1); t >= 0 && picks.Count < count; t--)
+            for (int t = Mathf.Min(tier, lists.Length - 1); t >= 0 && picks.Count < count; t--)
             {
-                List<string> pool = ArmoryCatalog.Food[t]
+                List<string> pool = lists[t]
                     .Where(f => !picks.Contains(f) && ObjectDB.instance.GetItemPrefab(f))
                     .OrderBy(_ => rng.Next())
                     .ToList();

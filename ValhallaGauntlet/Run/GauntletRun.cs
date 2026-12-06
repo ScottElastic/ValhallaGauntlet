@@ -18,9 +18,12 @@ namespace ValhallaGauntlet.Run
 
     /// <summary>
     /// Runs the gauntlet on the host. The players standing in the arena when it starts are the
-    /// fighters, one gear station each. Every round: an intermission in the armory (gate open,
-    /// stations and table restocked), then the gate locks and a wave comes out of the pens. Beat
-    /// it and the gate opens again; the run ends when no fighter is left alive in the arena.
+    /// fighters, one gear station each; their own gear and skills are put aside for the run
+    /// (<see cref="RunSnapshot"/>). Every round: an intermission in the armory (gate open,
+    /// stations and table restocked), then the gate locks and a wave comes out of the pens, now
+    /// and then with every fighter chained to the next (<see cref="GauntletChains"/>). Beat it and
+    /// the gate opens again. A fighter who falls respawns in the armory and waits there for the
+    /// next intermission; the run ends when no fighter is left alive in the arena.
     /// Bots (<c>arena bots</c>) join as extra fighters, to try bigger runs alone.
     /// </summary>
     internal class GauntletRun : MonoBehaviour
@@ -28,11 +31,15 @@ namespace ValhallaGauntlet.Run
         public static GauntletRun Instance { get; private set; }
 
         private const float MaintenanceInterval = 1f;
+        private const float TeleportRetrySeconds = 2.5f;
+        private const float TeleportGiveUpSeconds = 20f;
+        private const float TeleportArrivedDistance = 4f;
         private const float SweepInterval = 10f;
         private const float WarningSeconds = 10f;
         private const float StuckSeconds = 20f;
         private const float OutsideSeconds = 5f;
         private const float RecentDeathSeconds = 30f;
+        private const float ChainResendSeconds = 5f;
 
         /// <summary>How far outside the walls a creature may stray (flyers, jumpers) before it's sent back.</summary>
         private const float LeashMargin = 6f;
@@ -53,6 +60,12 @@ namespace ValhallaGauntlet.Run
         /// <summary>Bots that join the next run, on top of the players in the arena. Not saved.</summary>
         public int BotCount { get; private set; }
 
+        /// <summary>The coming wave is a chained one.</summary>
+        public bool ChainNext { get; private set; }
+
+        /// <summary>This wave's fighters are chained.</summary>
+        public bool Chained => chains.Count > 0;
+
         private sealed class Fighter
         {
             public long PeerId;
@@ -62,19 +75,41 @@ namespace ValhallaGauntlet.Run
             public bool WasAlive;
             public Vector3 Position;
 
+            /// <summary>A player's character while it's alive.</summary>
+            public ZDOID Character = ZDOID.None;
+
             public bool IsBot;
 
             /// <summary>The bot's body; none while it's dead.</summary>
             public ZDOID Body = ZDOID.None;
 
+            public ZDOID Self => IsBot ? Body : Character;
+
+            /// <summary>
+            /// Where a player is being sent. The game turns a teleport down while another is under
+            /// way or just after a respawn, so it's sent again until the player gets there.
+            /// </summary>
+            public Vector3? Destination;
+            public Quaternion DestinationFacing;
+            public float DestinationGiveUp;
+            public float DestinationRetry;
+
             /// <summary>What the bot has taken from the armory so far.</summary>
             public readonly List<string> Gear = new List<string>();
+
+            // For the score at the end.
+            public int Kills;
+            public float Damage;
+            public int Deaths;
         }
 
         private sealed class Mob
         {
             public ZDOID Id;
+
+            /// <summary>What was spawned, to send it out again if it runs off. None for a creature that joined on its own.</summary>
             public SpawnOrder Order;
+
             public float OwnerlessSeconds;
             public float OutsideSeconds;
         }
@@ -84,6 +119,7 @@ namespace ValhallaGauntlet.Run
         private readonly Queue<SpawnOrder> queue = new Queue<SpawnOrder>();
         private readonly List<GauntletPlayer> players = new List<GauntletPlayer>();
         private readonly List<int> openPens = new List<int>();
+        private readonly List<(ZDOID A, ZDOID B)> chains = new List<(ZDOID A, ZDOID B)>();
         private readonly System.Random rng = new System.Random();
 
         private ArenaSite site;
@@ -96,6 +132,14 @@ namespace ValhallaGauntlet.Run
         private bool warned;
         private bool leaderAnnounced;
         private bool bowGiven;
+        private bool chainForced;
+        private float chainResendTimer;
+        private float runStarted;
+        private int wavesBeaten;
+        private int lastBeaten;
+
+        /// <summary>Creatures that joined this wave on their own (see <see cref="AdoptStrays"/>).</summary>
+        private int joined;
 
         private void Awake()
         {
@@ -128,6 +172,9 @@ namespace ValhallaGauntlet.Run
             runId = rng.Next(1, int.MaxValue);
             Wave = Mathf.Max(1, startWave);
             Kills = 0;
+            runStarted = Time.time;
+            wavesBeaten = 0;
+            lastBeaten = 0;
             Paused = false;
             emptySeconds = 0f;
             lastDeathTime = float.NegativeInfinity;
@@ -144,7 +191,11 @@ namespace ValhallaGauntlet.Run
                     continue;
                 }
 
-                fighters.Add(new Fighter { PeerId = p.PeerId, Name = p.Name, Station = fighters.Count, WasAlive = true, InFight = true, Position = p.Position });
+                fighters.Add(new Fighter
+                {
+                    PeerId = p.PeerId, Name = p.Name, Station = fighters.Count, WasAlive = true, InFight = true,
+                    Position = p.Position, Character = p.Character,
+                });
             }
 
             int bots = Mathf.Min(BotCount, site.Layout.Stations - fighters.Count);
@@ -174,14 +225,19 @@ namespace ValhallaGauntlet.Run
 
             GauntletBot.DespawnOthers(0);
             ArmoryStock.ClearStations(site);
-            ArmoryStock.ClearChest(site);
+            ArmoryStock.ClearChests(site);
+            int stale = ArmoryStock.RemoveLeftovers(site, runItems: true);
+            if (stale > 0) Jotunn.Logger.LogInfo($"Cleared {stale} item(s) and tombstone(s) an earlier run left behind.");
             ArenaGate.Set(site.FindGate(), open: true, locked: false);
+            TakeIntoRun();
             Restock(cumulative: Wave > 1, spoils: false);
             SendToArmory();
             ReadyBots();
             BeginIntermission(GauntletConfig.FirstIntermission.Value);
+            RollChains();
 
-            Announce($"The gauntlet begins! Gear up in the armory. Wave {Wave} in {Mathf.CeilToInt(PhaseTimer)}s.");
+            Announce($"The gauntlet begins! Gear up in the armory. Wave {Wave} in {Mathf.CeilToInt(PhaseTimer)}s.{ChainNotice()}");
+            SendHud();
             string unplaced = BotCount > bots ? $" Only {bots} of {BotCount} bots fit: the armory has {site.Layout.Stations} stations." : "";
             return $"Run started at wave {Wave} with {fighters.Count} fighter(s): {FighterNames()}.{unplaced}";
         }
@@ -197,6 +253,28 @@ namespace ValhallaGauntlet.Run
             return BotCount == 0
                 ? "No bots in the next run."
                 : $"{BotCount} bot(s) will join{when}, one gear station each, so the arena needs a station for you and one per bot.";
+        }
+
+        /// <summary><c>arena chain</c>: chains the next wave, whatever the dice say.</summary>
+        public string ChainNextWave()
+        {
+            if (!ZNet.instance || !ZNet.instance.IsServer()) return "Only the host can chain a wave.";
+            if (Phase != RunPhase.Intermission)
+            {
+                chainForced = true;
+                return IsActive ? "The next wave will be chained." : "The first wave of the next run will be chained (it takes two fighters; bots count).";
+            }
+
+            chainForced = false;
+            if (fighters.Count < 2) return "A chain takes two fighters. Add a bot with 'arena bots 1' before the next run.";
+            if (!ChainNext)
+            {
+                ChainNext = true;
+                Announce($"Wave {Wave} will be CHAINED: every fighter is chained to the next!");
+                SendHud();
+            }
+
+            return $"Wave {Wave} is chained.";
         }
 
         public string StopRun()
@@ -232,6 +310,8 @@ namespace ValhallaGauntlet.Run
                 ? $" [{CurrentPlan.Kind}, {CreatureCatalog.TierNames[CurrentPlan.Tier]}]"
                 : "";
             string timer = Phase == RunPhase.Intermission ? $" {Mathf.CeilToInt(PhaseTimer)}s" : "";
+            if (Chained) timer += " | CHAINED";
+            else if (ChainNext && Phase == RunPhase.Intermission) timer += " | next wave chained";
             string paused = Paused ? " | PAUSED: the host is too far away to spawn" : "";
             string fighting = string.Join(", ", fighters.Select(f => f.Name + (f.InFight ? "" : " (out)")).ToArray());
             return $"Wave {Wave}{plan} | {Phase}{timer}{paused} | alive {mobs.Count} | queued {queue.Count} | kills {Kills} | fighters: {fighting}";
@@ -276,6 +356,8 @@ namespace ValhallaGauntlet.Run
                 RefreshFighters();
                 if (!IsActive) return;
                 Maintain();
+                if (Chained) MaintainChains();
+                SendHud();
             }
 
             switch (Phase)
@@ -302,8 +384,17 @@ namespace ValhallaGauntlet.Run
                     break;
 
                 case RunPhase.Fighting:
-                    if (queue.Count > 0) Phase = RunPhase.Spawning; // runaways sent back to the queue
-                    else if (mobs.Count == 0) NextRound($"Wave {Wave} beaten!");
+                    if (queue.Count > 0)
+                    {
+                        Phase = RunPhase.Spawning; // runaways sent back to the queue
+                    }
+                    else if (mobs.Count == 0)
+                    {
+                        wavesBeaten++;
+                        lastBeaten = Wave;
+                        NextRound($"Wave {Wave} beaten!");
+                    }
+
                     break;
             }
         }
@@ -327,22 +418,83 @@ namespace ValhallaGauntlet.Run
             queue.Clear();
             foreach (SpawnOrder order in CurrentPlan.Orders) queue.Enqueue(order);
 
+            joined = 0;
             spawnTimer = 0f;
             leaderAnnounced = false;
             Phase = RunPhase.Spawning;
 
-            Jotunn.Logger.LogInfo($"{WavePlanner.Describe(CurrentPlan)} ({count} fighter(s): {FighterNames()})");
+            Jotunn.Logger.LogInfo($"{WavePlanner.Describe(CurrentPlan)} (sized for {count} fighter(s) in the fight; run: {FighterNames()})");
+
+            string chained = "";
+            if (ChainNext)
+            {
+                ChainNext = false;
+                chained = StartChains()
+                    ? " CHAINED: stay together!"
+                    : " The chains stay off: there's nobody to chain you to.";
+            }
 
             string biome = CreatureCatalog.TierNames[CurrentPlan.Tier];
             if (CurrentPlan.Kind == WaveKind.Boss)
             {
                 SpawnOrder boss = CurrentPlan.Orders.FirstOrDefault(o => o.Boss);
-                Announce($"Wave {Wave}: {DisplayName(boss)} leads the {biome} horde!");
+                Announce($"Wave {Wave}: {DisplayName(boss)} leads the {biome} horde!{chained}");
             }
             else
             {
-                Announce($"Wave {Wave}: {biome}");
+                Announce($"Wave {Wave}: {biome}.{chained}");
             }
+
+            SendHud();
+        }
+
+        // ---- Chains
+
+        /// <summary>Whether the coming wave is chained: the dice, or <c>arena chain</c>. It takes two fighters.</summary>
+        private void RollChains()
+        {
+            bool dice = Wave >= GauntletConfig.FirstChainedWave.Value && rng.NextDouble() < GauntletConfig.ChainedWaveChance.Value;
+            ChainNext = (dice || chainForced) && fighters.Count >= 2;
+            chainForced = false;
+        }
+
+        private string ChainNotice() =>
+            ChainNext ? $" Wave {Wave} is CHAINED: every fighter is chained to the next!" : "";
+
+        /// <summary>Chains the fighters who are alive in a line, each to the next. False if there aren't two of them.</summary>
+        private bool StartChains()
+        {
+            chains.Clear();
+            List<ZDOID> bodies = fighters
+                .Where(f => f.WasAlive && !f.Self.IsNone())
+                .Select(f => f.Self)
+                .ToList();
+            for (int i = 0; i + 1 < bodies.Count; i++) chains.Add((bodies[i], bodies[i + 1]));
+            if (chains.Count == 0) return false;
+
+            GauntletChains.Send(chains, GauntletConfig.ChainLength.Value);
+            chainResendTimer = ChainResendSeconds;
+            Jotunn.Logger.LogInfo($"Wave {Wave} is chained: {chains.Count} chain(s) of {GauntletConfig.ChainLength.Value:0.#} m.");
+            return true;
+        }
+
+        /// <summary>A chain breaks when one end dies. Every game is reminded now and then, in case one missed it.</summary>
+        private void MaintainChains()
+        {
+            int broken = chains.RemoveAll(c => !GauntletChains.Holds(c.A, c.B));
+            chainResendTimer -= MaintenanceInterval;
+            if (broken == 0 && chainResendTimer > 0f) return;
+
+            chainResendTimer = ChainResendSeconds;
+            if (chains.Count > 0) GauntletChains.Send(chains, GauntletConfig.ChainLength.Value);
+            else GauntletChains.Clear();
+        }
+
+        private void ReleaseChains()
+        {
+            bool had = chains.Count > 0;
+            chains.Clear();
+            if (had) GauntletChains.Clear();
         }
 
         private void SpawnGroup()
@@ -372,11 +524,14 @@ namespace ValhallaGauntlet.Run
         private void NextRound(string headline)
         {
             Wave++;
+            ReleaseChains();
             ArenaGate.Set(site.FindGate(), open: true, locked: false);
             Restock(cumulative: false, spoils: true);
             ReadyBots();
             BeginIntermission(GauntletConfig.Intermission.Value);
-            Announce($"{headline} The armory is open and restocked, with spoils in the chest. Wave {Wave} in {Mathf.CeilToInt(PhaseTimer)}s.");
+            RollChains();
+            Announce($"{headline} The armory is open and restocked, with spoils in the chest. Wave {Wave} in {Mathf.CeilToInt(PhaseTimer)}s.{ChainNotice()}");
+            SendHud();
         }
 
         /// <summary>
@@ -421,12 +576,14 @@ namespace ValhallaGauntlet.Run
         }
 
         /// <summary>
-        /// Who's still in the fight (alive and inside the walls), deaths, whether the host is near
-        /// enough to spawn, and the end of the run when nobody is left.
+        /// Who's still in the fight (alive and inside the walls, and out of the armory while a wave
+        /// is on), deaths and respawns, whether the host is near enough to spawn, and the end of
+        /// the run when nobody is left.
         /// </summary>
         private void RefreshFighters()
         {
             GauntletPlayers.Collect(players);
+            bool waveOn = Phase == RunPhase.Spawning || Phase == RunPhase.Fighting;
             foreach (Fighter f in fighters)
             {
                 if (f.IsBot)
@@ -437,6 +594,7 @@ namespace ValhallaGauntlet.Run
                     if (f.WasAlive && !alive)
                     {
                         lastDeathTime = Time.time;
+                        f.Deaths++;
                         Announce($"{f.Name} has fallen! Back next round.");
                     }
 
@@ -450,13 +608,22 @@ namespace ValhallaGauntlet.Run
                     if (p.PeerId != f.PeerId) continue;
                     found = true;
                     f.Position = p.Position;
-                    f.InFight = p.Alive && site.Contains(p.Position, 3f);
+                    f.Character = p.Character;
                     if (f.WasAlive && !p.Alive)
                     {
                         lastDeathTime = Time.time;
+                        f.Deaths++;
                         Announce($"{f.Name} has fallen!");
                     }
+                    else if (!f.WasAlive && p.Alive)
+                    {
+                        Respawned(f, waveOn);
+                    }
+
+                    // Waiting in the armory for the gate to open isn't fighting.
+                    f.InFight = p.Alive && site.Contains(f.Position, 3f) && !(waveOn && site.InArmory(f.Position));
                     f.WasAlive = p.Alive;
+                    KeepSending(f, p.Alive);
                 }
 
                 if (!found)
@@ -520,25 +687,87 @@ namespace ValhallaGauntlet.Run
                 {
                     mobs.RemoveAt(i);
                     GauntletSpawner.Destroy(zdo);
-                    queue.Enqueue(mob.Order);
+                    if (mob.Order != null) queue.Enqueue(mob.Order);
+                    else joined--;
                     continue;
                 }
 
                 ZNetView view = ZNetScene.instance.FindInstance(zdo);
                 if (view && view.IsValid() && view.IsOwner()) GauntletSpawner.MakeHostile(view.GetComponent<Character>());
             }
+
+            if (Phase == RunPhase.Spawning || Phase == RunPhase.Fighting) AdoptStrays();
+        }
+
+        /// <summary>
+        /// Hostile creatures in the arena that the run didn't spawn, like the ticks a Gjall spits
+        /// out, join the wave: they count towards it, follow the arena rules and are cleared with
+        /// it. Summons and tamed animals are left alone.
+        /// </summary>
+        private void AdoptStrays()
+        {
+            foreach (Character c in Character.GetAllCharacters())
+            {
+                if (!c || !c.m_nview || !c.m_nview.IsValid()) continue;
+                if (c.IsPlayer() || c.IsDead() || c.IsTamed() || GauntletBot.IsBot(c)) continue;
+                if (c.m_faction == Character.Faction.Players || !(c.GetBaseAI() is MonsterAI)) continue;
+                if (GauntletSpawner.GetRunId(c) != 0 || !site.Contains(c.transform.position, LeashMargin)) continue;
+
+                GauntletSpawner.Adopt(c, runId);
+                mobs.Add(new Mob { Id = c.m_nview.GetZDO().m_uid });
+                joined++;
+                Jotunn.Logger.LogInfo($"{Utils.GetPrefabName(c.gameObject)} joined wave {Wave}.");
+            }
+        }
+
+        /// <summary>Each player's game puts their own gear and skills aside for the run, and raises their skills.</summary>
+        private void TakeIntoRun()
+        {
+            foreach (Fighter f in fighters.Where(f => !f.IsBot))
+            {
+                GauntletPlayers.JoinRun(new GauntletPlayer { PeerId = f.PeerId, Name = f.Name }, runId,
+                    GauntletConfig.SkillLevel.Value, GauntletConfig.PutGearAside.Value);
+            }
+        }
+
+        /// <summary>The run is over: every player gets back what was put aside (once they're alive, if they're dead).</summary>
+        private void ReleaseFromRun()
+        {
+            foreach (Fighter f in fighters.Where(f => !f.IsBot))
+            {
+                GauntletPlayers.LeaveRun(new GauntletPlayer { PeerId = f.PeerId, Name = f.Name }, runId);
+            }
         }
 
         /// <summary>Everyone into the armory, lined up between the gate and the table.</summary>
         private void SendToArmory()
         {
-            Quaternion facing = site.Rotation(Vector3.forward);
             foreach (Fighter f in fighters)
             {
-                if (f.IsBot) continue; // bots appear at their stations
-                Vector3 local = site.Layout.ArmoryEntry + new Vector3(-3f + 2f * (f.Station % 4), 0.2f, 0f);
-                Teleport(f, site.ToWorld(local), facing);
+                if (!f.IsBot) SendToArmory(f); // bots appear at their stations
             }
+        }
+
+        private void SendToArmory(Fighter f)
+        {
+            Vector3 local = site.Layout.ArmoryEntry + new Vector3(-3f + 2f * (f.Station % 4), 0.2f, 0f);
+            f.Position = site.ToWorld(local);
+            Teleport(f, f.Position, site.Rotation(Vector3.forward));
+        }
+
+        /// <summary>
+        /// A fighter who fell is back from their bed (or the world spawn): into the armory with them.
+        /// During a wave they wait there behind the locked gate; their tombstone, with the run's gear
+        /// they died with, is wherever they fell.
+        /// </summary>
+        private void Respawned(Fighter f, bool waveOn)
+        {
+            SendToArmory(f);
+            GauntletPlayers.Message(new GauntletPlayer { PeerId = f.PeerId, Name = f.Name }, MessageHud.MessageType.Center,
+                waveOn
+                    ? "Back in the armory. The gate opens when the wave is beaten; your tombstone is where you fell."
+                    : "Back in the armory. Gear up! Your tombstone is where you fell.");
+            Jotunn.Logger.LogInfo($"{f.Name} respawned and was sent to the armory.");
         }
 
         /// <summary>Anyone still in the armory when the gate shuts is put out in front of it.</summary>
@@ -556,25 +785,154 @@ namespace ValhallaGauntlet.Run
 
         private void Teleport(Fighter f, Vector3 position, Quaternion rotation)
         {
-            if (f.IsBot) GauntletBot.Move(f.Body, position, rotation, heal: false);
-            else GauntletPlayers.Teleport(new GauntletPlayer { PeerId = f.PeerId, Name = f.Name }, position, rotation);
+            if (f.IsBot)
+            {
+                GauntletBot.Move(f.Body, position, rotation, heal: false);
+                return;
+            }
+
+            f.Destination = position;
+            f.DestinationFacing = rotation;
+            f.DestinationGiveUp = Time.time + TeleportGiveUpSeconds;
+            f.DestinationRetry = Time.time + TeleportRetrySeconds;
+            GauntletPlayers.Teleport(new GauntletPlayer { PeerId = f.PeerId, Name = f.Name }, position, rotation);
+        }
+
+        /// <summary>Sends a player who hasn't got where they were sent once more, until they're there or it's no use.</summary>
+        private void KeepSending(Fighter f, bool alive)
+        {
+            // Checked only once the first try has had time to land: f.Position is where they were sent until then.
+            if (f.Destination == null || Time.time < f.DestinationRetry) return;
+            Vector3 to = f.Destination.Value;
+            if (!alive || Utils.DistanceXZ(f.Position, to) < TeleportArrivedDistance)
+            {
+                f.Destination = null;
+                return;
+            }
+
+            if (Time.time >= f.DestinationGiveUp)
+            {
+                Jotunn.Logger.LogWarning($"Couldn't move {f.Name} to {to}: still at {f.Position}.");
+                f.Destination = null;
+                return;
+            }
+
+            f.DestinationRetry = Time.time + TeleportRetrySeconds;
+            GauntletPlayers.Teleport(new GauntletPlayer { PeerId = f.PeerId, Name = f.Name }, to, f.DestinationFacing);
         }
 
         private void End(string message)
         {
             DespawnAll();
+            ReleaseChains();
             foreach (Fighter bot in fighters.Where(f => f.IsBot)) GauntletBot.Despawn(bot.Body);
             if (site != null)
             {
                 ArenaGate.Set(site.FindGate(), open: true, locked: false);
                 ArmoryStock.ClearStations(site);
-                ArmoryStock.ClearChest(site);
-                ArmoryStock.RemoveLeftovers(site);
+                ArmoryStock.ClearChests(site);
+                int left = ArmoryStock.RemoveLeftovers(site, runItems: true);
+                Jotunn.Logger.LogInfo($"Cleared {left} item(s) and tombstone(s) the run left behind.");
             }
 
+            ReleaseFromRun();
             Announce(message);
             Jotunn.Logger.LogInfo($"Run ended at wave {Wave} with {Kills} kills.");
+
+            // The HUD goes and the score comes up, for everyone who was in the run or watching.
+            RunScore score = Score(message);
+            var hidden = new HudState { Active = false };
+            Ui.GauntletHud.Show(hidden);
+            Ui.GauntletHud.ShowScore(score);
+            foreach (long peer in ZRoutedRpc.instance != null ? Audience() : new List<long>())
+            {
+                ZRoutedRpc.instance.InvokeRoutedRPC(peer, Ui.GauntletHud.HudRpc, hidden.Write());
+                ZRoutedRpc.instance.InvokeRoutedRPC(peer, Ui.GauntletHud.ScoreRpc, score.Write());
+            }
+
             ResetState();
+        }
+
+        /// <summary>
+        /// The run's score, and the arena's record: the highest wave beaten in it, kept on its
+        /// table, which this run may have just beaten.
+        /// </summary>
+        private RunScore Score(string headline)
+        {
+            var score = new RunScore
+            {
+                Headline = headline,
+                Wave = Wave,
+                WavesBeaten = wavesBeaten,
+                Seconds = Time.time - runStarted,
+                Kills = Kills,
+            };
+            foreach (Fighter f in fighters)
+            {
+                score.Fighters.Add(new FighterScore { Name = f.Name, Bot = f.IsBot, Kills = f.Kills, Damage = f.Damage, Deaths = f.Deaths });
+            }
+
+            ZNetView table = site?.FindTable();
+            if (table && table.IsValid())
+            {
+                ZDO zdo = table.GetZDO();
+                score.BestWave = zdo.GetInt(GauntletScore.BestWaveKey);
+                score.BestBy = zdo.GetString(GauntletScore.BestByKey);
+                if (lastBeaten > score.BestWave)
+                {
+                    if (!table.IsOwner()) table.ClaimOwnership();
+                    score.BestWave = lastBeaten;
+                    score.BestBy = RecordHolders();
+                    score.NewBest = true;
+                    zdo.Set(GauntletScore.BestWaveKey, score.BestWave);
+                    zdo.Set(GauntletScore.BestByKey, score.BestBy);
+                }
+            }
+
+            foreach (string line in score.Lines()) Jotunn.Logger.LogInfo(line);
+            return score;
+        }
+
+        /// <summary>
+        /// A hit on one of the run's creatures, measured by the game that owns it: credited to the
+        /// fighter (player or bot) who landed it. Summons and anything else go uncredited.
+        /// </summary>
+        public void RecordHit(ZDOID attacker, int run, float damage, bool kill)
+        {
+            if (!IsActive || run != runId || attacker.IsNone()) return;
+            Fighter fighter = fighters.FirstOrDefault(f => f.Self == attacker || f.Character == attacker);
+            if (fighter == null) return;
+            fighter.Damage += Mathf.Max(0f, damage);
+            if (kill) fighter.Kills++;
+        }
+
+        /// <summary>The run as the HUD shows it, on the host's game and everyone else's in the run or watching it.</summary>
+        private void SendHud()
+        {
+            if (!IsActive || site == null || ZRoutedRpc.instance == null) return;
+            WaveSettings settings = GauntletConfig.ToWaveSettings();
+            int tier = Mathf.Clamp(WavePlanner.TierFor(Wave, settings), 0, CreatureCatalog.TierNames.Length - 1);
+            bool waveOn = Phase == RunPhase.Spawning || Phase == RunPhase.Fighting;
+            var hud = new HudState
+            {
+                Active = true,
+                Wave = Wave,
+                Biome = CreatureCatalog.TierNames[tier],
+                Phase = Phase,
+                SecondsLeft = PhaseTimer,
+                MonstersLeft = mobs.Count + queue.Count,
+                MonstersTotal = waveOn && CurrentPlan != null ? CurrentPlan.Orders.Count + joined : 0,
+                Kills = Kills,
+                Boss = WavePlanner.KindFor(Wave, settings) == WaveKind.Boss,
+                Chained = Chained,
+                ChainNext = ChainNext,
+                Paused = Paused,
+                InFight = fighters.Count(f => f.InFight),
+                Fighters = fighters.Count,
+            };
+
+            Ui.GauntletHud.Show(hud);
+            foreach (long peer in Audience()) ZRoutedRpc.instance.InvokeRoutedRPC(peer, Ui.GauntletHud.HudRpc, hud.Write());
         }
 
         private void ResetState()
@@ -582,6 +940,8 @@ namespace ValhallaGauntlet.Run
             Phase = RunPhase.Idle;
             CurrentPlan = null;
             Paused = false;
+            ChainNext = false;
+            chains.Clear();
             queue.Clear();
             mobs.Clear();
             fighters.Clear();
@@ -628,17 +988,35 @@ namespace ValhallaGauntlet.Run
         private void Announce(string message)
         {
             GauntletPlayers.ShowLocal(MessageHud.MessageType.Center, message);
+            foreach (long peer in Audience()) GauntletPlayers.MessagePeer(peer, MessageHud.MessageType.Center, message);
+            Jotunn.Logger.LogInfo(GauntletPlayers.Localize(message));
+        }
 
+        /// <summary>The other players who hear about the run: its fighters, and anyone near the arena.</summary>
+        private List<long> Audience()
+        {
+            var peers = new List<long>();
+            if (!ZNet.instance) return peers;
             float reach = site != null ? site.Radius + 30f : 0f;
             foreach (ZNetPeer peer in ZNet.instance.GetPeers())
             {
                 if (!peer.IsReady()) continue;
                 bool fighter = fighters.Any(f => f.PeerId == peer.m_uid);
                 bool near = site != null && Vector3.Distance(peer.m_refPos, site.Center) <= reach;
-                if (fighter || near) GauntletPlayers.MessagePeer(peer.m_uid, MessageHud.MessageType.Center, message);
+                if (fighter || near) peers.Add(peer.m_uid);
             }
 
-            Jotunn.Logger.LogInfo(GauntletPlayers.Localize(message));
+            return peers;
+        }
+
+        /// <summary>Who set a record, short enough for one line: "Testies and 3 bots".</summary>
+        private string RecordHolders()
+        {
+            List<string> names = fighters.Where(f => !f.IsBot).Select(f => f.Name).ToList();
+            int bots = fighters.Count(f => f.IsBot);
+            if (bots > 0) names.Add(bots == 1 ? "1 bot" : $"{bots} bots");
+            if (names.Count == 0) return "nobody";
+            return names.Count == 1 ? names[0] : string.Join(", ", names.Take(names.Count - 1).ToArray()) + " and " + names.Last();
         }
 
         private string FighterNames() =>

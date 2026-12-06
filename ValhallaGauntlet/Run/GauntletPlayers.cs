@@ -12,6 +12,9 @@ namespace ValhallaGauntlet.Run
         public Vector3 Position;
         public bool Alive;
 
+        /// <summary>The player's character, while it's alive.</summary>
+        public ZDOID Character;
+
         public bool IsLocal => PeerId == 0;
     }
 
@@ -41,6 +44,7 @@ namespace ValhallaGauntlet.Run
                     Name = local.GetPlayerName(),
                     Position = local.transform.position,
                     Alive = !local.IsDead(),
+                    Character = local.GetZDOID(),
                 });
             }
             else if (!net.IsDedicated() && Game.instance != null && Game.instance.GetPlayerProfile() != null)
@@ -68,8 +72,22 @@ namespace ValhallaGauntlet.Run
                     Name = string.IsNullOrEmpty(peer.m_playerName) ? "A viking" : peer.m_playerName,
                     Position = character != null ? character.GetPosition() : peer.m_refPos,
                     Alive = character != null && !character.GetBool(ZDOVars.s_dead),
+                    Character = character != null ? peer.m_characterID : ZDOID.None,
                 });
             }
+        }
+
+        /// <summary>Tells a player's game it's in a run (or out of it): puts their things aside or gives them back.</summary>
+        public static void JoinRun(GauntletPlayer player, int runId, int skillLevel, bool putAside)
+        {
+            if (player.IsLocal) RunSnapshot.Join(runId, skillLevel, putAside);
+            else ZRoutedRpc.instance?.InvokeRoutedRPC(player.PeerId, RunSnapshot.JoinRpc, runId, skillLevel, putAside);
+        }
+
+        public static void LeaveRun(GauntletPlayer player, int runId)
+        {
+            if (player.IsLocal) RunSnapshot.Leave(runId);
+            else ZRoutedRpc.instance?.InvokeRoutedRPC(player.PeerId, RunSnapshot.LeaveRpc, runId);
         }
 
         /// <summary>Moves a player, through the game's own teleport RPC for remote players.</summary>

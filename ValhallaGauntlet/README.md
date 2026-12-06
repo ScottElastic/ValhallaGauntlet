@@ -1,13 +1,15 @@
 # Valhalla Gauntlet
 
-An arena survival mode for Valheim. You and your friends are chained together in an
-octagonal arena while wave after wave of monsters pours through the gates. Between waves,
-the armory restocks with better gear and the dining table fills with food and meads.
+An arena survival mode for Valheim. You and your friends hold an octagonal arena while wave
+after wave of monsters pours through the gates, and some waves chain you all together.
+Between waves, the armory restocks with better gear and the dining table fills with food and
+meads.
 
-**Status: 0.3.0, early development.** You can build the arena and run the gauntlet: waves,
-bosses, an armory that restocks gear and food, a spoils chest, stations to repair your gear,
-and bots to fill out your team. The chains, the skill boost and putting your own gear aside
-come next.
+**Status: 0.5.0, early development.** You can build the arena and run the gauntlet: waves,
+bosses, an armory that restocks gear, staves and food, a spoils chest, stations to repair your
+gear, bots to fill out your team, and chained waves. An on-screen display follows the wave, and
+a score screen sums up the run. Your own gear and skills are put aside for the run, every skill
+is 100 while it lasts, and you get it all back when it ends.
 
 ## The arena
 
@@ -18,8 +20,8 @@ console (F5) and type `arena build`. You get:
   for cover, and a brazier in every corner.
 - Four walled pens on the diagonals, where the waves come from.
 - The armory behind an iron gate: a long dining table, a gear station for each player
-  (an armor stand and two item stands), a spoils chest, and a workbench, forge, black forge
-  and galdr table for repairs.
+  (an armor stand and two item stands), a spoils chest, a barrel of Bukeperries, and a
+  workbench, forge, black forge and galdr table for repairs.
 
 Built an arena with an older version? Stand within 150 m of it and type `arena rebuild` to
 rebuild it in place with the current layout.
@@ -32,7 +34,8 @@ or where the ground inside the walls varies by more than 16 m.
 ## Running the gauntlet
 
 Gather everyone in the arena and have the host type `arena start`. Everyone standing inside
-the walls (up to one player per gear station) is taken to the armory. Then, round after round:
+the walls (up to one player per gear station) is taken to the armory, with their own gear
+and skills put aside for the run (see below). Then, round after round:
 
 1. **Intermission.** The gate is open. Take your gear from your station: E on the armor stand
    takes what it wears or holds, hold E on a wall hook to take its weapon, E on items on the
@@ -46,7 +49,39 @@ Every three waves the monsters move up a biome: waves 1-3 are the Meadows, 4-6 t
 Forest, 7-9 the Swamp, and so on. The third wave of each biome is led by its boss, who arrives
 with half health. Waves get bigger every round and with every extra player.
 
-The run ends when nobody is left alive inside the walls, or when the host types `arena stop`.
+The run ends when nobody is left fighting inside the walls, or when the host types `arena stop`.
+
+**On screen.** During a run, a box at the top of the screen shows the wave and its biome. Under
+that is the countdown to the next wave, or the monsters left and your kills. The last line says
+who you're chained to, warns you when the next wave is chained, or shows how many fighters are
+still standing.
+
+**The score.** When the run ends, a score screen shows the waves beaten, the kills, the time,
+and each fighter's kills, damage and deaths. Each arena keeps its best wave and who reached it,
+and the score screen tells you when you beat it. `arena score` brings the screen back.
+
+**Your gear and skills.** When a run starts, everything you carry and your skills are put
+aside, saved with your character. You go in empty-handed and fight with what the armory hands
+out, and every skill is 100 for the run, so you can pick up any weapon. When the run ends,
+whatever you're carrying is cleared and you get your own gear and skills back exactly as they
+were. That happens even if you quit or lose your connection mid-run: you get them back the next
+time you play that character. If something ever goes wrong, `arena restore` gives back what a run put aside.
+
+**Dying.** You drop a tombstone where you fall, like anywhere else, with the run's gear in it.
+You respawn back in the armory. During a wave the gate stays locked, so you wait there until
+your friends beat it; between waves, gear up again or go and fetch your tombstone. If nobody is
+left fighting in the arena, the run ends. Tombstones and anything dropped during the run are
+cleared away when it ends.
+
+**Chained waves.** From wave 2 on, a wave can be a chained wave (a 1 in 4 chance by
+default). You're told at the start of the intermission before it. When the wave starts, every
+fighter is chained to the next in a line, with 8 m of chain. Within that the chain hangs slack.
+Pull further and it slows you down and drags your partner after you, and a few metres past its
+length it stops you. A chain breaks only when one end dies, and they all come off when the wave
+is beaten. Chains need at least two fighters, and bots count.
+
+**Bukeperries.** The barrel by the gate holds three Bukeperries per fighter, topped up every
+round. Eat one to throw up your food, then eat something better from the table.
 
 **The armory** restocks before every wave, one set per player:
 
@@ -54,9 +89,11 @@ The run ends when nobody is left alive inside the walls, or when the host types 
   first, then a cape, a helmet, an axe and a bow, then troll armor and flint weapons, and on
   up through the biomes to the Deep North's heavy armor and gold weapons. Gear you leave on a
   stand is replaced by the next upgrade for that spot.
+- **Staves** from the Mistlands on, a new one in each gear step, with that biome's mage armor.
 - **Arrows**, 40 a round, once you've been given a bow.
 - **The table:** three different foods from the current biome for each player, a healing mead
-  each, and sometimes a bonus mead.
+  each, and sometimes a bonus mead. From the Mistlands on, two eitr foods each as well, for the
+  staves.
 - **Spoils**, after every beaten wave: two random extras per fighter in the chest. They are
   the biome's other armor sets (berserker, root, fenris, lox, eitr-weave...), odd weapons,
   bombs, arrows and meads, or a 2-3 star copy of the biome's gear. First come, first served.
@@ -81,16 +118,6 @@ joined, so it's a way to try a bigger fight alone or fill out a small group.
 - The armory has one station per fighter, so with the default 4 stations that's you and up
   to three bots. `arena bots 0` turns them off; the count resets when you restart the game.
 
-## Planned
-
-- **Chained together:** every player is tethered to the next with an unbreakable chain about
-  8 m long. Stray too far and you drag your partner along.
-- **Every skill at 100** for the run, so you can pick up any weapon.
-- **Nothing lost:** your skills and inventory are put aside when the run starts and given back
-  when it ends. Until then, what you take from the armory is yours to keep, and what you die
-  with stays in your tombstone like anywhere else.
-- A score screen and an on-screen wave counter.
-
 ## Installing
 
 Everyone who plays (the host and every friend) needs Valhalla Gauntlet and its
@@ -114,11 +141,14 @@ Open the console with F5 (start Valheim with `-console` to enable it).
 | `arena rebuild` | Rebuilds the arena in place with the current layout (for arenas built with an older version). Host or admin only. |
 | `arena clear` | Removes the arena within 150 m of you. The ground stays level and paved. Host or admin only. |
 | `arena info` | Shows where the arena is and how much of it is loaded. |
-| `arena start [wave]` | Starts a run with everyone in the arena, at wave 1 or the wave you give (with all the gear up to it). Host only. |
+| `arena start [wave]` | Starts a run with everyone in the arena, at wave 1 or the wave you give (with the newest gear for each slot up to it). Host only. |
 | `arena stop` | Ends the run. Host only. |
 | `arena skip` | Ends the intermission now, or abandons the current wave and moves to the next. Host only. |
 | `arena status` | Shows the wave, phase, monsters left, kills and fighters. |
+| `arena score` | Shows the last run's score screen again, or hides it. |
 | `arena bots [count]` | Sets how many bots join the next run, or shows the count. Host only. |
+| `arena chain` | Makes the next wave a chained wave, whatever the odds. Host only. |
+| `arena restore` | Gives back the gear and skills a run put aside, if they didn't come back on their own. |
 | `arena plan [wave]` | Shows what a wave would bring, and the gear handed out before it. |
 | `arena items [filter]` | Lists item names and types, and any armory item the game doesn't have. |
 | `arena pieces [filter]` | Lists building pieces with their size and material. |
@@ -149,11 +179,17 @@ only admins can change them in game.
 | `3 - Timing / MaxAlive` | 20 | Most monsters in the arena at once. |
 | `3 - Timing / WipeGraceSeconds` | 10 | Seconds with nobody alive in the arena before the run ends. |
 | `4 - Armory / FoodsPerPlayer` | 3 | Different foods on the table per player. |
+| `4 - Armory / EitrFoodsPerPlayer` | 2 | From the Mistlands on, different eitr foods per player on top of the usual food. |
 | `4 - Armory / ExtraMeadChance` | 0.35 | Chance per player of a bonus mead. |
 | `4 - Armory / Arrows` | 40 | Arrows per station each round, once a bow has been handed out. |
 | `4 - Armory / SpoilsPerPlayer` | 2 | Random extras per fighter in the spoils chest after every beaten wave. |
 | `4 - Armory / CreatureLoot` | false | Monsters drop their usual loot. |
 | `5 - Bots / BotDamageTaken` | 0.5 | Share of the damage bots take from monsters. Raise it to make them more fragile. |
+| `6 - Fighters / SkillLevel` | 100 | Every fighter's skills are raised to at least this for the run, and put back when it ends. 0 leaves skills alone. |
+| `6 - Fighters / PutGearAside` | true | Fighters' own inventories are put aside for the run. Off: they bring their own gear and keep what they take. |
+| `7 - Chains / ChainedWaveChance` | 0.25 | Chance that a wave is chained. 0 turns chains off, 1 chains every wave. |
+| `7 - Chains / FirstChainedWave` | 2 | The first wave that can be chained. |
+| `7 - Chains / ChainLength` | 8 | Length of a chain in metres. |
 
 ## License
 

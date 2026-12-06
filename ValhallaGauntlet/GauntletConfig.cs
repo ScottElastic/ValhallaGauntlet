@@ -35,6 +35,7 @@ namespace ValhallaGauntlet
 
         // 4 - Armory
         public static ConfigEntry<int> FoodsPerPlayer;
+        public static ConfigEntry<int> EitrFoodsPerPlayer;
         public static ConfigEntry<float> ExtraMeadChance;
         public static ConfigEntry<int> Arrows;
         public static ConfigEntry<int> SpoilsPerPlayer;
@@ -42,6 +43,15 @@ namespace ValhallaGauntlet
 
         // 5 - Bots
         public static ConfigEntry<float> BotDamageTaken;
+
+        // 6 - Fighters
+        public static ConfigEntry<int> SkillLevel;
+        public static ConfigEntry<bool> PutGearAside;
+
+        // 7 - Chains
+        public static ConfigEntry<float> ChainedWaveChance;
+        public static ConfigEntry<int> FirstChainedWave;
+        public static ConfigEntry<float> ChainLength;
 
         public static void Bind(ConfigFile cfg)
         {
@@ -90,6 +100,8 @@ namespace ValhallaGauntlet
             const string armory = "4 - Armory";
             FoodsPerPlayer = Synced(cfg, armory, "FoodsPerPlayer", 3, new AcceptableValueRange<int>(0, 3),
                 "Different foods on the table per player each intermission.");
+            EitrFoodsPerPlayer = Synced(cfg, armory, "EitrFoodsPerPlayer", 2, new AcceptableValueRange<int>(0, 3),
+                "From the Mistlands on, different eitr foods on the table per player each intermission, on top of the usual food, for the staves.");
             ExtraMeadChance = Synced(cfg, armory, "ExtraMeadChance", 0.35f, new AcceptableValueRange<float>(0f, 1f),
                 "Chance per player of a bonus mead (stamina, resistance...) on top of the healing mead.");
             Arrows = Synced(cfg, armory, "Arrows", 40, new AcceptableValueRange<int>(0, 100),
@@ -104,6 +116,23 @@ namespace ValhallaGauntlet
             BotDamageTaken = Synced(cfg, bots, "BotDamageTaken", 0.5f, new AcceptableValueRange<float>(0.1f, 2f),
                 "Share of the damage bots ('arena bots') take from creatures. Bots can't block, dodge or drink meads, " +
                 "so they take less than a player would to keep up. Raise it to make them more fragile.");
+
+            const string fighters = "6 - Fighters";
+            SkillLevel = Synced(cfg, fighters, "SkillLevel", 100, new AcceptableValueRange<int>(0, 100),
+                "Every fighter's skills are raised to at least this for the run, so anyone can pick up any weapon, and " +
+                "put back as they were when it ends. 0 leaves skills alone.");
+            PutGearAside = Synced(cfg, fighters, "PutGearAside", true, null,
+                "Fighters' own inventories are put aside when a run starts and given back when it ends, so everyone " +
+                "fights with what the armory hands out. Off: fighters bring their own gear and keep what they take.");
+
+            const string chains = "7 - Chains";
+            ChainedWaveChance = Synced(cfg, chains, "ChainedWaveChance", 0.25f, new AcceptableValueRange<float>(0f, 1f),
+                "Chance that a wave is a chained wave, where every fighter is chained to the next. 0 turns chains off, " +
+                "1 chains every wave. 'arena chain' chains the next wave whatever the chance.");
+            FirstChainedWave = Synced(cfg, chains, "FirstChainedWave", 2, new AcceptableValueRange<int>(1, 100),
+                "The first wave that can be chained.");
+            ChainLength = Synced(cfg, chains, "ChainLength", 8f, new AcceptableValueRange<float>(3f, 20f),
+                "Length of a chain in metres. Pull further than that and you drag your partner along.");
         }
 
         public static WaveSettings ToWaveSettings()

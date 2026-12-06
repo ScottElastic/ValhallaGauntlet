@@ -1,7 +1,7 @@
 {
   "name": "ValhallaGauntlet",
   "description": "A tethered arena horde mode: survive round after round in a walled arena, chained to your friends, gearing up between waves. Everyone needs the mod.",
-  "version_number": "0.3.0",
+  "version_number": "0.5.0",
   "website_url": "https://github.com/ScottElastic/ValhallaGauntlet",
   "dependencies": [
     "denikson-BepInExPack_Valheim-5.4.2360",

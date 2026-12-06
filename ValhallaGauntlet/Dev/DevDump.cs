@@ -33,6 +33,17 @@ namespace ValhallaGauntlet
                                   $"{(r && r.m_repairStation ? r.m_repairStation.name : "-")}");
                 }
 
+                sb.AppendLine("# food: prefab | health | stamina | eitr | seconds | station level");
+                foreach (ItemDrop drop in PrefabManager.Cache.GetPrefabs(typeof(ItemDrop)).Values.OfType<ItemDrop>()
+                             .OrderBy(d => d.name))
+                {
+                    ItemDrop.ItemData.SharedData s = drop.m_itemData.m_shared;
+                    if (s.m_food <= 0f && s.m_foodStamina <= 0f && s.m_foodEitr <= 0f) continue;
+                    recipes.TryGetValue(drop.name, out Recipe r);
+                    sb.AppendLine($"{drop.name} | {s.m_food:0} | {s.m_foodStamina:0} | {s.m_foodEitr:0} | {s.m_foodBurnTime:0} | " +
+                                  $"{(r && r.m_craftingStation ? r.m_craftingStation.name + " " + r.m_minStationLevel : "-")}");
+                }
+
                 sb.AppendLine("# pieces");
                 foreach (string name in new[] { "piece_workbench", "forge", "blackforge", "piece_magetable", "piece_artisanstation",
                              "piece_chest", "piece_chest_wood", "piece_chest_blackmetal", "piece_chest_private", "piece_table_oak", "ArmorStand" })
