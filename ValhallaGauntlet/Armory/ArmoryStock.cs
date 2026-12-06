@@ -95,12 +95,14 @@ namespace ValhallaGauntlet.Armory
 
             List<string> table = SetTable(site, roles, tier, people, rng);
             List<string> extras = spoils ? AddSpoils(site, roles, wave, tier, people, rng) : new List<string>();
+            string berries = FillBerries(site, roles, people);
 
             string gearText = gear.Count > 0 ? string.Join(", ", gearNames) : "nothing new";
             return $"Restocked {stocked} station(s) for wave {wave}: {gearText}" +
                    (arrows != null ? $", {arrows.m_stack} {arrows.m_dropPrefab.name}" : "") +
                    $". First station: {placement}. Table: {string.Join(", ", table)}." +
-                   (spoils ? $" Spoils: {(extras.Count > 0 ? string.Join(", ", extras) : "none")}." : "");
+                   (spoils ? $" Spoils: {(extras.Count > 0 ? string.Join(", ", extras) : "none")}." : "") +
+                   $" Berry barrel: {berries}.";
         }
 
         /// <summary>
@@ -120,7 +122,7 @@ namespace ValhallaGauntlet.Armory
             List<string> upgradable = ArmoryCatalog.TierGearSoFar(wave, per);
             int stars = wave % per == 0 ? 3 : 2;
 
-            Container chest = roles.TryGetValue(ArenaLayout.RoleChest, out ZNetView view) && view ? view.GetComponent<Container>() : null;
+            Container chest = FindContainer(roles, ArenaLayout.RoleChest);
             Vector3 floor = site.ToWorld(site.Layout.ArmoryCenter) + site.Facing * new Vector3(0f, 0f, 1.6f);
 
             for (int i = 0; i < count; i++)
@@ -145,6 +147,39 @@ namespace ValhallaGauntlet.Armory
             return added;
         }
 
+        /// <summary>
+        /// Tops the barrel up to <see cref="ArmoryCatalog.FoodClearersPerFighter"/> Bukeperries per
+        /// fighter, so there are always some to clear your food with, without them piling up.
+        /// Returns what it did, for the log.
+        /// </summary>
+        private static string FillBerries(ArenaSite site, Dictionary<string, ZNetView> roles, int people)
+        {
+            Container barrel = FindContainer(roles, ArenaLayout.RoleBerries);
+            if (!barrel) return "not built (arena rebuild adds it)";
+
+            ItemDrop.ItemData berry = MakeItem(ArmoryCatalog.FoodClearer, 1);
+            if (berry == null) return "no such item";
+
+            int want = ArmoryCatalog.FoodClearersPerFighter * Mathf.Max(1, people);
+            int have = barrel.GetInventory().GetAllItems()
+                .Where(i => i.m_shared.m_name == berry.m_shared.m_name)
+                .Sum(i => i.m_stack);
+            if (have >= want) return $"{have} already";
+
+            berry.m_stack = Mathf.Min(want - have, berry.m_shared.m_maxStackSize);
+            int added = berry.m_stack;
+            if (!PutInChest(barrel, berry))
+            {
+                DropAt(berry, barrel.transform.position + site.Facing * new Vector3(0f, 0.3f, 1f));
+                return $"full, {added} on the floor";
+            }
+
+            return $"{have + added} ({added} added)";
+        }
+
+        private static Container FindContainer(Dictionary<string, ZNetView> roles, string role) =>
+            roles.TryGetValue(role, out ZNetView view) && view ? view.GetComponent<Container>() : null;
+
         private static bool PutInChest(Container chest, ItemDrop.ItemData item)
         {
             if (!chest) return false;
@@ -154,14 +189,18 @@ namespace ValhallaGauntlet.Armory
             return chest.GetInventory().AddItem(item);
         }
 
-        /// <summary>Empties the spoils chest, for a fresh run.</summary>
-        public static void ClearChest(ArenaSite site)
+        /// <summary>Empties the spoils chest and the berry barrel, for a fresh run or the end of one.</summary>
+        public static void ClearChests(ArenaSite site)
         {
             Dictionary<string, ZNetView> roles = site.FindRoles();
-            Container chest = roles.TryGetValue(ArenaLayout.RoleChest, out ZNetView view) && view ? view.GetComponent<Container>() : null;
-            if (!chest || !view.IsValid()) return;
-            if (!view.IsOwner()) view.ClaimOwnership();
-            chest.GetInventory().RemoveAll();
+            foreach (string role in new[] { ArenaLayout.RoleChest, ArenaLayout.RoleBerries })
+            {
+                Container chest = FindContainer(roles, role);
+                ZNetView view = chest ? chest.m_nview : null;
+                if (!view || !view.IsValid()) continue;
+                if (!view.IsOwner()) view.ClaimOwnership();
+                chest.GetInventory().RemoveAll();
+            }
         }
 
         /// <summary>Empties every station's stands, for a fresh run or the end of one.</summary>
@@ -184,11 +223,16 @@ namespace ValhallaGauntlet.Armory
             }
         }
 
-        /// <summary>Removes what earlier restocks left on the table and floors.</summary>
-        public static int RemoveLeftovers(ArenaSite site)
+        /// <summary>
+        /// Removes what earlier restocks left on the table and floors. With <paramref name="runItems"/>,
+        /// also what fighters dropped or died with during a run (they had their own gear put aside).
+        /// </summary>
+        public static int RemoveLeftovers(ArenaSite site, bool runItems = false)
         {
             var doomed = ArenaBuilder.Within(site.Center, site.Radius)
-                .Where(n => n.GetComponent<ItemDrop>() && n.GetZDO().GetInt(RestockKey) == 1)
+                .Where(n => (n.GetComponent<ItemDrop>() && n.GetZDO().GetInt(RestockKey) == 1) ||
+                            (runItems && n.GetZDO().GetInt(RunSnapshot.RunItemKey) != 0 &&
+                             (n.GetComponent<ItemDrop>() || n.GetComponent<TombStone>())))
                 .ToList();
             foreach (ZNetView nview in doomed)
             {

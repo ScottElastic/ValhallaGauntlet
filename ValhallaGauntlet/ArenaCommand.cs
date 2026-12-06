@@ -8,17 +8,18 @@ using ValhallaGauntlet.Run;
 
 namespace ValhallaGauntlet
 {
-    /// <summary><c>arena build | rebuild | clear | info | start | stop | skip | status | bots | plan | items | pieces</c> in the F5 console.</summary>
+    /// <summary><c>arena build | rebuild | clear | info | start | stop | skip | status | bots | chain | restore | plan | items | pieces</c> in the F5 console.</summary>
     internal class ArenaCommand : ConsoleCommand
     {
         public override string Name => "arena";
 
         public override string Help =>
             "Valhalla Gauntlet: build (arena around you, armory the way you face) | rebuild (in place, with the current layout) | clear | info | " +
-            "start [wave] | stop | skip | status | bots [count] (stand-in fighters for the next run) | plan [wave] | items [filter] | pieces [filter]";
+            "start [wave] | stop | skip | status | bots [count] (stand-in fighters for the next run) | chain (chain the next wave) | " +
+            "restore (get back gear a run put aside, if it didn't come back) | plan [wave] | items [filter] | pieces [filter]";
 
         public override List<string> CommandOptionList() =>
-            new List<string> { "build", "rebuild", "clear", "info", "start", "stop", "skip", "status", "bots", "plan", "items", "pieces" };
+            new List<string> { "build", "rebuild", "clear", "info", "start", "stop", "skip", "status", "bots", "chain", "restore", "plan", "items", "pieces" };
 
         public override void Run(string[] args)
         {
@@ -38,6 +39,12 @@ namespace ValhallaGauntlet
                     break;
                 case "bots":
                     Print(run.SetBots(arg));
+                    break;
+                case "chain":
+                    Print(run.ChainNextWave());
+                    break;
+                case "restore":
+                    Print(RunSnapshot.RestoreCommand());
                     break;
                 case "info":
                     ArenaBuilder.Info();

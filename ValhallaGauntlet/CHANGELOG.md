@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.4.0 (run rules, chained waves and Bukeperries)
+
+- **Your gear and skills are put aside for the run.** When a run starts, each player's
+  inventory and skills are saved with their character. They go in empty-handed and every skill
+  is raised to 100 (`6 - Fighters / SkillLevel`). When the run ends, what they carry is cleared
+  and their own gear and skills come back exactly as they were.
+  - That also happens if they quit or disconnect mid-run (the next time they play that
+    character) or are dead when it ends (when they respawn).
+  - `arena restore` gives back what a run put aside, in case it didn't come back on its own.
+  - `6 - Fighters / PutGearAside` set to false lets players bring their own gear and keep what
+    they take.
+- **Death rules:**
+  - A fighter who dies drops a tombstone as usual and respawns in the armory. During a wave they
+    wait there behind the locked gate until it's beaten.
+  - Players waiting in the armory during a wave don't count as fighting, so if everyone left in
+    the arena falls, the run ends.
+  - Tombstones and items dropped during a run are cleared when it ends, and when the next run
+    starts.
+- **Chained waves:** from wave 2 on, each wave has a 1 in 4 chance of being chained
+  (`7 - Chains`).
+  - It's announced at the start of the intermission before the wave.
+  - When the wave starts, every fighter (bots too) is chained to the next in a line, with 8 m of
+    chain drawn like a harpoon line. Within that it hangs slack.
+  - Past its length it slows you and drags your partner after you, and about 3 m further it
+    stops you.
+  - A chain breaks when one end dies, and they all come off when the wave is beaten.
+  - `arena chain` makes the next wave chained, whatever the odds.
+- **Bukeperry barrel:** a barrel by the armory gate is topped up to three Bukeperries per fighter
+  every round, so you can throw up your food and eat something else. It's emptied when a run
+  ends. **Arenas built with 0.3.0 need an `arena rebuild` to get it.**
+- Players are now sent to the armory reliably at the start of a run and after a respawn: the
+  game turns a teleport down right after another one or a respawn, so it's retried until they
+  arrive.
+
 ## 0.3.0 (bots, spoils and repairs)
 
 - **Bots:** `arena bots <count>` adds AI Vikings to the next run. Each one takes a gear station

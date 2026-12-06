@@ -54,11 +54,13 @@ namespace ValhallaGauntlet.Arena
         public const string BlackForge = "blackforge";    // 3.6 x 1 m, centred 0.05 m right of its pivot
         public const string MageTable = "piece_magetable"; // 2.65 x 2.2 m, reaching 1.4 m behind its pivot
         public const string Chest = "piece_chest";        // reinforced chest, 1.85 x 0.95 m
+        public const string Barrel = "piece_chest_barrel"; // 0.8 x 0.8 m, pivot at its foot
 
         public const string RoleTable = "table";
         public const string RoleArmorStand = "armor";     // "armor:<station>"
         public const string RoleItemStand = "item";       // "item:<station>:<slot>"
         public const string RoleChest = "chest";
+        public const string RoleBerries = "berries";
 
         /// <summary>The armory's crafting stations, where gear is repaired. Recipes name them by prefab.</summary>
         public static readonly string[] CraftingStations = { Workbench, Forge, BlackForge, MageTable };
@@ -309,6 +311,10 @@ namespace ValhallaGauntlet.Arena
             Add(Workbench, OnSide(0, -5.3f, 1.7f, 0f), 0f);
             Add(Forge, OnSide(0, -2.6f, 1.6f, 0f), 0f);
             Add(BlackForge, OnSide(0, 5f, 1.6f, 0f), 0f);
+
+            // Between the gate and the black forge: a barrel of Bukeperries, to empty your stomach
+            // and eat something else.
+            Add(Barrel, OnSide(0, 2.2f, 1.6f, 0f), 0f, RoleBerries);
 
             // Halfway along the side walls, between the side stations, facing into the room.
             Add(MageTable, OnSide(0, -6.5f, 7f, 0f), 90f);
