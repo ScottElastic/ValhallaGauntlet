@@ -207,6 +207,25 @@ namespace ValhallaGauntlet.Run
             return material;
         }
 
+        /// <summary>Whether this game knows of any chain right now.</summary>
+        public static bool Any => links.Count > 0;
+
+        /// <summary>The names of whoever <paramref name="who"/> is chained to, for the HUD.</summary>
+        public static List<string> PartnerNames(ZDOID who)
+        {
+            var names = new List<string>();
+            if (who.IsNone()) return names;
+            foreach (Link link in links)
+            {
+                ZDOID other = link.A == who ? link.B : link.B == who ? link.A : ZDOID.None;
+                if (other.IsNone()) continue;
+                Character partner = Find(other);
+                names.Add(partner ? GauntletPlayers.Localize(partner.GetHoverName()) : "a fighter");
+            }
+
+            return names;
+        }
+
         private static Character Find(ZDOID id)
         {
             if (id.IsNone() || !ZNetScene.instance) return null;

@@ -5,11 +5,11 @@ after wave of monsters pours through the gates, and some waves chain you all tog
 Between waves, the armory restocks with better gear and the dining table fills with food and
 meads.
 
-**Status: 0.4.0, early development.** You can build the arena and run the gauntlet: waves,
-bosses, an armory that restocks gear and food, a spoils chest, stations to repair your gear,
-bots to fill out your team, and chained waves. Your own gear and skills are put aside for the
-run, every skill is 100 while it lasts, and you get it all back when it ends. An on-screen
-wave counter and a score screen come next.
+**Status: 0.5.0, early development.** You can build the arena and run the gauntlet: waves,
+bosses, an armory that restocks gear, staves and food, a spoils chest, stations to repair your
+gear, bots to fill out your team, and chained waves. An on-screen display follows the wave, and
+a score screen sums up the run. Your own gear and skills are put aside for the run, every skill
+is 100 while it lasts, and you get it all back when it ends.
 
 ## The arena
 
@@ -51,6 +51,15 @@ with half health. Waves get bigger every round and with every extra player.
 
 The run ends when nobody is left fighting inside the walls, or when the host types `arena stop`.
 
+**On screen.** During a run, a box at the top of the screen shows the wave and its biome. Under
+that is the countdown to the next wave, or the monsters left and your kills. The last line says
+who you're chained to, warns you when the next wave is chained, or shows how many fighters are
+still standing.
+
+**The score.** When the run ends, a score screen shows the waves beaten, the kills, the time,
+and each fighter's kills, damage and deaths. Each arena keeps its best wave and who reached it,
+and the score screen tells you when you beat it. `arena score` brings the screen back.
+
 **Your gear and skills.** When a run starts, everything you carry and your skills are put
 aside, saved with your character. You go in empty-handed and fight with what the armory hands
 out, and every skill is 100 for the run, so you can pick up any weapon. When the run ends,
@@ -80,9 +89,11 @@ round. Eat one to throw up your food, then eat something better from the table.
   first, then a cape, a helmet, an axe and a bow, then troll armor and flint weapons, and on
   up through the biomes to the Deep North's heavy armor and gold weapons. Gear you leave on a
   stand is replaced by the next upgrade for that spot.
+- **Staves** from the Mistlands on, a new one in each gear step, with that biome's mage armor.
 - **Arrows**, 40 a round, once you've been given a bow.
 - **The table:** three different foods from the current biome for each player, a healing mead
-  each, and sometimes a bonus mead.
+  each, and sometimes a bonus mead. From the Mistlands on, two eitr foods each as well, for the
+  staves.
 - **Spoils**, after every beaten wave: two random extras per fighter in the chest. They are
   the biome's other armor sets (berserker, root, fenris, lox, eitr-weave...), odd weapons,
   bombs, arrows and meads, or a 2-3 star copy of the biome's gear. First come, first served.
@@ -107,11 +118,6 @@ joined, so it's a way to try a bigger fight alone or fill out a small group.
 - The armory has one station per fighter, so with the default 4 stations that's you and up
   to three bots. `arena bots 0` turns them off; the count resets when you restart the game.
 
-## Planned
-
-- An on-screen wave counter, timer and monsters left, and a chain indicator.
-- A score screen at the end of a run.
-
 ## Installing
 
 Everyone who plays (the host and every friend) needs Valhalla Gauntlet and its
@@ -135,10 +141,11 @@ Open the console with F5 (start Valheim with `-console` to enable it).
 | `arena rebuild` | Rebuilds the arena in place with the current layout (for arenas built with an older version). Host or admin only. |
 | `arena clear` | Removes the arena within 150 m of you. The ground stays level and paved. Host or admin only. |
 | `arena info` | Shows where the arena is and how much of it is loaded. |
-| `arena start [wave]` | Starts a run with everyone in the arena, at wave 1 or the wave you give (with all the gear up to it). Host only. |
+| `arena start [wave]` | Starts a run with everyone in the arena, at wave 1 or the wave you give (with the newest gear for each slot up to it). Host only. |
 | `arena stop` | Ends the run. Host only. |
 | `arena skip` | Ends the intermission now, or abandons the current wave and moves to the next. Host only. |
 | `arena status` | Shows the wave, phase, monsters left, kills and fighters. |
+| `arena score` | Shows the last run's score screen again, or hides it. |
 | `arena bots [count]` | Sets how many bots join the next run, or shows the count. Host only. |
 | `arena chain` | Makes the next wave a chained wave, whatever the odds. Host only. |
 | `arena restore` | Gives back the gear and skills a run put aside, if they didn't come back on their own. |
@@ -172,6 +179,7 @@ only admins can change them in game.
 | `3 - Timing / MaxAlive` | 20 | Most monsters in the arena at once. |
 | `3 - Timing / WipeGraceSeconds` | 10 | Seconds with nobody alive in the arena before the run ends. |
 | `4 - Armory / FoodsPerPlayer` | 3 | Different foods on the table per player. |
+| `4 - Armory / EitrFoodsPerPlayer` | 2 | From the Mistlands on, different eitr foods per player on top of the usual food. |
 | `4 - Armory / ExtraMeadChance` | 0.35 | Chance per player of a bonus mead. |
 | `4 - Armory / Arrows` | 40 | Arrows per station each round, once a bow has been handed out. |
 | `4 - Armory / SpoilsPerPlayer` | 2 | Random extras per fighter in the spoils chest after every beaten wave. |

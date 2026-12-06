@@ -4,8 +4,9 @@ An open-source Valheim mod: an arena survival mode. Players fight wave after wav
 in a walled octagon, sometimes chained together, restocking gear and food from the armory
 between waves.
 
-**Status: 0.4.0** (waves, bosses, armory restocks, bots, spoils chest, repair stations, gear and
-skills put aside for the run, death rules, chained waves). Everyone who plays needs the mod. The player-facing
+**Status: 0.5.0** (waves, bosses, armory restocks with staves and eitr food, bots, spoils chest,
+repair stations, gear and skills put aside for the run, death rules, chained waves, an on-screen
+wave display and a score screen). Everyone who plays needs the mod. The player-facing
 description lives in [ValhallaGauntlet/README.md](ValhallaGauntlet/README.md) (it doubles as
 the Thunderstore page).
 
@@ -29,13 +30,16 @@ ValhallaGauntlet/              the BepInEx plugin
     GauntletPlayers.cs         players as the host sees them; vanilla message and teleport RPCs, join/leave run RPCs
     RunSnapshot.cs             every player's side of a run: puts gear and skills aside, gives them back, tags tombstones and drops
     GauntletChains.cs          chained waves: the host's chain list, the pull on each game's own characters, the drawn line
+    GauntletScore.cs           HUD and score data sent to players; counts damage and kills (patch on Character.RPC_Damage)
+  Ui/
+    GauntletHud.cs             the wave display at the top of the screen and the score panel at the end of a run
   Armory/
     ArmoryCatalog.cs           gear, spoils, arrows, food and meads per biome tier
     ArmoryStock.cs             puts it on the stations, the table, in the spoils chest and the Bukeperry barrel
   Bots/
     BotPrefab.cs               the bot Viking: a Player clone with Humanoid + MonsterAI instead of Player
     GauntletBot.cs             bot orders (ZDO keys), gear, health, fighting and resting; damage patches
-  Dev/                         Debug builds only: data dump at the main menu, `gauntletwear`, `gauntletdie`, `gauntletturn`
+  Dev/                         Debug builds only: data dump at the main menu, `gauntletwear`, `gauntletdie`, `gauntlethit`, `gauntletturn`
   Waves/
     CreatureCatalog.cs         creature roster and bosses per tier (shared with HordeMode)
     WavePlanner.cs             wave number -> spawn list; pure, no Unity
@@ -81,11 +85,13 @@ They don't exercise the network: bots live on the host, so messages and teleport
 peers still need a second game.
 
 A Debug build also writes `BepInEx/ValhallaGauntlet-dump.txt` at the main menu (every item
-with its type, crafting station and repair station, plus piece sizes) and adds console
-commands for testing:
+with its type, crafting station and repair station, every food with its health, stamina and
+eitr, plus piece sizes) and adds console commands for testing:
 
 - `gauntletwear` halves the durability of everything you carry.
 - `gauntletdie` kills you on the spot (and turns god mode off), to try the death rules.
+- `gauntlethit [damage]` hits the nearest arena creature as if you'd struck it, to check the
+  score credits you.
 - `gauntletturn [degrees]` turns your view, for when the game is driven by a script that
   can't move the mouse.
 
@@ -121,7 +127,7 @@ to `ValhallaGauntlet/bin/Release/`.
    - 0.3.0: bots, spoils chest, repair stations, Deep North gear
 3. Skill and inventory snapshot/restore, death rules, reset (0.4.0)
 4. Chains: random chained waves (0.4.0, tried with bots; still to try with a second player)
-5. HUD, scoring, polish
+5. HUD, scoring, polish (0.5.0: wave display, score screen, arena record, staves and eitr food)
 
 ## Contributing
 

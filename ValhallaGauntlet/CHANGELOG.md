@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.5.0 (HUD, score screen and magic)
+
+- **On-screen wave display:** during a run, a box at the top of the screen shows the wave and
+  its biome (and the boss on boss waves). Below that it shows one of these:
+  - the countdown to the next wave during an intermission
+  - monsters left and kills during a wave
+  - "Paused" when the host is too far from the arena to spawn the wave
+
+  The last line shows who you're chained to, a warning that the next wave is chained, or how
+  many fighters are still standing. Everyone near the arena sees it, not just the fighters.
+- **Score screen:** when a run ends, a panel shows how it ended, the waves beaten, the kills and
+  the time. It also has a table with each fighter's kills, damage dealt and deaths, bots
+  included. It stays up for 30 seconds, steps aside while the menu, inventory or map is open,
+  and `arena score` shows it again. Its lines are also printed in the console.
+- **Arena record:** each arena remembers its best wave and who reached it, and the score
+  screen says when a run beats it. The record is kept through `arena rebuild`.
+- **Magic from the Mistlands on:** the armory hands out a new staff in each gear step from the
+  first Mistlands wave. In the Mistlands that's the Staff of Embers, then Frost, Protection and
+  the Dead. The Ashlands and the Deep North have their own staves.
+  - Each biome's mage armor comes with them: eitr-weave, Embla and the Deep North mage set with
+    its cape.
+  - The table adds two eitr foods per player on top of the usual food
+    (`4 - Armory / EitrFoodsPerPlayer`), and eitr meads join the bonus meads and the spoils.
+  - The food lists were checked against the game's own numbers: eitr foods that had been in
+    the ordinary lists moved to the eitr list.
+- **Late starts:** `arena start <wave>` hands out only the newest piece for each slot (the
+  latest chest, the latest bow, the latest one-handed axe and so on) rather than every item
+  since wave 1. Starting at wave 16 now gives about 16 pieces instead of about 70.
+- Creatures that get inside the walls during a wave without being spawned by it, such as a
+  Gjall's ticks, now join the wave. They're counted, drop nothing and are removed when the run
+  ends.
+- Debug builds have a `gauntlethit [damage]` command that hits the nearest arena creature as if
+  you'd struck it.
+
 ## 0.4.0 (run rules, chained waves and Bukeperries)
 
 - **Your gear and skills are put aside for the run.** When a run starts, each player's

@@ -221,6 +221,8 @@ namespace ValhallaGauntlet.Run
                     if (FromHost(sender)) Leave(run);
                 });
                 GauntletChains.RegisterRpc();
+                GauntletScore.RegisterRpc();
+                Ui.GauntletHud.RegisterRpc();
             }
         }
 

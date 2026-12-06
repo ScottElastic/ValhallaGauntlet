@@ -33,6 +33,50 @@ namespace ValhallaGauntlet
     }
 
     /// <summary>
+    /// Debug builds only: <c>gauntlethit [damage]</c> hits the nearest arena creature as if you
+    /// had struck it, through the game's own damage path, to check the score credits players.
+    /// </summary>
+    internal class DevHitCommand : ConsoleCommand
+    {
+        public override string Name => "gauntlethit";
+
+        public override string Help => "Debug: hit the nearest arena creature as if you struck it, for [damage] (default 50)";
+
+        public static void Register() => CommandManager.Instance.AddConsoleCommand(new DevHitCommand());
+
+        public override void Run(string[] args)
+        {
+            Player player = Player.m_localPlayer;
+            if (!player || player.IsDead()) return;
+
+            float damage = args.Length > 0 && float.TryParse(args[0], System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture, out float d) ? d : 50f;
+            Character target = null;
+            float nearest = float.MaxValue;
+            foreach (Character c in Character.GetAllCharacters())
+            {
+                if (!c || c.IsPlayer() || c.IsDead() || ValhallaGauntlet.Run.GauntletSpawner.GetRunId(c) == 0 || Bots.GauntletBot.IsBot(c)) continue;
+                float distance = Vector3.Distance(c.transform.position, player.transform.position);
+                if (distance >= nearest) continue;
+                nearest = distance;
+                target = c;
+            }
+
+            if (!target)
+            {
+                ArenaCommand.Print("No arena creature nearby.");
+                return;
+            }
+
+            var hit = new HitData { m_point = target.GetCenterPoint(), m_dir = (target.transform.position - player.transform.position).normalized };
+            hit.m_damage.m_damage = damage;
+            hit.SetAttacker(player);
+            target.Damage(hit);
+            ArenaCommand.Print($"Hit {target.GetHoverName()} {nearest:0} m away for {damage:0}.");
+        }
+    }
+
+    /// <summary>
     /// Debug builds only: <c>gauntletturn [degrees]</c> turns your view (180 by default), to look
     /// at things when the mouse can't, like when the game is driven by a script.
     /// </summary>

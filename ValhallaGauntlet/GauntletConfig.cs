@@ -35,6 +35,7 @@ namespace ValhallaGauntlet
 
         // 4 - Armory
         public static ConfigEntry<int> FoodsPerPlayer;
+        public static ConfigEntry<int> EitrFoodsPerPlayer;
         public static ConfigEntry<float> ExtraMeadChance;
         public static ConfigEntry<int> Arrows;
         public static ConfigEntry<int> SpoilsPerPlayer;
@@ -99,6 +100,8 @@ namespace ValhallaGauntlet
             const string armory = "4 - Armory";
             FoodsPerPlayer = Synced(cfg, armory, "FoodsPerPlayer", 3, new AcceptableValueRange<int>(0, 3),
                 "Different foods on the table per player each intermission.");
+            EitrFoodsPerPlayer = Synced(cfg, armory, "EitrFoodsPerPlayer", 2, new AcceptableValueRange<int>(0, 3),
+                "From the Mistlands on, different eitr foods on the table per player each intermission, on top of the usual food, for the staves.");
             ExtraMeadChance = Synced(cfg, armory, "ExtraMeadChance", 0.35f, new AcceptableValueRange<float>(0f, 1f),
                 "Chance per player of a bonus mead (stamina, resistance...) on top of the healing mead.");
             Arrows = Synced(cfg, armory, "Arrows", 40, new AcceptableValueRange<int>(0, 100),
