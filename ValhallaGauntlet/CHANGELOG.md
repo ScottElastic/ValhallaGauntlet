@@ -15,7 +15,12 @@
   included. It stays up for 30 seconds, steps aside while the menu, inventory or map is open,
   and `arena score` shows it again. Its lines are also printed in the console.
 - **Arena record:** each arena remembers its best wave and who reached it, and the score
-  screen says when a run beats it. The record is kept through `arena rebuild`.
+  screen says when a run beats it. The record is kept through `arena rebuild`. Only a run that
+  started at wave 1 and skipped no wave can set it; the score screen says so for any other run.
+- **Rejoining:** a fighter who drops out mid-run (a crash or a lost connection) and comes back
+  into the world is taken back in. They return to the same station, with their own gear put aside
+  again, and are sent to the armory. Gear they had from the run is lost, but their station
+  restocks every round.
 - **Magic from the Mistlands on:** the armory hands out a new staff in each gear step from the
   first Mistlands wave. In the Mistlands that's the Staff of Embers, then Frost, Protection and
   the Dead. The Ashlands and the Deep North have their own staves.
@@ -28,6 +33,8 @@
 - **Late starts:** `arena start <wave>` hands out only the newest piece for each slot (the
   latest chest, the latest bow, the latest one-handed axe and so on) rather than every item
   since wave 1. Starting at wave 16 now gives about 16 pieces instead of about 70.
+- Bots keep the armor piece with the most armor in each slot, so they leave mage robes on the
+  rack. After a late start they carry their newest weapons, not their oldest.
 - Creatures that get inside the walls during a wave without being spawned by it, such as a
   Gjall's ticks, now join the wave. They're counted, drop nothing and are removed when the run
   ends.

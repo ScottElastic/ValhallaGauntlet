@@ -59,8 +59,8 @@ namespace ValhallaGauntlet.Armory
         /// Restocks for <paramref name="wave"/>: that wave's gear (or, with <paramref name="cumulative"/>,
         /// all gear up to it) on each of <paramref name="stations"/>, food and meads on the table
         /// for <paramref name="people"/>, and with <paramref name="spoils"/> random extras in the
-        /// spoils chest. <paramref name="gearNames"/> gets the gear handed out, for the bots, who
-        /// take theirs straight off the rack. Returns a short description for the log.
+        /// spoils chest. <paramref name="gearNames"/> gets the gear handed out, oldest first, for
+        /// the bots, who take theirs straight off the rack. Returns a short description for the log.
         /// </summary>
         public static string Restock(ArenaSite site, int wave, ICollection<int> stations, int people, bool cumulative,
             bool spoils, ref bool bowGiven, System.Random rng, out List<string> gearNames)
@@ -76,6 +76,9 @@ namespace ValhallaGauntlet.Armory
             if (cumulative) gear = NewestPerSlot(gear);
             gearNames = gear.Select(i => i.m_dropPrefab.name).ToList();
             if (gear.Any(i => i.m_shared.m_itemType == ItemDrop.ItemData.ItemType.Bow)) bowGiven = true;
+
+            // Newest first on the stations, so the latest gear gets the stands and the rest the floor.
+            if (cumulative) gear.Reverse();
 
             ItemDrop.ItemData arrows = null;
             if (bowGiven && GauntletConfig.Arrows.Value > 0)
@@ -110,15 +113,13 @@ namespace ValhallaGauntlet.Armory
         /// For a run started past wave 1: of all the gear up to that wave, only the newest for each
         /// slot (each armor piece, and the mage set's apart; a shield; a bow; a weapon per skill
         /// and grip), rather than every piece since the Meadows. Staves are all kept, as each is a
-        /// different spell. Newest first, so the latest gear gets the stands and the rest the floor.
+        /// different spell. Still oldest first.
         /// </summary>
         private static List<ItemDrop.ItemData> NewestPerSlot(List<ItemDrop.ItemData> gear)
         {
             var last = new Dictionary<string, int>();
             for (int i = 0; i < gear.Count; i++) last[SlotOf(gear[i])] = i;
-            List<ItemDrop.ItemData> newest = gear.Where((item, i) => last[SlotOf(item)] == i).ToList();
-            newest.Reverse();
-            return newest;
+            return gear.Where((item, i) => last[SlotOf(item)] == i).ToList();
         }
 
         private static string SlotOf(ItemDrop.ItemData item)

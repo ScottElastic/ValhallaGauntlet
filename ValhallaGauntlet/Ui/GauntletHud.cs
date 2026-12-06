@@ -213,7 +213,8 @@ namespace ValhallaGauntlet.Ui
             if (!parent || !font) return null;
 
             bool record = score.BestWave > 0;
-            float height = 234f + (!record ? 0f : score.NewBest ? 30f : 54f) + 28f * score.Fighters.Count;
+            bool note = !string.IsNullOrEmpty(score.Note);
+            float height = 234f + (!record ? 0f : score.NewBest ? 30f : 54f) + (note ? 24f : 0f) + 28f * score.Fighters.Count;
             GameObject panel = GUIManager.Instance.CreateWoodpanel(parent, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
                 new Vector2(0f, -70f), ScoreWidth, height, false);
             panel.name = "ValhallaGauntletScore";
@@ -234,6 +235,8 @@ namespace ValhallaGauntlet.Ui
                 Row(rect, font, 20, GUIManager.Instance.ValheimYellow, ref y, 30f, $"This arena's best: wave {score.BestWave}");
                 Row(rect, font, 16, Faint, ref y, 24f, $"by {score.BestBy}");
             }
+
+            if (note) Row(rect, font, 16, Faint, ref y, 24f, score.Note);
 
             y -= 12f;
             Columns(rect, font, 18, GUIManager.Instance.ValheimOrange, ref y, "Fighter", "Kills", "Damage", "Deaths");

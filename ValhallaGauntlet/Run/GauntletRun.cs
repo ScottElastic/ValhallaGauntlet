@@ -138,6 +138,10 @@ namespace ValhallaGauntlet.Run
         private int wavesBeaten;
         private int lastBeaten;
 
+        /// <summary>Only a run that started at wave 1 and skipped none can set the arena's record.</summary>
+        private int startWave;
+        private bool skipped;
+
         /// <summary>Creatures that joined this wave on their own (see <see cref="AdoptStrays"/>).</summary>
         private int joined;
 
@@ -171,6 +175,8 @@ namespace ValhallaGauntlet.Run
             site = found;
             runId = rng.Next(1, int.MaxValue);
             Wave = Mathf.Max(1, startWave);
+            this.startWave = Wave;
+            skipped = false;
             Kills = 0;
             runStarted = Time.time;
             wavesBeaten = 0;
@@ -297,9 +303,10 @@ namespace ValhallaGauntlet.Run
                 default:
                     DespawnAll();
                     queue.Clear();
-                    int skipped = Wave;
-                    NextRound($"Wave {skipped} skipped.");
-                    return $"Skipped wave {skipped}.";
+                    skipped = true;
+                    int wave = Wave;
+                    NextRound($"Wave {wave} skipped.");
+                    return $"Skipped wave {wave}. This run no longer counts for the arena's record.";
             }
         }
 
@@ -602,6 +609,7 @@ namespace ValhallaGauntlet.Run
                     continue;
                 }
 
+                bool rejoined = !players.Any(p => p.PeerId == f.PeerId) && TryRejoin(f);
                 bool found = false;
                 foreach (GauntletPlayer p in players)
                 {
@@ -617,7 +625,7 @@ namespace ValhallaGauntlet.Run
                     }
                     else if (!f.WasAlive && p.Alive)
                     {
-                        Respawned(f, waveOn);
+                        Respawned(f, waveOn, rejoined);
                     }
 
                     // Waiting in the armory for the gate to open isn't fighting.
@@ -758,16 +766,39 @@ namespace ValhallaGauntlet.Run
         /// <summary>
         /// A fighter who fell is back from their bed (or the world spawn): into the armory with them.
         /// During a wave they wait there behind the locked gate; their tombstone, with the run's gear
-        /// they died with, is wherever they fell.
+        /// they died with, is wherever they fell. One who dropped out and came back
+        /// (<paramref name="rejoined"/>) goes there too.
         /// </summary>
-        private void Respawned(Fighter f, bool waveOn)
+        private void Respawned(Fighter f, bool waveOn, bool rejoined = false)
         {
             SendToArmory(f);
+            string where = rejoined ? "Welcome back to the gauntlet! You're in the armory" : "Back in the armory";
+            string after = rejoined ? "Your station restocks every round." : "Your tombstone is where you fell.";
             GauntletPlayers.Message(new GauntletPlayer { PeerId = f.PeerId, Name = f.Name }, MessageHud.MessageType.Center,
                 waveOn
-                    ? "Back in the armory. The gate opens when the wave is beaten; your tombstone is where you fell."
-                    : "Back in the armory. Gear up! Your tombstone is where you fell.");
-            Jotunn.Logger.LogInfo($"{f.Name} respawned and was sent to the armory.");
+                    ? $"{where}. The gate opens when the wave is beaten. {after}"
+                    : $"{where}. Gear up! {after}");
+            Jotunn.Logger.LogInfo($"{f.Name} {(rejoined ? "rejoined the run" : "respawned")} and was sent to the armory.");
+        }
+
+        /// <summary>
+        /// A player who dropped out of the run (a lost connection, a crash) and is back in the
+        /// world gets their place back: same station, their own gear put aside again (it came back
+        /// to them when they logged in). Players are known by name across a reconnect, so it takes
+        /// exactly one player of that name who isn't already fighting.
+        /// </summary>
+        private bool TryRejoin(Fighter f)
+        {
+            List<GauntletPlayer> back = players
+                .Where(p => p.Alive && p.Name == f.Name && !fighters.Any(o => !o.IsBot && o.PeerId == p.PeerId))
+                .ToList();
+            if (back.Count != 1) return false;
+
+            f.PeerId = back[0].PeerId;
+            f.WasAlive = false;
+            GauntletPlayers.JoinRun(back[0], runId, GauntletConfig.SkillLevel.Value, GauntletConfig.PutGearAside.Value);
+            Announce($"{f.Name} is back in the gauntlet!");
+            return true;
         }
 
         /// <summary>Anyone still in the armory when the gate shuts is put out in front of it.</summary>
@@ -855,7 +886,8 @@ namespace ValhallaGauntlet.Run
 
         /// <summary>
         /// The run's score, and the arena's record: the highest wave beaten in it, kept on its
-        /// table, which this run may have just beaten.
+        /// table, which this run may have just beaten. A run that started past wave 1 or skipped
+        /// a wave didn't fight its way there, so it can't set the record.
         /// </summary>
         private RunScore Score(string headline)
         {
@@ -878,7 +910,15 @@ namespace ValhallaGauntlet.Run
                 ZDO zdo = table.GetZDO();
                 score.BestWave = zdo.GetInt(GauntletScore.BestWaveKey);
                 score.BestBy = zdo.GetString(GauntletScore.BestByKey);
-                if (lastBeaten > score.BestWave)
+                bool counts = startWave <= 1 && !skipped;
+                if (!counts && lastBeaten > 0)
+                {
+                    score.Note = startWave > 1
+                        ? $"Started at wave {startWave}, so this run doesn't count for the arena's record."
+                        : "A wave was skipped, so this run doesn't count for the arena's record.";
+                }
+
+                if (counts && lastBeaten > score.BestWave)
                 {
                     if (!table.IsOwner()) table.ClaimOwnership();
                     score.BestWave = lastBeaten;

@@ -58,7 +58,12 @@ still standing.
 
 **The score.** When the run ends, a score screen shows the waves beaten, the kills, the time,
 and each fighter's kills, damage and deaths. Each arena keeps its best wave and who reached it,
-and the score screen tells you when you beat it. `arena score` brings the screen back.
+and the score screen tells you when you beat it. Only a run that started at wave 1 and skipped
+no wave can set the record. `arena score` brings the screen back.
+
+**Dropped out?** If your game crashes or you lose your connection mid-run, come back into the
+world and you're taken back into the run, at your own station. Any gear you had from the run
+is gone, but your station restocks every round.
 
 **Your gear and skills.** When a run starts, everything you carry and your skills are put
 aside, saved with your character. You go in empty-handed and fight with what the armory hands
@@ -110,7 +115,8 @@ one takes a gear station of its own and the waves are sized as if three more pla
 joined, so it's a way to try a bigger fight alone or fill out a small group.
 
 - Bots wear their station's gear as it's handed out (their station stays empty) and fight the
-  wave alongside you. Between waves they wait at their station.
+  wave alongside you. Between waves they wait at their station. They can't cast spells, so
+  staves and mage robes stay on the rack.
 - A bot that falls is back at the next intermission, healed and re-geared.
 - Bots can't block, dodge or drink meads, so they're given more health than a player and take
   half damage from monsters (`5 - Bots / BotDamageTaken`). You and your bots can't hurt each
@@ -143,7 +149,7 @@ Open the console with F5 (start Valheim with `-console` to enable it).
 | `arena info` | Shows where the arena is and how much of it is loaded. |
 | `arena start [wave]` | Starts a run with everyone in the arena, at wave 1 or the wave you give (with the newest gear for each slot up to it). Host only. |
 | `arena stop` | Ends the run. Host only. |
-| `arena skip` | Ends the intermission now, or abandons the current wave and moves to the next. Host only. |
+| `arena skip` | Ends the intermission now, or abandons the current wave and moves to the next (the run then can't set the arena's record). Host only. |
 | `arena status` | Shows the wave, phase, monsters left, kills and fighters. |
 | `arena score` | Shows the last run's score screen again, or hides it. |
 | `arena bots [count]` | Sets how many bots join the next run, or shows the count. Host only. |

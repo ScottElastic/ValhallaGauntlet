@@ -100,6 +100,9 @@ namespace ValhallaGauntlet.Run
         /// <summary>This run set <see cref="BestWave"/>.</summary>
         public bool NewBest;
 
+        /// <summary>Why this run can't set the record, if it can't.</summary>
+        public string Note = "";
+
         public float Seconds;
         public int Kills;
         public readonly List<FighterScore> Fighters = new List<FighterScore>();
@@ -113,6 +116,7 @@ namespace ValhallaGauntlet.Run
             pkg.Write(BestWave);
             pkg.Write(BestBy ?? "");
             pkg.Write(NewBest);
+            pkg.Write(Note ?? "");
             pkg.Write(Seconds);
             pkg.Write(Kills);
             pkg.Write(Fighters.Count);
@@ -138,6 +142,7 @@ namespace ValhallaGauntlet.Run
                 BestWave = pkg.ReadInt(),
                 BestBy = pkg.ReadString(),
                 NewBest = pkg.ReadBool(),
+                Note = pkg.ReadString(),
                 Seconds = pkg.ReadSingle(),
                 Kills = pkg.ReadInt(),
             };
@@ -163,6 +168,7 @@ namespace ValhallaGauntlet.Run
             yield return $"{Headline} Waves beaten: {WavesBeaten}. Kills: {Kills}. Time: {Clock(Seconds)}.";
             if (NewBest) yield return $"New best for this arena: wave {BestWave}!";
             else if (BestWave > 0) yield return $"This arena's best: wave {BestWave} ({BestBy}).";
+            if (!string.IsNullOrEmpty(Note)) yield return Note;
             foreach (FighterScore f in Fighters)
             {
                 yield return $"  {f.Name}: {f.Kills} kills, {f.Damage:0} damage, {f.Deaths} death(s)";
