@@ -1,10 +1,11 @@
 # Valhalla Gauntlet
 
-An open-source Valheim mod: an arena survival mode. Players are chained together in a walled
-octagon and fight wave after wave of monsters, restocking gear and food from the armory
+An open-source Valheim mod: an arena survival mode. Players fight wave after wave of monsters
+in a walled octagon, sometimes chained together, restocking gear and food from the armory
 between waves.
 
-**Status: 0.3.0** (waves, bosses, armory restocks, bots, spoils chest, repair stations). Everyone who plays needs the mod. The player-facing
+**Status: 0.4.0** (waves, bosses, armory restocks, bots, spoils chest, repair stations, gear and
+skills put aside for the run, death rules, chained waves). Everyone who plays needs the mod. The player-facing
 description lives in [ValhallaGauntlet/README.md](ValhallaGauntlet/README.md) (it doubles as
 the Thunderstore page).
 
@@ -25,14 +26,16 @@ ValhallaGauntlet/              the BepInEx plugin
     ArenaSite.cs               a built arena found in the world: layout, transforms, gate and stations
     ArenaGate.cs               opens, shuts and locks the armory gate (lock patch on Door.Interact)
     GauntletSpawner.cs         spawns wave creatures in the pens and keeps them arena creatures
-    GauntletPlayers.cs         players as the host sees them; vanilla message and teleport RPCs
+    GauntletPlayers.cs         players as the host sees them; vanilla message and teleport RPCs, join/leave run RPCs
+    RunSnapshot.cs             every player's side of a run: puts gear and skills aside, gives them back, tags tombstones and drops
+    GauntletChains.cs          chained waves: the host's chain list, the pull on each game's own characters, the drawn line
   Armory/
     ArmoryCatalog.cs           gear, spoils, arrows, food and meads per biome tier
-    ArmoryStock.cs             puts it on the stations, the table and in the spoils chest
+    ArmoryStock.cs             puts it on the stations, the table, in the spoils chest and the Bukeperry barrel
   Bots/
     BotPrefab.cs               the bot Viking: a Player clone with Humanoid + MonsterAI instead of Player
     GauntletBot.cs             bot orders (ZDO keys), gear, health, fighting and resting; damage patches
-  Dev/                         Debug builds only: data dump at the main menu, `gauntletwear` to test repairs
+  Dev/                         Debug builds only: data dump at the main menu, `gauntletwear`, `gauntletdie`, `gauntletturn`
   Waves/
     CreatureCatalog.cs         creature roster and bosses per tier (shared with HordeMode)
     WavePlanner.cs             wave number -> spawn list; pure, no Unity
@@ -78,8 +81,15 @@ They don't exercise the network: bots live on the host, so messages and teleport
 peers still need a second game.
 
 A Debug build also writes `BepInEx/ValhallaGauntlet-dump.txt` at the main menu (every item
-with its type, crafting station and repair station, plus piece sizes) and adds a
-`gauntletwear` console command that halves the durability of everything you carry.
+with its type, crafting station and repair station, plus piece sizes) and adds console
+commands for testing:
+
+- `gauntletwear` halves the durability of everything you carry.
+- `gauntletdie` kills you on the spot (and turns god mode off), to try the death rules.
+- `gauntletturn [degrees]` turns your view, for when the game is driven by a script that
+  can't move the mouse.
+
+The console's own `find tombstone` lists the tombstones nearby, to check a run clears its own.
 
 A Release build (`dotnet build ValhallaGauntlet.sln -c Release`) writes a Thunderstore zip
 to `ValhallaGauntlet/bin/Release/`.
@@ -97,16 +107,20 @@ to `ValhallaGauntlet/bin/Release/`.
   auto-pickup of restocked items) are patched on every player's game, since everyone has the mod.
 - **Runs are temporary:** skills and inventory are saved when a run starts and restored when it
   ends, so a run at skill 100 doesn't touch a character's real progress.
-- **Tethers** are a distance constraint between partners, solved on each player's own machine
-  for their own character, drawn like a harpoon line.
+  The snapshot lives in the character's own saved data (`Player.m_customData`), so it
+  survives a crash or disconnect and is given back on the next spawn.
+- **Chains** (on chained waves) are a soft distance constraint between partners. The host
+  decides the pairs and sends them to every game. Each game pulls the characters it simulates
+  (its own player, and any bots it owns) towards their partners, on top of their own movement,
+  and draws every chain like a harpoon line.
 
 ## Roadmap
 
 1. Repo skeleton, `arena build` / `arena clear`, armory and gates
 2. Round loop: waves, gear and food restocks, per-player scaling
    - 0.3.0: bots, spoils chest, repair stations, Deep North gear
-3. Skill and inventory snapshot/restore, death rules, reset
-4. Tethers: prototype against a tame creature, then with a second player
+3. Skill and inventory snapshot/restore, death rules, reset (0.4.0)
+4. Chains: random chained waves (0.4.0, tried with bots; still to try with a second player)
 5. HUD, scoring, polish
 
 ## Contributing
