@@ -155,8 +155,7 @@ namespace ValhallaGauntlet.Arena
             ZDO settings = table.GetZDO();
             Vector3 origin = settings.GetVec3(ArenaPieces.CenterKey, table.transform.position);
             float yaw = settings.GetFloat(ArenaPieces.YawKey);
-            int bestWave = settings.GetInt(Run.GauntletScore.BestWaveKey);
-            string bestBy = settings.GetString(Run.GauntletScore.BestByKey);
+            var records = Run.GauntletScore.ReadRecords(settings);
             var layout = new ArenaLayout(GauntletConfig.WallSegments.Value, GauntletConfig.WallRows.Value,
                 GauntletConfig.Stations.Value);
             float radius = layout.Footprint + 2f;
@@ -177,7 +176,7 @@ namespace ValhallaGauntlet.Arena
 
             ClearSite(origin, radius);
             LevelGround(origin, origin.y, radius);
-            int placed = PlacePieces(layout, origin, yaw, out List<string> missing, bestWave, bestBy);
+            int placed = PlacePieces(layout, origin, yaw, out List<string> missing, records);
             Print($"Rebuilt the arena in place: removed {old.Count} old pieces, placed {placed}.");
             if (missing.Count > 0)
             {
@@ -348,9 +347,9 @@ namespace ValhallaGauntlet.Arena
             }
         }
 
-        /// <param name="bestWave">The arena's record (see <see cref="Run.GauntletScore"/>), kept through a rebuild.</param>
+        /// <param name="records">The arena's records (see <see cref="Run.GauntletScore"/>), kept through a rebuild.</param>
         private static int PlacePieces(ArenaLayout layout, Vector3 origin, float yaw, out List<string> missing,
-            int bestWave = 0, string bestBy = "")
+            Dictionary<Difficulty, (int Wave, string By)> records = null)
         {
             missing = new List<string>();
             Quaternion facing = Quaternion.Euler(0f, yaw, 0f);
@@ -377,11 +376,7 @@ namespace ValhallaGauntlet.Arena
                     zdo.Set(ArenaPieces.SegmentsKey, layout.Segments);
                     zdo.Set(ArenaPieces.RowsKey, layout.Rows);
                     zdo.Set(ArenaPieces.StationsKey, layout.Stations);
-                    if (bestWave > 0)
-                    {
-                        zdo.Set(Run.GauntletScore.BestWaveKey, bestWave);
-                        zdo.Set(Run.GauntletScore.BestByKey, bestBy ?? "");
-                    }
+                    Run.GauntletScore.WriteRecords(zdo, records);
                 }
             }
 

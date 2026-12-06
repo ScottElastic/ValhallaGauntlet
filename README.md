@@ -5,8 +5,9 @@ in a walled octagon, sometimes chained together, restocking gear and food from t
 between waves.
 
 **Status: 0.5.0** (waves, bosses, armory restocks with staves and eitr food, bots, spoils chest,
-repair stations, gear and skills put aside for the run, death rules, chained waves, an on-screen
-wave display and a score screen). Everyone who plays needs the mod. The player-facing
+repair stations, gear and skills put aside for the run, death rules, chained waves, waves that
+come out in groups, Normal and Hard difficulty, an on-screen wave display and a score screen).
+Everyone who plays needs the mod. The player-facing
 description lives in [ValhallaGauntlet/README.md](ValhallaGauntlet/README.md) (it doubles as
 the Thunderstore page).
 
@@ -127,7 +128,8 @@ to `ValhallaGauntlet/bin/Release/`.
    - 0.3.0: bots, spoils chest, repair stations, Deep North gear
 3. Skill and inventory snapshot/restore, death rules, reset (0.4.0)
 4. Chains: random chained waves (0.4.0, tried with bots; still to try with a second player)
-5. HUD, scoring, polish (0.5.0: wave display, score screen, arena record, staves and eitr food)
+5. HUD, scoring, polish (0.5.0: wave display, score screen, arena records, Normal and Hard,
+   waves in groups, staves and eitr food)
 
 ## Contributing
 

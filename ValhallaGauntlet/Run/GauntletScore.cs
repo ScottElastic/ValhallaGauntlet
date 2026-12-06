@@ -31,6 +31,11 @@ namespace ValhallaGauntlet.Run
 
         public int Fighters;
 
+        public bool Hard;
+
+        /// <summary>Seconds at most until the wave's next group comes out; below 0, no more to come.</summary>
+        public float NextGroupSeconds = -1f;
+
         public ZPackage Write()
         {
             var pkg = new ZPackage();
@@ -48,6 +53,8 @@ namespace ValhallaGauntlet.Run
             pkg.Write(Paused);
             pkg.Write(InFight);
             pkg.Write(Fighters);
+            pkg.Write(Hard);
+            pkg.Write(NextGroupSeconds);
             return pkg;
         }
 
@@ -67,6 +74,8 @@ namespace ValhallaGauntlet.Run
             Paused = pkg.ReadBool(),
             InFight = pkg.ReadInt(),
             Fighters = pkg.ReadInt(),
+            Hard = pkg.ReadBool(),
+            NextGroupSeconds = pkg.ReadSingle(),
         };
     }
 
@@ -85,6 +94,9 @@ namespace ValhallaGauntlet.Run
     {
         /// <summary>How it ended, as announced.</summary>
         public string Headline = "";
+
+        /// <summary>A Hard run; its record is Hard's.</summary>
+        public bool Hard;
 
         /// <summary>The wave the run ended on.</summary>
         public int Wave;
@@ -111,6 +123,7 @@ namespace ValhallaGauntlet.Run
         {
             var pkg = new ZPackage();
             pkg.Write(Headline ?? "");
+            pkg.Write(Hard);
             pkg.Write(Wave);
             pkg.Write(WavesBeaten);
             pkg.Write(BestWave);
@@ -137,6 +150,7 @@ namespace ValhallaGauntlet.Run
             var score = new RunScore
             {
                 Headline = pkg.ReadString(),
+                Hard = pkg.ReadBool(),
                 Wave = pkg.ReadInt(),
                 WavesBeaten = pkg.ReadInt(),
                 BestWave = pkg.ReadInt(),
@@ -165,9 +179,10 @@ namespace ValhallaGauntlet.Run
         /// <summary>The score as plain lines, for the console and the log.</summary>
         public IEnumerable<string> Lines()
         {
-            yield return $"{Headline} Waves beaten: {WavesBeaten}. Kills: {Kills}. Time: {Clock(Seconds)}.";
-            if (NewBest) yield return $"New best for this arena: wave {BestWave}!";
-            else if (BestWave > 0) yield return $"This arena's best: wave {BestWave} ({BestBy}).";
+            string mode = Hard ? " on Hard" : "";
+            yield return $"{Headline} {(Hard ? "Hard. " : "")}Waves beaten: {WavesBeaten}. Kills: {Kills}. Time: {Clock(Seconds)}.";
+            if (NewBest) yield return $"New best for this arena{mode}: wave {BestWave}!";
+            else if (BestWave > 0) yield return $"This arena's best{mode}: wave {BestWave} ({BestBy}).";
             if (!string.IsNullOrEmpty(Note)) yield return Note;
             foreach (FighterScore f in Fighters)
             {
@@ -191,10 +206,48 @@ namespace ValhallaGauntlet.Run
     {
         public const string HitRpc = "ValhallaGauntlet_Hit";
 
-        /// <summary>The highest wave beaten in an arena, kept on its table.</summary>
-        public static readonly int BestWaveKey = "ValhallaGauntlet.BestWave".GetStableHashCode();
+        /// <summary>The highest wave beaten in an arena on Normal, kept on its table, and who beat it.</summary>
+        private static readonly int BestWaveKey = "ValhallaGauntlet.BestWave".GetStableHashCode();
 
-        public static readonly int BestByKey = "ValhallaGauntlet.BestBy".GetStableHashCode();
+        private static readonly int BestByKey = "ValhallaGauntlet.BestBy".GetStableHashCode();
+
+        /// <summary>The same on Hard.</summary>
+        private static readonly int BestWaveHardKey = "ValhallaGauntlet.BestWave.Hard".GetStableHashCode();
+
+        private static readonly int BestByHardKey = "ValhallaGauntlet.BestBy.Hard".GetStableHashCode();
+
+        /// <summary>Where an arena's table keeps the record for a difficulty.</summary>
+        public static void RecordKeys(Difficulty difficulty, out int waveKey, out int byKey)
+        {
+            bool hard = difficulty == Difficulty.Hard;
+            waveKey = hard ? BestWaveHardKey : BestWaveKey;
+            byKey = hard ? BestByHardKey : BestByKey;
+        }
+
+        /// <summary>Copies every difficulty's record from one table to another, for <c>arena rebuild</c>.</summary>
+        public static Dictionary<Difficulty, (int Wave, string By)> ReadRecords(ZDO table)
+        {
+            var records = new Dictionary<Difficulty, (int, string)>();
+            foreach (Difficulty d in System.Enum.GetValues(typeof(Difficulty)))
+            {
+                RecordKeys(d, out int waveKey, out int byKey);
+                int wave = table.GetInt(waveKey);
+                if (wave > 0) records[d] = (wave, table.GetString(byKey));
+            }
+
+            return records;
+        }
+
+        public static void WriteRecords(ZDO table, Dictionary<Difficulty, (int Wave, string By)> records)
+        {
+            if (records == null) return;
+            foreach (KeyValuePair<Difficulty, (int Wave, string By)> record in records)
+            {
+                RecordKeys(record.Key, out int waveKey, out int byKey);
+                table.Set(waveKey, record.Value.Wave);
+                table.Set(byKey, record.Value.By ?? "");
+            }
+        }
 
         public static void RegisterRpc()
         {

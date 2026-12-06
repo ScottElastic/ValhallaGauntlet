@@ -4,6 +4,13 @@ using ValhallaGauntlet.Waves;
 
 namespace ValhallaGauntlet
 {
+    /// <summary>How hard a run is: Hard brings more creatures (<see cref="GauntletConfig.HardWaveSize"/>).</summary>
+    public enum Difficulty
+    {
+        Normal,
+        Hard,
+    }
+
     /// <summary>
     /// Tuning knobs. Admin-only and synced by Jotunn, so every player sees the host's values.
     /// </summary>
@@ -24,12 +31,15 @@ namespace ValhallaGauntlet
         public static ConfigEntry<int> MaxStars;
         public static ConfigEntry<float> StarChancePerWave;
         public static ConfigEntry<int> MaxSpawnsPerWave;
+        public static ConfigEntry<Difficulty> DefaultDifficulty;
+        public static ConfigEntry<float> HardWaveSize;
 
         // 3 - Timing
         public static ConfigEntry<float> FirstIntermission;
         public static ConfigEntry<float> Intermission;
-        public static ConfigEntry<float> SpawnInterval;
-        public static ConfigEntry<int> BatchSize;
+        public static ConfigEntry<int> GroupsPerWave;
+        public static ConfigEntry<float> GroupInterval;
+        public static ConfigEntry<float> NextGroupWhenLeft;
         public static ConfigEntry<int> MaxAlive;
         public static ConfigEntry<float> WipeGraceSeconds;
 
@@ -81,17 +91,26 @@ namespace ValhallaGauntlet
             StarChancePerWave = Synced(cfg, waves, "StarChancePerWave", 0.04f, new AcceptableValueRange<float>(0f, 0.5f),
                 "Chance per wave number of each extra star (capped at 75%).");
             MaxSpawnsPerWave = Synced(cfg, waves, "MaxSpawnsPerWave", 60, new AcceptableValueRange<int>(1, 200),
-                "Most creatures in one wave. Budget beyond that buys stars instead.");
+                "Most creatures in one wave (on Normal; Hard allows HardWaveSize times as many). Budget beyond that buys stars instead.");
+            DefaultDifficulty = Synced(cfg, waves, "Difficulty", Difficulty.Normal, null,
+                "Difficulty of a run started without one ('arena start hard' or 'arena start normal' picks for that run). " +
+                "Hard brings more creatures, in bigger groups. Each difficulty keeps its own arena record.");
+            HardWaveSize = Synced(cfg, waves, "HardWaveSize", 1.5f, new AcceptableValueRange<float>(1f, 3f),
+                "How many times more creatures a Hard wave has than a Normal one. It comes in as many groups, so they're bigger.");
 
             const string timing = "3 - Timing";
             FirstIntermission = Synced(cfg, timing, "FirstIntermission", 60f, new AcceptableValueRange<float>(5f, 600f),
                 "Seconds in the armory before wave 1.");
             Intermission = Synced(cfg, timing, "Intermission", 45f, new AcceptableValueRange<float>(5f, 600f),
                 "Seconds between a cleared wave and the next.");
-            SpawnInterval = Synced(cfg, timing, "SpawnInterval", 3f, new AcceptableValueRange<float>(0.5f, 30f),
-                "Seconds between groups coming out of the pens.");
-            BatchSize = Synced(cfg, timing, "BatchSize", 4, new AcceptableValueRange<int>(1, 20),
-                "Creatures per group.");
+            GroupsPerWave = Synced(cfg, timing, "GroupsPerWave", 4, new AcceptableValueRange<int>(1, 20),
+                "A wave comes out of the pens in this many groups, one after another, rather than all at once. Bigger waves " +
+                "(more fighters, Hard) make bigger groups. 1: the whole wave at once.");
+            GroupInterval = Synced(cfg, timing, "GroupInterval", 20f, new AcceptableValueRange<float>(5f, 120f),
+                "Most seconds between groups. The next one comes sooner once the arena is nearly clear (NextGroupWhenLeft).");
+            NextGroupWhenLeft = Synced(cfg, timing, "NextGroupWhenLeft", 0.25f, new AcceptableValueRange<float>(0f, 1f),
+                "The next group comes out early once the creatures left in the arena are no more than this share of a group " +
+                "(0.25: a quarter of one). 0: only once the arena is clear, or when GroupInterval is up.");
             MaxAlive = Synced(cfg, timing, "MaxAlive", 20, new AcceptableValueRange<int>(1, 100),
                 "Most creatures in the arena at once. The rest wait their turn.");
             WipeGraceSeconds = Synced(cfg, timing, "WipeGraceSeconds", 10f, new AcceptableValueRange<float>(0f, 120f),
@@ -135,7 +154,7 @@ namespace ValhallaGauntlet
                 "Length of a chain in metres. Pull further than that and you drag your partner along.");
         }
 
-        public static WaveSettings ToWaveSettings()
+        public static WaveSettings ToWaveSettings(Difficulty difficulty = Difficulty.Normal)
         {
             return new WaveSettings
             {
@@ -143,12 +162,17 @@ namespace ValhallaGauntlet
                 BudgetGrowth = BudgetGrowth.Value,
                 PerExtraPlayer = PerExtraPlayer.Value,
                 MaxSpawnsPerWave = MaxSpawnsPerWave.Value,
+                SizeMultiplier = SizeFor(difficulty),
                 StarChancePerWave = StarChancePerWave.Value,
                 MaxLevel = MaxStars.Value + 1,
                 BossWaves = BossWaves.Value,
                 WavesPerTier = WavesPerTier.Value,
             };
         }
+
+        /// <summary>How many times more creatures a wave of this difficulty has than a Normal one.</summary>
+        public static float SizeFor(Difficulty difficulty) =>
+            difficulty == Difficulty.Hard ? UnityEngine.Mathf.Max(1f, HardWaveSize.Value) : 1f;
 
         private static ConfigEntry<T> Synced<T>(ConfigFile cfg, string section, string key, T value,
             AcceptableValueBase range, string description)

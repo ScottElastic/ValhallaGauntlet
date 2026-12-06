@@ -1,6 +1,22 @@
 # Changelog
 
-## 0.5.0 (HUD, score screen and magic)
+## 0.5.0 (HUD, score screen, difficulty and magic)
+
+- **Waves come out gradually:** a wave now leaves the pens in four groups, one after another,
+  instead of four creatures every 3 seconds until it's all out.
+  - The next group comes once the arena is down to a quarter of a group, or after 20 seconds,
+    whichever is first.
+  - Big groups come out of more than one pen.
+  - The HUD shows when more are coming, and `arena plan` shows how many groups a wave comes in.
+  - Settings `3 - Timing / GroupsPerWave`, `GroupInterval` and `NextGroupWhenLeft` replace
+    `SpawnInterval` and `BatchSize`.
+- **Difficulty:** runs are Normal or Hard.
+  - Hard waves have 1.5 times as many creatures (`2 - Waves / HardWaveSize`, and its creature
+    cap grows to match), in bigger groups.
+  - Pick it with `arena start hard` (or `arena start 4 hard`), or set what runs start on with
+    `arena difficulty hard` or `2 - Waves / Difficulty`.
+  - The HUD and the score screen say when a run is on Hard.
+  - Each arena keeps a separate record for each difficulty.
 
 - **On-screen wave display:** during a run, a box at the top of the screen shows the wave and
   its biome (and the boss on boss waves). Below that it shows one of these:

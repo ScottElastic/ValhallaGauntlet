@@ -41,6 +41,12 @@ namespace ValhallaGauntlet.Run
         private const float RecentDeathSeconds = 30f;
         private const float ChainResendSeconds = 5f;
 
+        /// <summary>Least time between two groups, so a group that dies at once doesn't bring the next straight away.</summary>
+        private const float MinGroupGap = 4f;
+
+        /// <summary>Most creatures that come out of one pen together; a bigger group uses more pens.</summary>
+        private const int PerPen = 4;
+
         /// <summary>How far outside the walls a creature may stray (flyers, jumpers) before it's sent back.</summary>
         private const float LeashMargin = 6f;
 
@@ -59,6 +65,9 @@ namespace ValhallaGauntlet.Run
 
         /// <summary>Bots that join the next run, on top of the players in the arena. Not saved.</summary>
         public int BotCount { get; private set; }
+
+        /// <summary>This run's difficulty, chosen when it starts.</summary>
+        public Difficulty Difficulty { get; private set; }
 
         /// <summary>The coming wave is a chained one.</summary>
         public bool ChainNext { get; private set; }
@@ -124,7 +133,12 @@ namespace ValhallaGauntlet.Run
 
         private ArenaSite site;
         private int runId;
-        private float spawnTimer;
+
+        // A wave comes out in groups: the next when the arena has thinned out, or when the interval is up.
+        private float groupTimer;
+        private float sinceGroup;
+        private int groupSize;
+        private int nextGroupWhenLeft;
         private float maintenanceTimer;
         private float sweepTimer;
         private float emptySeconds;
@@ -152,7 +166,7 @@ namespace ValhallaGauntlet.Run
 
         // ---- Commands
 
-        public string StartRun(int startWave)
+        public string StartRun(int startWave, Difficulty? difficulty = null)
         {
             if (!ZNet.instance || !ZNetScene.instance) return "Load a world first.";
             if (!ZNet.instance.IsServer()) return "Only the host can start a run.";
@@ -174,6 +188,7 @@ namespace ValhallaGauntlet.Run
 
             site = found;
             runId = rng.Next(1, int.MaxValue);
+            Difficulty = difficulty ?? GauntletConfig.DefaultDifficulty.Value;
             Wave = Mathf.Max(1, startWave);
             this.startWave = Wave;
             skipped = false;
@@ -242,10 +257,11 @@ namespace ValhallaGauntlet.Run
             BeginIntermission(GauntletConfig.FirstIntermission.Value);
             RollChains();
 
-            Announce($"The gauntlet begins! Gear up in the armory. Wave {Wave} in {Mathf.CeilToInt(PhaseTimer)}s.{ChainNotice()}");
+            string mode = Difficulty == Difficulty.Hard ? " on HARD" : "";
+            Announce($"The gauntlet begins{mode}! Gear up in the armory. Wave {Wave} in {Mathf.CeilToInt(PhaseTimer)}s.{ChainNotice()}");
             SendHud();
             string unplaced = BotCount > bots ? $" Only {bots} of {BotCount} bots fit: the armory has {site.Layout.Stations} stations." : "";
-            return $"Run started at wave {Wave} with {fighters.Count} fighter(s): {FighterNames()}.{unplaced}";
+            return $"Run started on {Difficulty} at wave {Wave} with {fighters.Count} fighter(s): {FighterNames()}.{unplaced}";
         }
 
         /// <summary>How many bots join the next run.</summary>
@@ -320,19 +336,28 @@ namespace ValhallaGauntlet.Run
             if (Chained) timer += " | CHAINED";
             else if (ChainNext && Phase == RunPhase.Intermission) timer += " | next wave chained";
             string paused = Paused ? " | PAUSED: the host is too far away to spawn" : "";
+            if (queue.Count > 0 && Phase == RunPhase.Spawning) timer += $" | next group of {groupSize} within {Mathf.CeilToInt(Mathf.Max(0f, groupTimer))}s";
             string fighting = string.Join(", ", fighters.Select(f => f.Name + (f.InFight ? "" : " (out)")).ToArray());
-            return $"Wave {Wave}{plan} | {Phase}{timer}{paused} | alive {mobs.Count} | queued {queue.Count} | kills {Kills} | fighters: {fighting}";
+            return $"Wave {Wave} ({Difficulty}){plan} | {Phase}{timer}{paused} | alive {mobs.Count} | queued {queue.Count} | kills {Kills} | fighters: {fighting}";
         }
 
         /// <summary>What a wave would bring, for <c>arena plan</c>.</summary>
-        public static string Preview(int wave, int playerCount)
+        public static string Preview(int wave, int playerCount, Difficulty difficulty)
         {
-            WaveSettings settings = GauntletConfig.ToWaveSettings();
+            WaveSettings settings = GauntletConfig.ToWaveSettings(difficulty);
             WavePlan plan = WavePlanner.Plan(wave, Mathf.Max(1, playerCount), CreatureCatalog.Default.ToList(),
                 CreatureCatalog.Bosses.ToList(), settings, new System.Random(wave));
+            int group = GroupSizeFor(plan.Orders.Count);
+            int groups = Mathf.CeilToInt(plan.Orders.Count / (float)group);
             List<string> gear = ArmoryCatalog.GearFor(wave, settings.WavesPerTier);
-            return WavePlanner.Describe(plan) + "\nArmory before it: " + (gear.Count > 0 ? string.Join(", ", gear) : "no new gear");
+            return $"{difficulty}, {Mathf.Max(1, playerCount)} fighter(s): " + WavePlanner.Describe(plan) +
+                   $"\nIn {groups} group(s) of up to {group}." +
+                   "\nArmory before it: " + (gear.Count > 0 ? string.Join(", ", gear) : "no new gear");
         }
+
+        /// <summary>A wave of <paramref name="creatures"/> split into <c>GroupsPerWave</c> groups, rounded up.</summary>
+        private static int GroupSizeFor(int creatures) =>
+            Mathf.Max(1, Mathf.CeilToInt(creatures / (float)Mathf.Max(1, GauntletConfig.GroupsPerWave.Value)));
 
         // ---- Loop
 
@@ -381,12 +406,10 @@ namespace ValhallaGauntlet.Run
 
                 case RunPhase.Spawning:
                     if (Paused) break;
-                    spawnTimer -= dt;
-                    if (spawnTimer <= 0f)
-                    {
-                        spawnTimer = Mathf.Max(0.1f, GauntletConfig.SpawnInterval.Value);
-                        SpawnGroup();
-                    }
+                    groupTimer -= dt;
+                    sinceGroup += dt;
+                    bool thinnedOut = sinceGroup >= MinGroupGap && mobs.Count <= nextGroupWhenLeft;
+                    if (groupTimer <= 0f || thinnedOut) SpawnGroup();
                     if (queue.Count == 0) Phase = RunPhase.Fighting;
                     break;
 
@@ -421,16 +444,21 @@ namespace ValhallaGauntlet.Run
 
             int count = Mathf.Max(1, fighters.Count(f => f.InFight));
             CurrentPlan = WavePlanner.Plan(Wave, count, CreatureCatalog.Default.ToList(), CreatureCatalog.Bosses.ToList(),
-                GauntletConfig.ToWaveSettings(), rng);
+                GauntletConfig.ToWaveSettings(Difficulty), rng);
             queue.Clear();
             foreach (SpawnOrder order in CurrentPlan.Orders) queue.Enqueue(order);
 
+            // The first group comes out at once; the next when the arena thins out, or the interval is up.
+            groupSize = GroupSizeFor(CurrentPlan.Orders.Count);
+            nextGroupWhenLeft = Mathf.FloorToInt(GauntletConfig.NextGroupWhenLeft.Value * groupSize);
+            groupTimer = 0f;
+            sinceGroup = MinGroupGap;
             joined = 0;
-            spawnTimer = 0f;
             leaderAnnounced = false;
             Phase = RunPhase.Spawning;
 
-            Jotunn.Logger.LogInfo($"{WavePlanner.Describe(CurrentPlan)} (sized for {count} fighter(s) in the fight; run: {FighterNames()})");
+            Jotunn.Logger.LogInfo($"{WavePlanner.Describe(CurrentPlan)} ({Difficulty}, sized for {count} fighter(s) in the fight, " +
+                                  $"groups of {groupSize}, the next when {nextGroupWhenLeft} or fewer are left; run: {FighterNames()})");
 
             string chained = "";
             if (ChainNext)
@@ -504,15 +532,22 @@ namespace ValhallaGauntlet.Run
             if (had) GauntletChains.Clear();
         }
 
+        /// <summary>
+        /// The next group of the wave out of the pens, up to four from each pen. With the arena at
+        /// its limit (<c>MaxAlive</c>) it waits for room; the next group's countdown starts now.
+        /// </summary>
         private void SpawnGroup()
         {
             int room = Mathf.Max(1, GauntletConfig.MaxAlive.Value) - mobs.Count;
-            int count = Mathf.Min(room, Mathf.Max(1, GauntletConfig.BatchSize.Value), queue.Count);
+            int count = Mathf.Min(room, groupSize, queue.Count);
             if (count <= 0 || openPens.Count == 0) return;
 
-            int pen = openPens[rng.Next(openPens.Count)];
+            groupTimer = Mathf.Max(MinGroupGap, GauntletConfig.GroupInterval.Value);
+            sinceGroup = 0f;
+            int first = rng.Next(openPens.Count);
             for (int i = 0; i < count; i++)
             {
+                int pen = openPens[(first + i / PerPen) % openPens.Count];
                 SpawnOrder order = queue.Dequeue();
                 Vector3 position = order.Boss ? GauntletSpawner.BossPoint(site, pen) : GauntletSpawner.PenPoint(site, pen);
                 Character character = GauntletSpawner.Spawn(order, position, runId);
@@ -894,6 +929,7 @@ namespace ValhallaGauntlet.Run
             var score = new RunScore
             {
                 Headline = headline,
+                Hard = Difficulty == Difficulty.Hard,
                 Wave = Wave,
                 WavesBeaten = wavesBeaten,
                 Seconds = Time.time - runStarted,
@@ -908,8 +944,9 @@ namespace ValhallaGauntlet.Run
             if (table && table.IsValid())
             {
                 ZDO zdo = table.GetZDO();
-                score.BestWave = zdo.GetInt(GauntletScore.BestWaveKey);
-                score.BestBy = zdo.GetString(GauntletScore.BestByKey);
+                GauntletScore.RecordKeys(Difficulty, out int waveKey, out int byKey);
+                score.BestWave = zdo.GetInt(waveKey);
+                score.BestBy = zdo.GetString(byKey);
                 bool counts = startWave <= 1 && !skipped;
                 if (!counts && lastBeaten > 0)
                 {
@@ -924,8 +961,8 @@ namespace ValhallaGauntlet.Run
                     score.BestWave = lastBeaten;
                     score.BestBy = RecordHolders();
                     score.NewBest = true;
-                    zdo.Set(GauntletScore.BestWaveKey, score.BestWave);
-                    zdo.Set(GauntletScore.BestByKey, score.BestBy);
+                    zdo.Set(waveKey, score.BestWave);
+                    zdo.Set(byKey, score.BestBy);
                 }
             }
 
@@ -969,6 +1006,8 @@ namespace ValhallaGauntlet.Run
                 Paused = Paused,
                 InFight = fighters.Count(f => f.InFight),
                 Fighters = fighters.Count,
+                Hard = Difficulty == Difficulty.Hard,
+                NextGroupSeconds = Phase == RunPhase.Spawning && queue.Count > 0 ? Mathf.Max(0f, groupTimer) : -1f,
             };
 
             Ui.GauntletHud.Show(hud);

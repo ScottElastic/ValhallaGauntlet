@@ -8,18 +8,19 @@ using ValhallaGauntlet.Run;
 
 namespace ValhallaGauntlet
 {
-    /// <summary><c>arena build | rebuild | clear | info | start | stop | skip | status | score | bots | chain | restore | plan | items | pieces</c> in the F5 console.</summary>
+    /// <summary><c>arena build | rebuild | clear | info | start | stop | skip | status | score | difficulty | bots | chain | restore | plan | items | pieces</c> in the F5 console.</summary>
     internal class ArenaCommand : ConsoleCommand
     {
         public override string Name => "arena";
 
         public override string Help =>
             "Valhalla Gauntlet: build (arena around you, armory the way you face) | rebuild (in place, with the current layout) | clear | info | " +
-            "start [wave] | stop | skip | status | score (the last run's score) | bots [count] (stand-in fighters for the next run) | chain (chain the next wave) | " +
-            "restore (get back gear a run put aside, if it didn't come back) | plan [wave] | items [filter] | pieces [filter]";
+            "start [wave] [normal|hard] | stop | skip | status | score (the last run's score) | difficulty [normal|hard] (for runs started without one) | " +
+            "bots [count] (stand-in fighters for the next run) | chain (chain the next wave) | " +
+            "restore (get back gear a run put aside, if it didn't come back) | plan [wave] [normal|hard] | items [filter] | pieces [filter]";
 
         public override List<string> CommandOptionList() =>
-            new List<string> { "build", "rebuild", "clear", "info", "start", "stop", "skip", "status", "score", "bots", "chain", "restore", "plan", "items", "pieces" };
+            new List<string> { "build", "rebuild", "clear", "info", "start", "stop", "skip", "status", "score", "difficulty", "bots", "chain", "restore", "plan", "items", "pieces" };
 
         public override void Run(string[] args)
         {
@@ -50,7 +51,7 @@ namespace ValhallaGauntlet
                     ArenaBuilder.Info();
                     break;
                 case "start":
-                    Print(run.StartRun(ParseWave(arg)));
+                    Print(run.StartRun(ParseWave(args), ParseDifficulty(args)));
                     break;
                 case "stop":
                     Print(run.StopRun());
@@ -64,9 +65,12 @@ namespace ValhallaGauntlet
                 case "score":
                     Print(Ui.GauntletHud.ToggleScore());
                     break;
+                case "difficulty":
+                    Print(SetDifficulty(ParseDifficulty(args)));
+                    break;
                 case "plan":
                     if (ZNetScene.instance == null) Print("Load a world first.");
-                    else Print(GauntletRun.Preview(ParseWave(arg), 1 + run.BotCount));
+                    else Print(GauntletRun.Preview(ParseWave(args), 1 + run.BotCount, ParseDifficulty(args) ?? GauntletConfig.DefaultDifficulty.Value));
                     break;
                 case "items":
                     ListItems(arg);
@@ -80,7 +84,48 @@ namespace ValhallaGauntlet
             }
         }
 
-        private static int ParseWave(string arg) => int.TryParse(arg, out int wave) && wave > 0 ? wave : 1;
+        /// <summary>The first number after the subcommand, or 1.</summary>
+        private static int ParseWave(string[] args)
+        {
+            foreach (string arg in args.Skip(1))
+            {
+                if (int.TryParse(arg, out int wave) && wave > 0) return wave;
+            }
+
+            return 1;
+        }
+
+        /// <summary>"normal" or "hard" anywhere after the subcommand; none if neither is given.</summary>
+        private static Difficulty? ParseDifficulty(string[] args)
+        {
+            foreach (string arg in args.Skip(1))
+            {
+                string a = arg.ToLowerInvariant();
+                if (a == "hard") return Difficulty.Hard;
+                if (a == "normal") return Difficulty.Normal;
+            }
+
+            return null;
+        }
+
+        /// <summary><c>arena difficulty [normal|hard]</c>: shows or sets the difficulty of runs started without one.</summary>
+        private static string SetDifficulty(Difficulty? difficulty)
+        {
+            Difficulty current = GauntletConfig.DefaultDifficulty.Value;
+            string hard = $"Hard waves have {GauntletConfig.HardWaveSize.Value:0.##} times as many creatures, in bigger groups.";
+            if (difficulty == null)
+            {
+                return $"Runs start on {current} unless 'arena start' says otherwise (arena start hard). " +
+                       $"Change it with: arena difficulty <normal|hard>. {hard}";
+            }
+
+            if (!ZNet.instance || !ZNet.instance.IsServer()) return "Only the host can set the difficulty.";
+
+            GauntletConfig.DefaultDifficulty.Value = difficulty.Value;
+            GauntletRun run = GauntletRun.Instance;
+            string now = run && run.IsActive && run.Difficulty != difficulty.Value ? $" This run stays on {run.Difficulty}." : "";
+            return $"Runs now start on {difficulty.Value}.{now}" + (difficulty.Value == Difficulty.Hard ? " " + hard : "");
+        }
 
         /// <summary>Lists items with their type, to find the names the armory uses.</summary>
         private static void ListItems(string filter)

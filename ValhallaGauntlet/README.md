@@ -33,21 +33,27 @@ or where the ground inside the walls varies by more than 16 m.
 
 ## Running the gauntlet
 
-Gather everyone in the arena and have the host type `arena start`. Everyone standing inside
-the walls (up to one player per gear station) is taken to the armory, with their own gear
-and skills put aside for the run (see below). Then, round after round:
+Gather everyone in the arena and have the host type `arena start` (or `arena start hard`).
+Everyone standing inside the walls (up to one player per gear station) is taken to the armory,
+with their own gear and skills put aside for the run (see below). Then, round after round:
 
 1. **Intermission.** The gate is open. Take your gear from your station: E on the armor stand
    takes what it wears or holds, hold E on a wall hook to take its weapon, E on items on the
    floor and table. Eat, drink, get ready. Wave 1 starts after 60 seconds, later waves after 45.
 2. **The wave.** The gate shuts and stays locked, and anyone still inside the armory is put out
-   in front of it. Monsters pour out of the four pens in groups.
+   in front of it. The wave comes out of the pens in four groups, one at a time. The next group
+   comes once you've nearly cleared the last one, or after 20 seconds at most.
 3. **Beaten.** When the last one dies, the gate opens, the armory restocks for the next wave
    and the spoils chest fills up.
 
 Every three waves the monsters move up a biome: waves 1-3 are the Meadows, 4-6 the Black
 Forest, 7-9 the Swamp, and so on. The third wave of each biome is led by its boss, who arrives
 with half health. Waves get bigger every round and with every extra player.
+
+**Difficulty.** A run is on Normal or Hard. Hard waves have one and a half times as many
+monsters (`2 - Waves / HardWaveSize`), in bigger groups. Pick it when you start
+(`arena start hard`, `arena start 4 hard`), or set what runs start on with
+`arena difficulty hard`. Each arena keeps a separate record for each difficulty.
 
 The run ends when nobody is left fighting inside the walls, or when the host types `arena stop`.
 
@@ -147,7 +153,8 @@ Open the console with F5 (start Valheim with `-console` to enable it).
 | `arena rebuild` | Rebuilds the arena in place with the current layout (for arenas built with an older version). Host or admin only. |
 | `arena clear` | Removes the arena within 150 m of you. The ground stays level and paved. Host or admin only. |
 | `arena info` | Shows where the arena is and how much of it is loaded. |
-| `arena start [wave]` | Starts a run with everyone in the arena, at wave 1 or the wave you give (with the newest gear for each slot up to it). Host only. |
+| `arena start [wave] [normal\|hard]` | Starts a run with everyone in the arena, at wave 1 or the wave you give (with the newest gear for each slot up to it), on the difficulty you give or the default. Host only. |
+| `arena difficulty [normal\|hard]` | Sets the difficulty runs start on when `arena start` doesn't say, or shows it. Host only. |
 | `arena stop` | Ends the run. Host only. |
 | `arena skip` | Ends the intermission now, or abandons the current wave and moves to the next (the run then can't set the arena's record). Host only. |
 | `arena status` | Shows the wave, phase, monsters left, kills and fighters. |
@@ -155,7 +162,7 @@ Open the console with F5 (start Valheim with `-console` to enable it).
 | `arena bots [count]` | Sets how many bots join the next run, or shows the count. Host only. |
 | `arena chain` | Makes the next wave a chained wave, whatever the odds. Host only. |
 | `arena restore` | Gives back the gear and skills a run put aside, if they didn't come back on their own. |
-| `arena plan [wave]` | Shows what a wave would bring, and the gear handed out before it. |
+| `arena plan [wave] [normal\|hard]` | Shows what a wave would bring and in how many groups, and the gear handed out before it. |
 | `arena items [filter]` | Lists item names and types, and any armory item the game doesn't have. |
 | `arena pieces [filter]` | Lists building pieces with their size and material. |
 
@@ -177,11 +184,14 @@ only admins can change them in game.
 | `2 - Waves / PerExtraPlayer` | 0.5 | Extra wave size per player after the first. |
 | `2 - Waves / MaxStars` | 2 | Most stars a monster can have. |
 | `2 - Waves / StarChancePerWave` | 0.04 | Chance per wave number of each extra star (up to 75%). |
-| `2 - Waves / MaxSpawnsPerWave` | 60 | Most monsters in a wave; budget beyond that buys stars instead. |
+| `2 - Waves / MaxSpawnsPerWave` | 60 | Most monsters in a wave (Hard allows `HardWaveSize` times as many); budget beyond that buys stars instead. |
+| `2 - Waves / Difficulty` | Normal | What a run starts on when `arena start` doesn't say. `arena difficulty` sets it in game. |
+| `2 - Waves / HardWaveSize` | 1.5 | How many times more monsters a Hard wave has. |
 | `3 - Timing / FirstIntermission` | 60 | Seconds in the armory before wave 1. |
 | `3 - Timing / Intermission` | 45 | Seconds between a beaten wave and the next. |
-| `3 - Timing / SpawnInterval` | 3 | Seconds between groups coming out of the pens. |
-| `3 - Timing / BatchSize` | 4 | Monsters per group. |
+| `3 - Timing / GroupsPerWave` | 4 | A wave comes out in this many groups, one at a time. 1: all at once. |
+| `3 - Timing / GroupInterval` | 20 | Most seconds between groups. |
+| `3 - Timing / NextGroupWhenLeft` | 0.25 | The next group comes early once what's left in the arena is no more than this share of a group. |
 | `3 - Timing / MaxAlive` | 20 | Most monsters in the arena at once. |
 | `3 - Timing / WipeGraceSeconds` | 10 | Seconds with nobody alive in the arena before the run ends. |
 | `4 - Armory / FoodsPerPlayer` | 3 | Different foods on the table per player. |

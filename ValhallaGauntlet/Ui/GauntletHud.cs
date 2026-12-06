@@ -23,7 +23,7 @@ namespace ValhallaGauntlet.Ui
         /// <summary>Gap above the HUD, below the top of the screen.</summary>
         private const float Top = 10f;
 
-        private const float HudWidth = 460f;
+        private const float HudWidth = 520f;
         private const float ScoreWidth = 660f;
 
         private static readonly Color Chain = new Color(1f, 0.5f, 0.32f);
@@ -113,7 +113,7 @@ namespace ValhallaGauntlet.Ui
             if (!BuildHud()) return;
             hudRoot.SetActive(true);
 
-            title.text = $"Wave {state.Wave}  ·  {state.Biome}" + (state.Boss ? "  ·  Boss" : "");
+            title.text = $"Wave {state.Wave}  ·  {state.Biome}" + (state.Boss ? "  ·  Boss" : "") + (state.Hard ? "  ·  Hard" : "");
 
             bool intermission = state.Phase == RunPhase.Intermission;
             if (intermission)
@@ -127,7 +127,15 @@ namespace ValhallaGauntlet.Ui
             }
             else
             {
-                line.text = $"Monsters left {state.MonstersLeft} of {state.MonstersTotal}   ·   Kills {state.Kills}";
+                // The next group may come sooner, once the arena thins out.
+                string next = "";
+                if (state.NextGroupSeconds >= 0f)
+                {
+                    float due = Mathf.Max(0f, state.NextGroupSeconds - (Time.time - stateTime));
+                    next = $"   ·   More in {RunScore.Clock(Mathf.Ceil(due))}";
+                }
+
+                line.text = $"Monsters left {state.MonstersLeft} of {state.MonstersTotal}{next}   ·   Kills {state.Kills}";
             }
 
             extra.color = Chain;
@@ -175,6 +183,9 @@ namespace ValhallaGauntlet.Ui
             title = AddText(hudRect, font, 24, GUIManager.Instance.ValheimOrange, new Vector2(0f, -6f), new Vector2(-16f, 30f), TextAnchor.MiddleCenter);
             line = AddText(hudRect, font, 18, GUIManager.Instance.ValheimBeige, new Vector2(0f, -36f), new Vector2(-16f, 24f), TextAnchor.MiddleCenter);
             extra = AddText(hudRect, font, 18, Chain, new Vector2(0f, -60f), new Vector2(-16f, 24f), TextAnchor.MiddleCenter);
+            ShrinkToFit(title);
+            ShrinkToFit(line);
+            ShrinkToFit(extra);
             hudRoot.SetActive(false);
             return true;
         }
@@ -222,17 +233,18 @@ namespace ValhallaGauntlet.Ui
             foreach (Graphic g in panel.GetComponentsInChildren<Graphic>()) g.raycastTarget = false;
 
             float y = -18f;
-            Row(rect, titleFont, 40, GUIManager.Instance.ValheimOrange, ref y, 48f, "The Gauntlet", fit: false);
+            string mode = score.Hard ? " on Hard" : "";
+            Row(rect, titleFont, 40, GUIManager.Instance.ValheimOrange, ref y, 48f, score.Hard ? "The Gauntlet: Hard" : "The Gauntlet", fit: false);
             Row(rect, font, 20, GUIManager.Instance.ValheimBeige, ref y, 30f, GauntletPlayers.Localize(score.Headline));
             Row(rect, font, 20, GUIManager.Instance.ValheimBeige, ref y, 30f,
                 $"Waves beaten {score.WavesBeaten}   ·   Kills {score.Kills}   ·   Time {RunScore.Clock(score.Seconds)}");
             if (record && score.NewBest)
             {
-                Row(rect, font, 20, GUIManager.Instance.ValheimYellow, ref y, 30f, $"A new best for this arena: wave {score.BestWave}!");
+                Row(rect, font, 20, GUIManager.Instance.ValheimYellow, ref y, 30f, $"A new best for this arena{mode}: wave {score.BestWave}!");
             }
             else if (record)
             {
-                Row(rect, font, 20, GUIManager.Instance.ValheimYellow, ref y, 30f, $"This arena's best: wave {score.BestWave}");
+                Row(rect, font, 20, GUIManager.Instance.ValheimYellow, ref y, 30f, $"This arena's best{mode}: wave {score.BestWave}");
                 Row(rect, font, 16, Faint, ref y, 24f, $"by {score.BestBy}");
             }
 

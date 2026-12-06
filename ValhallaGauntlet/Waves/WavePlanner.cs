@@ -52,6 +52,9 @@ namespace ValhallaGauntlet.Waves
         public float PerExtraPlayer = 0.5f;
         public int MaxSpawnsPerWave = 80;
 
+        /// <summary>Difficulty: scales the budget and the spawn cap together (1 = Normal).</summary>
+        public float SizeMultiplier = 1f;
+
         public float StarChancePerWave = 0.04f;
         public float MaxStarChance = 0.75f;
         public int MaxLevel = 3;
@@ -98,8 +101,12 @@ namespace ValhallaGauntlet.Waves
             float budget = s.BaseBudget * (float)Math.Pow(s.BudgetGrowth, Math.Max(0, wave - 1));
             budget *= 1f + s.PerExtraPlayer * Math.Max(0, players - 1);
             if (kind != WaveKind.Normal) budget *= s.EliteBudgetMultiplier;
-            return budget;
+            return budget * Math.Max(0.1f, s.SizeMultiplier);
         }
+
+        /// <summary>Most creatures in one wave: the configured cap, scaled with the difficulty.</summary>
+        public static int SpawnCap(WaveSettings s) =>
+            Math.Max(1, (int)Math.Round(Math.Max(1, s.MaxSpawnsPerWave) * Math.Max(0.1f, s.SizeMultiplier)));
 
         public static float StarChanceFor(int wave, WaveKind kind, WaveSettings s)
         {
@@ -180,7 +187,7 @@ namespace ValhallaGauntlet.Waves
             // Fill the budget with weighted picks. Lower tiers fade out as new ones unlock,
             // so late waves aren't padded with Greylings.
             float cheapest = candidates.Min(c => c.Cost);
-            int cap = Math.Max(1, s.MaxSpawnsPerWave) - (leader != null ? 1 : 0);
+            int cap = SpawnCap(s) - (leader != null ? 1 : 0);
             while (remaining >= cheapest && plan.Orders.Count < cap)
             {
                 WaveCreature pick = PickWeighted(candidates, plan, remaining, s, rng);
