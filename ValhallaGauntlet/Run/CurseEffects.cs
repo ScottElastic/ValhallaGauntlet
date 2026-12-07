@@ -38,8 +38,6 @@ namespace ValhallaGauntlet.Run
         private const float DrunkSwing = 50f;
         private const float DrunkWobble = 25f;
 
-        /// <summary>Ice Rink: seconds for your speed to get two thirds of the way to what you are trying to do.</summary>
-        private const float IceLag = 0.7f;
 
         /// <summary>Moon Gravity: share of gravity taken away while airborne.</summary>
         private const float MoonLift = 0.7f;
@@ -437,8 +435,12 @@ namespace ValhallaGauntlet.Run
             }
         }
 
-        /// <summary>Ice Rink: the share of a walking push that gets through, each physics step.</summary>
-        private static float IceGrip => 1f - Mathf.Exp(-Time.fixedDeltaTime / IceLag);
+        /// <summary>
+        /// Ice Rink: the share of a walking push that gets through, each physics step. Over
+        /// <c>IceSlide</c> seconds a character's speed gets two thirds of the way to what they're
+        /// trying to do: running, turning or stopping.
+        /// </summary>
+        private static float IceGrip => 1f - Mathf.Exp(-Time.fixedDeltaTime / Mathf.Max(0.1f, GauntletConfig.IceSlide.Value));
 
         /// <summary>
         /// Ice Rink: no grip underfoot. The game gives a character standing still a grippy body, so

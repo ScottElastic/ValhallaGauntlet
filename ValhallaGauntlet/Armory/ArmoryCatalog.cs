@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using ValhallaGauntlet.Waves;
 
 namespace ValhallaGauntlet.Armory
 {
@@ -207,6 +208,57 @@ namespace ValhallaGauntlet.Armory
             ("MeadEitrLingering", 6),
         };
 
+        /// <summary>A mead against a boss's attacks, with the names players know them by.</summary>
+        public sealed class BossMead
+        {
+            public readonly string Prefab;
+            public readonly string Name;
+            public readonly string Boss;
+
+            public BossMead(string prefab, string name, string boss)
+            {
+                Prefab = prefab;
+                Name = name;
+                Boss = boss;
+            }
+        }
+
+        /// <summary>
+        /// Meads against a boss, by the boss's prefab: Bonemass poisons, Yagluth and Fader burn.
+        /// The table has one for every fighter before the boss's own wave, and before each of the
+        /// <see cref="BossMeadLeadWaves"/> waves leading up to it a <c>BossMeadChance</c> of one.
+        /// </summary>
+        public static readonly Dictionary<string, BossMead> BossMeads = new Dictionary<string, BossMead>
+        {
+            ["Bonemass"] = new BossMead("MeadPoisonResist", "Poison Resistance mead", "Bonemass"),
+            ["GoblinKing"] = new BossMead("BarleyWine", "Fire Resistance barley wine", "Yagluth"),
+            ["Fader"] = new BossMead("BarleyWine", "Fire Resistance barley wine", "Fader"),
+        };
+
+        /// <summary>Waves before a boss's own that may have its mead on the table.</summary>
+        public const int BossMeadLeadWaves = 2;
+
+        /// <summary>
+        /// The mead against the boss ahead: the first boss wave from <paramref name="wave"/> to
+        /// <see cref="BossMeadLeadWaves"/> waves later, if its boss has one. <paramref name="bossWave"/>
+        /// is that boss's wave.
+        /// </summary>
+        public static BossMead BossMeadAhead(int wave, WaveSettings settings, out int bossWave)
+        {
+            bossWave = 0;
+            for (int w = Math.Max(1, wave); w <= wave + BossMeadLeadWaves; w++)
+            {
+                if (WavePlanner.KindFor(w, settings) != WaveKind.Boss) continue;
+                int tier = WavePlanner.TierFor(w, settings);
+                WaveBoss boss = CreatureCatalog.Bosses.FirstOrDefault(b => b.Tier == tier);
+                if (boss == null || !BossMeads.TryGetValue(boss.Prefab, out BossMead mead)) return null;
+                bossWave = w;
+                return mead;
+            }
+
+            return null;
+        }
+
         public static int MaxTier => Gear.Length - 1;
 
         /// <summary>
@@ -250,6 +302,7 @@ namespace ValhallaGauntlet.Armory
                 .Concat(EitrFood.SelectMany(f => f))
                 .Concat(new[] { HealthMead(0), HealthMead(3), HealthMead(6) })
                 .Concat(ExtraMeads.Select(m => m.Prefab))
+                .Concat(BossMeads.Values.Select(m => m.Prefab))
                 .Concat(new[] { FoodClearer })
                 .Distinct();
         }

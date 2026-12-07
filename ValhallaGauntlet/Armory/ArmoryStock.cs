@@ -60,10 +60,11 @@ namespace ValhallaGauntlet.Armory
         /// all gear up to it) on each of <paramref name="stations"/>, food and meads on the table
         /// for <paramref name="people"/>, and with <paramref name="spoils"/> random extras in the
         /// spoils chest. <paramref name="gearNames"/> gets the gear handed out, oldest first, for
-        /// the bots, who take theirs straight off the rack. Returns a short description for the log.
+        /// the bots, who take theirs straight off the rack, and <paramref name="bossMead"/> the mead
+        /// against the boss ahead, if the table has one. Returns a short description for the log.
         /// </summary>
         public static string Restock(ArenaSite site, int wave, ICollection<int> stations, int people, bool cumulative,
-            bool spoils, ref bool bowGiven, System.Random rng, out List<string> gearNames)
+            bool spoils, ref bool bowGiven, System.Random rng, out List<string> gearNames, out ArmoryCatalog.BossMead bossMead)
         {
             RemoveLeftovers(site);
 
@@ -97,7 +98,8 @@ namespace ValhallaGauntlet.Armory
                 if (stocked++ == 0) placement = placed;
             }
 
-            List<string> table = SetTable(site, roles, tier, people, rng);
+            bossMead = RollBossMead(wave, rng);
+            List<string> table = SetTable(site, roles, tier, people, bossMead, rng);
             List<string> extras = spoils ? AddSpoils(site, roles, wave, tier, people, rng) : new List<string>();
             string berries = FillBerries(site, roles, people);
 
@@ -363,9 +365,22 @@ namespace ValhallaGauntlet.Armory
             return $"armor stand [{List(onArmor)}], wall [{List(onWall)}], floor [{List(onFloor)}]";
         }
 
-        /// <summary>Food and meads for each player, laid out along the table top.</summary>
+        /// <summary>
+        /// The mead against the boss ahead, for the table: always before the boss's own wave, and
+        /// before each of the waves leading up to it a <c>BossMeadChance</c> roll. None if no boss
+        /// with a mead is near.
+        /// </summary>
+        private static ArmoryCatalog.BossMead RollBossMead(int wave, System.Random rng)
+        {
+            ArmoryCatalog.BossMead mead = ArmoryCatalog.BossMeadAhead(wave, GauntletConfig.ToWaveSettings(), out int bossWave);
+            if (mead == null) return null;
+            if (bossWave != wave && rng.NextDouble() >= GauntletConfig.BossMeadChance.Value) return null;
+            return MakeItem(mead.Prefab, 1) != null ? mead : null;
+        }
+
+        /// <summary>Food and meads for each player, laid out along the table top, with <paramref name="bossMead"/> for each if there is one.</summary>
         private static List<string> SetTable(ArenaSite site, Dictionary<string, ZNetView> roles, int tier, int players,
-            System.Random rng)
+            ArmoryCatalog.BossMead bossMead, System.Random rng)
         {
             var items = new List<ItemDrop.ItemData>();
 
@@ -383,6 +398,9 @@ namespace ValhallaGauntlet.Armory
 
                 ItemDrop.ItemData mead = MakeItem(ArmoryCatalog.HealthMead(tier), 1);
                 if (mead != null) items.Add(mead);
+
+                ItemDrop.ItemData against = bossMead != null ? MakeItem(bossMead.Prefab, 1) : null;
+                if (against != null) items.Add(against);
 
                 if (rng.NextDouble() < GauntletConfig.ExtraMeadChance.Value)
                 {

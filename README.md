@@ -133,10 +133,17 @@ to `ValhallaGauntlet/bin/Release/`.
   teleport.
   - Ice Rink works on the game's one walking push per physics step
     (`Rigidbody.AddForce` in `Character.UpdateWalking`, swapped by a transpiler): on ice only a
-    small share of it gets through, and the character's body loses its grip on the ground.
+    small share of it gets through, and the character's body loses its grip on the ground. The
+    share is set so a character's speed closes two thirds of the gap to what they're trying to do
+    in `IceSlide` seconds (1.8).
 - **No wild spawns near an arena:** every game knows the arena tables it has loaded, and the
   game's spawner (`SpawnSystem.IsSpawnPointGood`) passes over any spot inside an arena or within
   20 m of its walls. Only creatures inside the walls join a wave.
+- **Creatures that join a wave** (the Elder's roots, a Gjall's ticks, anything else hostile that
+  turns up inside the walls) are adopted by the host so they follow the arena rules and go with
+  the wave. A ZDO flag marks them as joined, so no game counts them: not in the monsters left,
+  not in `MaxAlive`, and not as kills, whoever lands the last hit. The wave is beaten when its
+  own creatures are.
 - **Chains** (on harpooned waves, rolled apart from the curses) are a soft distance constraint
   between partners. The host decides the pairs and sends them to every game. Each game pulls the
   characters it simulates (its own player, and any bots it owns) towards their partners, on top
@@ -166,7 +173,8 @@ to `ValhallaGauntlet/bin/Release/`.
 5. HUD, scoring, polish (0.5.0: wave display, score screen, arena records, Normal and Hard,
    waves in groups, staves and eitr food)
 6. Harpoons, curses, Easy and the break room (0.6.0: harpooned waves on their own dice, the
-   clothesline, eleven wave curses, Easy difficulty, Rested between waves; still to try in game)
+   clothesline, eleven wave curses, Easy difficulty, Rested between waves, weaker late bosses
+   and meads against them; tried in game)
 
 ## Contributing
 

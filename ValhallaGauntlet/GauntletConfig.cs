@@ -31,6 +31,7 @@ namespace ValhallaGauntlet
         public static ConfigEntry<int> WavesPerTier;
         public static ConfigEntry<bool> BossWaves;
         public static ConfigEntry<float> BossHealth;
+        public static ConfigEntry<float> LateBossHealth;
         public static ConfigEntry<float> BaseBudget;
         public static ConfigEntry<float> BudgetGrowth;
         public static ConfigEntry<float> PerExtraPlayer;
@@ -54,6 +55,7 @@ namespace ValhallaGauntlet
         public static ConfigEntry<int> FoodsPerPlayer;
         public static ConfigEntry<int> EitrFoodsPerPlayer;
         public static ConfigEntry<float> ExtraMeadChance;
+        public static ConfigEntry<float> BossMeadChance;
         public static ConfigEntry<int> Arrows;
         public static ConfigEntry<int> SpoilsPerPlayer;
         public static ConfigEntry<bool> CreatureLoot;
@@ -78,6 +80,7 @@ namespace ValhallaGauntlet
         public static ConfigEntry<int> FirstCursedWave;
         public static ConfigEntry<float> DoubleCurseChance;
         public static ConfigEntry<float> MusicalChairsSeconds;
+        public static ConfigEntry<float> IceSlide;
 
         // 9 - Curse list: each curse on or off.
         private static readonly Dictionary<Curse, ConfigEntry<bool>> curseOn = new Dictionary<Curse, ConfigEntry<bool>>();
@@ -101,7 +104,9 @@ namespace ValhallaGauntlet
             BossWaves = Synced(cfg, waves, "BossWaves", true, null,
                 "The last wave of each biome is led by that biome's boss.");
             BossHealth = Synced(cfg, waves, "BossHealth", 0.5f, new AcceptableValueRange<float>(0.05f, 1f),
-                "Share of its full health a boss arrives with.");
+                "Share of its full health Eikthyr and the Elder arrive with. The bosses after them use LateBossHealth.");
+            LateBossHealth = Synced(cfg, waves, "LateBossHealth", 0.25f, new AcceptableValueRange<float>(0.05f, 1f),
+                "Share of its full health a boss arrives with from Bonemass on: Bonemass, Moder, Yagluth, the Queen, Fader and Kall.");
             BaseBudget = Synced(cfg, waves, "BaseBudget", 20f, new AcceptableValueRange<float>(1f, 500f),
                 "Size of wave 1 for one player, in spawn points (a Greyling costs 1, a Troll 18).");
             BudgetGrowth = Synced(cfg, waves, "BudgetGrowth", 1.15f, new AcceptableValueRange<float>(1f, 2f),
@@ -137,7 +142,8 @@ namespace ValhallaGauntlet
                 "The next group comes out early once the creatures left in the arena are no more than this share of a group " +
                 "(0.25: a quarter of one). 0: only once the arena is clear, or when GroupInterval is up.");
             MaxAlive = Synced(cfg, timing, "MaxAlive", 20, new AcceptableValueRange<int>(1, 100),
-                "Most creatures in the arena at once. The rest wait their turn.");
+                "Most of a wave's creatures in the arena at once. The rest wait their turn. Creatures that join a wave on " +
+                "their own, like the Elder's roots, don't count.");
             WipeGraceSeconds = Synced(cfg, timing, "WipeGraceSeconds", 10f, new AcceptableValueRange<float>(0f, 120f),
                 "Seconds with nobody alive in the arena before the run ends.");
 
@@ -148,6 +154,10 @@ namespace ValhallaGauntlet
                 "From the Mistlands on, different eitr foods on the table per player each intermission, on top of the usual food, for the staves.");
             ExtraMeadChance = Synced(cfg, armory, "ExtraMeadChance", 0.35f, new AcceptableValueRange<float>(0f, 1f),
                 "Chance per player of a bonus mead (stamina, resistance...) on top of the healing mead.");
+            BossMeadChance = Synced(cfg, armory, "BossMeadChance", 0.5f, new AcceptableValueRange<float>(0f, 1f),
+                "Before Bonemass, Yagluth and Fader, the table has a mead against the boss for every fighter: Poison " +
+                "Resistance for Bonemass, Fire Resistance barley wine for Yagluth and Fader. It's always there before the " +
+                "boss's own wave. This is the chance of it before each of the two waves leading up to it.");
             Arrows = Synced(cfg, armory, "Arrows", 40, new AcceptableValueRange<int>(0, 100),
                 "Arrows per station each intermission, once the armory has handed out a bow.");
             SpoilsPerPlayer = Synced(cfg, armory, "SpoilsPerPlayer", 2, new AcceptableValueRange<int>(0, 10),
@@ -201,6 +211,10 @@ namespace ValhallaGauntlet
                 "Chance that a cursed wave gets a second curse on top of the first.");
             MusicalChairsSeconds = Synced(cfg, curses, "MusicalChairsSeconds", 30f, new AcceptableValueRange<float>(10f, 120f),
                 "Musical Chairs: seconds between swaps.");
+            IceSlide = Synced(cfg, curses, "IceSlide", 1.8f, new AcceptableValueRange<float>(0.2f, 5f),
+                "Ice Rink: how slippery the ice is, in seconds. That's how long you take to get two thirds of the way to " +
+                "full speed, or to slow down by two thirds once you let go. Higher is slipperier. From a jog you slide " +
+                "about 4 m for each second of it (about 7 m at 1.8), and nearly twice as far from a sprint.");
 
             const string list = "9 - Curse list";
             curseOn.Clear();
@@ -219,7 +233,7 @@ namespace ValhallaGauntlet
             Curse.Hiccups => "players and bots jump now and then, whatever they're doing.",
             Curse.Drunk => "the way players walk wobbles from side to side.",
             Curse.Butterfingers => "every 12 to 25 seconds, players drop the weapon in their hands.",
-            Curse.IceRink => "everything in the arena slides: slow to get going, slow to stop.",
+            Curse.IceRink => "everything in the arena slides: slow to get going, slow to stop ('8 - Curses / IceSlide').",
             Curse.MoonGravity => "everything in the arena falls slowly, so jumps go high. No fall damage.",
             Curse.Yeet => "every hit pushes four times as hard, and lifts its target off the ground.",
             Curse.Delicious => "every creature goes for one fighter, and a new one when they fall. Takes two fighters.",

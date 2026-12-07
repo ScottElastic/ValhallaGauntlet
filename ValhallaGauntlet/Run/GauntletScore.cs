@@ -307,9 +307,13 @@ namespace ValhallaGauntlet.Run
         {
             public float Health;
             public int Run;
+            public bool Joined;
         }
 
-        /// <summary>Measures every hit an arena creature takes, on the game that applies it.</summary>
+        /// <summary>
+        /// Measures every hit an arena creature takes, on the game that applies it. A creature that
+        /// joined the wave on its own (the Elder's roots, a Gjall's ticks) gives damage but no kill.
+        /// </summary>
         [HarmonyPatch(typeof(Character), nameof(Character.RPC_Damage))]
         private static class CountDamage
         {
@@ -320,7 +324,9 @@ namespace ValhallaGauntlet.Run
                 if (__instance.IsPlayer() || !nview || !nview.IsValid() || !nview.IsOwner()) return;
                 if (GauntletBot.IsBot(__instance)) return;
                 __state.Run = GauntletSpawner.GetRunId(__instance);
-                if (__state.Run != 0) __state.Health = __instance.GetHealth();
+                if (__state.Run == 0) return;
+                __state.Health = __instance.GetHealth();
+                __state.Joined = GauntletSpawner.IsJoined(__instance);
             }
 
             private static void Postfix(Character __instance, object[] __args, Before __state)
@@ -333,7 +339,7 @@ namespace ValhallaGauntlet.Run
                 ZNetView nview = __instance.m_nview;
                 bool gone = !nview || !nview.IsValid();
                 float after = gone ? 0f : Mathf.Max(0f, __instance.GetHealth());
-                bool kill = gone || after <= 0f;
+                bool kill = (gone || after <= 0f) && !__state.Joined;
                 float damage = __state.Health - after;
                 if (damage <= 0f && !kill) return;
                 Report(hit.m_attacker, __state.Run, damage, kill);

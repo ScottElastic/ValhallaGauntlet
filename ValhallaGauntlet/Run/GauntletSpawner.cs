@@ -20,7 +20,13 @@ namespace ValhallaGauntlet.Run
         /// <summary>ZDO key holding the run id. Finds a run's creatures again after a reload.</summary>
         public static readonly int RunKey = "ValhallaGauntlet.Run".GetStableHashCode();
 
+        /// <summary>ZDO key marking a creature that joined a wave on its own (see <see cref="Adopt"/>).</summary>
+        private static readonly int JoinedKey = "ValhallaGauntlet.Joined".GetStableHashCode();
+
         private const float PenScatter = 2.5f;
+
+        /// <summary>Bosses from this tier on (Bonemass, the Swamp's, and every later one) arrive with <c>LateBossHealth</c>.</summary>
+        private const int LateBossTier = 2;
 
         private static readonly HashSet<string> warnedMissing = new HashSet<string>();
 
@@ -53,7 +59,8 @@ namespace ValhallaGauntlet.Run
             if (order.Boss)
             {
                 // Health lives on the network object and only the owner (us, right now) can set it.
-                float share = Mathf.Clamp(GauntletConfig.BossHealth.Value, 0.05f, 1f);
+                float configured = order.Creature.Tier >= LateBossTier ? GauntletConfig.LateBossHealth.Value : GauntletConfig.BossHealth.Value;
+                float share = Mathf.Clamp(configured, 0.05f, 1f);
                 character.SetHealth(character.GetMaxHealth() * share);
             }
             if (character.GetBaseAI() is MonsterAI monster) monster.SetDespawnInDay(false);
@@ -65,9 +72,10 @@ namespace ValhallaGauntlet.Run
         }
 
         /// <summary>
-        /// Makes a creature that turned up in the arena during a wave one of the run's: the ticks a
-        /// Gjall spits out, or anything else hostile that got in. It follows the arena rules from
-        /// then on and is cleared with the rest at the end. Only the host does this.
+        /// Makes a creature that turned up in the arena during a wave one of the run's: the roots
+        /// the Elder raises, the ticks a Gjall spits out, or anything else hostile that got in. It
+        /// follows the arena rules from then on and is cleared with the wave. It's marked as joined,
+        /// so it isn't counted: not in the monsters left, and not as a kill. Only the host does this.
         /// </summary>
         public static void Adopt(Character character, int runId)
         {
@@ -76,8 +84,16 @@ namespace ValhallaGauntlet.Run
             if (!nview.IsOwner()) nview.ClaimOwnership();
             if (character.GetBaseAI() is MonsterAI monster) monster.SetDespawnInDay(false);
             nview.GetZDO().Set(RunKey, runId);
+            nview.GetZDO().Set(JoinedKey, true);
             ApplyArenaRules(character);
             MakeHostile(character);
+        }
+
+        /// <summary>Whether a run's creature joined its wave on its own rather than being spawned by it.</summary>
+        public static bool IsJoined(Character character)
+        {
+            ZNetView nview = character ? character.m_nview : null;
+            return nview && nview.IsValid() && nview.GetZDO().GetBool(JoinedKey);
         }
 
         /// <summary>A point in a pen, scattered a little so a group doesn't spawn inside itself.</summary>

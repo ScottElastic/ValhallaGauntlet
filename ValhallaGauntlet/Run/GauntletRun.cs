@@ -65,7 +65,8 @@ namespace ValhallaGauntlet.Run
         public int Kills { get; private set; }
         public bool Paused { get; private set; }
         public bool IsActive => Phase != RunPhase.Idle;
-        public int AliveCount => mobs.Count;
+        /// <summary>The wave's own creatures still alive; creatures that joined on their own aren't counted.</summary>
+        public int AliveCount => mobs.Count(m => !m.Joined);
         public int QueuedCount => queue.Count;
 
         /// <summary>Bots that join the next run, on top of the players in the arena. Not saved.</summary>
@@ -130,6 +131,12 @@ namespace ValhallaGauntlet.Run
             /// <summary>What was spawned, to send it out again if it runs off. None for a creature that joined on its own.</summary>
             public SpawnOrder Order;
 
+            /// <summary>
+            /// Joined the wave on its own (see <see cref="AdoptStrays"/>): it fights for the wave and
+            /// goes with it, but the wave doesn't wait for it and its death isn't a kill.
+            /// </summary>
+            public bool Joined => Order == null;
+
             public float OwnerlessSeconds;
             public float OutsideSeconds;
         }
@@ -146,10 +153,16 @@ namespace ValhallaGauntlet.Run
         /// <summary>Curses <c>arena curse</c> asked for, for the next wave that's rolled.</summary>
         private readonly List<Curse> forcedCurses = new List<Curse>();
 
+        /// <summary><c>arena curse none</c> asked for the next wave that's rolled to get no curse from the dice.</summary>
+        private bool cursesOff;
+
         private bool harpoonNext;
 
         /// <summary><c>arena chain</c> asked for the next wave that's rolled to be harpooned.</summary>
         private bool harpoonForced;
+
+        /// <summary><c>arena chain none</c> asked for the next wave that's rolled not to be harpooned.</summary>
+        private bool harpoonOff;
 
         private readonly System.Random rng = new System.Random();
 
@@ -187,9 +200,6 @@ namespace ValhallaGauntlet.Run
         /// <summary>Only a run that started at wave 1 and skipped none can set the arena's record.</summary>
         private int startWave;
         private bool skipped;
-
-        /// <summary>Creatures that joined this wave on their own (see <see cref="AdoptStrays"/>).</summary>
-        private int joined;
 
         private void Awake()
         {
@@ -283,7 +293,7 @@ namespace ValhallaGauntlet.Run
             if (stale > 0) Jotunn.Logger.LogInfo($"Cleared {stale} item(s) and tombstone(s) an earlier run left behind.");
             ArenaGate.Set(site.FindGate(), open: true, locked: false);
             TakeIntoRun();
-            Restock(cumulative: Wave > 1, spoils: false);
+            ArmoryCatalog.BossMead bossMead = Restock(cumulative: Wave > 1, spoils: false);
             SendToArmory();
             ReadyBots();
             BeginIntermission(GauntletConfig.FirstIntermission.Value);
@@ -292,6 +302,7 @@ namespace ValhallaGauntlet.Run
             string mode = Difficulty == Difficulty.Normal ? "" : $" on {Difficulty.ToString().ToUpperInvariant()}";
             Announce($"The gauntlet begins{mode}! Gear up in the armory. Wave {Wave} in {Mathf.CeilToInt(PhaseTimer)}s.");
             AnnounceNextWave();
+            AnnounceBossMead(bossMead);
             SendHud();
             string unplaced = BotCount > bots ? $" Only {bots} of {BotCount} bots fit: the armory has {site.Layout.Stations} stations." : "";
             return $"Run started on {Difficulty} at wave {Wave} with {fighters.Count} fighter(s): {FighterNames()}.{unplaced}";
@@ -312,8 +323,9 @@ namespace ValhallaGauntlet.Run
 
         /// <summary>
         /// <c>arena curse [name|random|none]</c>: curses
-        /// the next wave, whatever the dice say, or lists the curses. During an intermission the
-        /// coming wave gets it straight away; otherwise the next wave that's rolled does.
+        /// the next wave, whatever the dice say, keeps the curses off it, or lists the curses.
+        /// During an intermission the coming wave gets it straight away; otherwise the next wave
+        /// that's rolled does.
         /// </summary>
         public string CurseNextWave(string arg)
         {
@@ -326,7 +338,13 @@ namespace ValhallaGauntlet.Run
             if (typed == "none" || typed == "clear" || typed == "off")
             {
                 forcedCurses.Clear();
-                if (!intermission || nextCurses.Count == 0) return "No curse is waiting for the next wave.";
+                if (!intermission)
+                {
+                    cursesOff = true;
+                    return IsActive ? "The next wave won't be cursed." : "The first wave of the next run won't be cursed.";
+                }
+
+                if (nextCurses.Count == 0) return $"Wave {Wave} isn't cursed.";
                 nextCurses.Clear();
                 Announce($"The curse on wave {Wave} is lifted.");
                 SendHud();
@@ -383,7 +401,9 @@ namespace ValhallaGauntlet.Run
             if (Phase == RunPhase.Intermission) lines.Add(nextCurses.Count > 0 ? $"Wave {Wave}: {GauntletCurses.List(nextCurses)}." : $"Wave {Wave} isn't cursed.");
             if (Phase == RunPhase.Intermission && harpoonNext) lines.Add($"Wave {Wave} is harpooned.");
             else if (harpoonForced) lines.Add("Asked for, for the next wave: harpooned.");
-            if (forcedCurses.Count > 0) lines.Add($"Asked for, for the next wave: {GauntletCurses.List(forcedCurses)}.");
+            else if (harpoonOff) lines.Add("Asked for, for the next wave: no harpoons.");
+            if (forcedCurses.Count > 0) lines.Add($"Asked for, for the next wave: {GauntletCurses.List(forcedCurses)}{(cursesOff ? " and no other curse" : "")}.");
+            else if (cursesOff) lines.Add("Asked for, for the next wave: no curse.");
             lines.Add("Curse the next wave with: arena curse <name|random|none>");
             return string.Join("\n", lines.ToArray());
         }
@@ -430,7 +450,9 @@ namespace ValhallaGauntlet.Run
             string paused = Paused ? " | PAUSED: the host is too far away to spawn" : "";
             if (queue.Count > 0 && Phase == RunPhase.Spawning) timer += $" | next group of {groupSize} within {Mathf.CeilToInt(Mathf.Max(0f, groupTimer))}s";
             string fighting = string.Join(", ", fighters.Select(f => f.Name + (f.InFight ? "" : " (out)")).ToArray());
-            return $"Wave {Wave} ({Difficulty}){plan} | {Phase}{timer}{paused} | alive {mobs.Count} | queued {queue.Count} | kills {Kills} | fighters: {fighting}";
+            int joinedAlive = mobs.Count - AliveCount;
+            string alive = joinedAlive > 0 ? $"{AliveCount} (+{joinedAlive} joined)" : $"{AliveCount}";
+            return $"Wave {Wave} ({Difficulty}){plan} | {Phase}{timer}{paused} | alive {alive} | queued {queue.Count} | kills {Kills} | fighters: {fighting}";
         }
 
         /// <summary>What a wave would bring, for <c>arena plan</c>.</summary>
@@ -442,9 +464,14 @@ namespace ValhallaGauntlet.Run
             int group = GroupSizeFor(plan.Orders.Count);
             int groups = Mathf.CeilToInt(plan.Orders.Count / (float)group);
             List<string> gear = ArmoryCatalog.GearFor(wave, settings.WavesPerTier);
+            ArmoryCatalog.BossMead mead = ArmoryCatalog.BossMeadAhead(wave, settings, out int bossWave);
+            string meadText = mead == null ? ""
+                : bossWave == wave ? $"\nOn the table: a {mead.Name} ({mead.Prefab}) for each fighter, against {mead.Boss}."
+                : $"\nOn the table, {GauntletConfig.BossMeadChance.Value:0%} of the time: a {mead.Name} ({mead.Prefab}) for each fighter, " +
+                  $"against {mead.Boss} in wave {bossWave}.";
             return $"{difficulty}, {Mathf.Max(1, playerCount)} fighter(s): " + WavePlanner.Describe(plan) +
                    $"\nIn {groups} group(s) of up to {group}." +
-                   "\nArmory before it: " + (gear.Count > 0 ? string.Join(", ", gear) : "no new gear");
+                   "\nArmory before it: " + (gear.Count > 0 ? string.Join(", ", gear) : "no new gear") + meadText;
         }
 
         /// <summary>A wave of <paramref name="creatures"/> split into <c>GroupsPerWave</c> groups, rounded up.</summary>
@@ -501,7 +528,7 @@ namespace ValhallaGauntlet.Run
                     if (Paused) break;
                     groupTimer -= dt;
                     sinceGroup += dt;
-                    bool thinnedOut = sinceGroup >= MinGroupGap && mobs.Count <= nextGroupWhenLeft;
+                    bool thinnedOut = sinceGroup >= MinGroupGap && AliveCount <= nextGroupWhenLeft;
                     if (groupTimer <= 0f || thinnedOut) SpawnGroup();
                     if (queue.Count == 0) Phase = RunPhase.Fighting;
                     break;
@@ -511,8 +538,9 @@ namespace ValhallaGauntlet.Run
                     {
                         Phase = RunPhase.Spawning; // runaways sent back to the queue
                     }
-                    else if (mobs.Count == 0)
+                    else if (AliveCount == 0)
                     {
+                        DespawnAll(); // whatever joined the wave goes with it
                         wavesBeaten++;
                         lastBeaten = Wave;
                         NextRound($"Wave {Wave} beaten!");
@@ -546,7 +574,6 @@ namespace ValhallaGauntlet.Run
             nextGroupWhenLeft = Mathf.FloorToInt(GauntletConfig.NextGroupWhenLeft.Value * groupSize);
             groupTimer = 0f;
             sinceGroup = MinGroupGap;
-            joined = 0;
             leaderAnnounced = false;
             Phase = RunPhase.Spawning;
 
@@ -588,12 +615,15 @@ namespace ValhallaGauntlet.Run
 
         /// <summary>
         /// Whether the coming wave is harpooned: from <c>FirstHarpoonedWave</c> on the dice may say so,
-        /// and <c>arena chain</c> may have asked. The chains take two fighters (bots count).
+        /// unless <c>arena chain none</c> kept them off, and <c>arena chain</c> may have asked. The
+        /// chains take two fighters (bots count).
         /// </summary>
         private void RollHarpoon()
         {
             bool asked = harpoonForced;
+            bool off = harpoonOff;
             harpoonForced = false;
+            harpoonOff = false;
             harpoonNext = false;
             if (fighters.Count < 2)
             {
@@ -601,7 +631,7 @@ namespace ValhallaGauntlet.Run
                 return;
             }
 
-            harpoonNext = asked || (Wave >= GauntletConfig.FirstHarpoonedWave.Value && rng.NextDouble() < GauntletConfig.HarpoonedChance.Value);
+            harpoonNext = asked || (!off && Wave >= GauntletConfig.FirstHarpoonedWave.Value && rng.NextDouble() < GauntletConfig.HarpoonedChance.Value);
         }
 
         private string HarpoonAnnouncement() =>
@@ -609,7 +639,7 @@ namespace ValhallaGauntlet.Run
             (GauntletConfig.Clothesline.Value ? " Run with the chain spread out and sweep it into monsters to knock them flat." : "");
 
         /// <summary>
-        /// <c>arena chain [none]</c>: harpoons the next wave whatever the dice say, or takes the
+        /// <c>arena chain [none]</c>: harpoons the next wave whatever the dice say, or keeps the
         /// harpoons off it. During an intermission the coming wave gets it straight away; otherwise
         /// the next wave that's rolled does.
         /// </summary>
@@ -621,7 +651,13 @@ namespace ValhallaGauntlet.Run
             if (typed == "none" || typed == "off" || typed == "clear")
             {
                 harpoonForced = false;
-                if (!intermission || !harpoonNext) return "No harpoons are waiting for the next wave.";
+                if (!intermission)
+                {
+                    harpoonOff = true;
+                    return IsActive ? "The next wave won't be harpooned." : "The first wave of the next run won't be harpooned.";
+                }
+
+                if (!harpoonNext) return $"Wave {Wave} isn't harpooned.";
                 harpoonNext = false;
                 Announce($"Wave {Wave} won't be harpooned after all.");
                 SendHud();
@@ -632,6 +668,7 @@ namespace ValhallaGauntlet.Run
             if (!intermission)
             {
                 harpoonForced = true;
+                harpoonOff = false;
                 return (IsActive ? "The next wave will be harpooned." : "The first wave of the next run will be harpooned.") + " It takes two fighters; bots count.";
             }
 
@@ -656,12 +693,15 @@ namespace ValhallaGauntlet.Run
 
         /// <summary>
         /// The coming wave's curses: from <c>FirstCursedWave</c> on, the dice may curse it, and a
-        /// cursed wave may get a second curse. Whatever <c>arena curse</c> asked for is added.
+        /// cursed wave may get a second curse, unless <c>arena curse none</c> kept the dice off it.
+        /// Whatever <c>arena curse</c> asked for is added.
         /// </summary>
         private void RollCurses()
         {
             nextCurses.Clear();
-            if (Wave >= GauntletConfig.FirstCursedWave.Value && rng.NextDouble() < GauntletConfig.CurseChance.Value)
+            bool dice = !cursesOff;
+            cursesOff = false;
+            if (dice && Wave >= GauntletConfig.FirstCursedWave.Value && rng.NextDouble() < GauntletConfig.CurseChance.Value)
             {
                 AddRandomCurse();
                 if (rng.NextDouble() < GauntletConfig.DoubleCurseChance.Value) AddRandomCurse();
@@ -888,11 +928,12 @@ namespace ValhallaGauntlet.Run
 
         /// <summary>
         /// The next group of the wave out of the pens, up to four from each pen. With the arena at
-        /// its limit (<c>MaxAlive</c>) it waits for room; the next group's countdown starts now.
+        /// its limit (<c>MaxAlive</c>, counting only the wave's own creatures) it waits for room;
+        /// the next group's countdown starts now.
         /// </summary>
         private void SpawnGroup()
         {
-            int room = Mathf.Max(1, GauntletConfig.MaxAlive.Value) - mobs.Count;
+            int room = Mathf.Max(1, GauntletConfig.MaxAlive.Value) - AliveCount;
             int count = Mathf.Min(room, groupSize, queue.Count);
             if (count <= 0 || openPens.Count == 0) return;
 
@@ -922,26 +963,38 @@ namespace ValhallaGauntlet.Run
             Wave++;
             LiftCurses();
             ArenaGate.Set(site.FindGate(), open: true, locked: false);
-            Restock(cumulative: false, spoils: true);
+            ArmoryCatalog.BossMead bossMead = Restock(cumulative: false, spoils: true);
             ReadyBots();
             BeginIntermission(GauntletConfig.Intermission.Value);
             RollNextWave();
             Announce($"{headline} The armory is open and restocked, with spoils in the chest. Wave {Wave} in {Mathf.CeilToInt(PhaseTimer)}s.");
             AnnounceNextWave();
+            AnnounceBossMead(bossMead);
             SendHud();
         }
 
         /// <summary>
         /// Gear on the players' stations, food for everyone, spoils after a beaten wave. Bots take
-        /// their gear straight off the rack, so their stations stay empty.
+        /// their gear straight off the rack, so their stations stay empty. Returns the mead against
+        /// the boss ahead, if the table has one.
         /// </summary>
-        private void Restock(bool cumulative, bool spoils)
+        private ArmoryCatalog.BossMead Restock(bool cumulative, bool spoils)
         {
             List<int> stations = fighters.Where(f => !f.IsBot).Select(f => f.Station).ToList();
             string report = ArmoryStock.Restock(site, Wave, stations, fighters.Count, cumulative, spoils, ref bowGiven, rng,
-                out List<string> gear);
+                out List<string> gear, out ArmoryCatalog.BossMead bossMead);
             foreach (Fighter bot in fighters.Where(f => f.IsBot)) GauntletBot.AddGear(bot.Gear, gear);
             Jotunn.Logger.LogInfo(report);
+            return bossMead;
+        }
+
+        /// <summary>Points out a mead against the boss ahead, so nobody misses it among the food.</summary>
+        private void AnnounceBossMead(ArmoryCatalog.BossMead mead)
+        {
+            if (mead == null) return;
+            ArmoryCatalog.BossMeadAhead(Wave, GauntletConfig.ToWaveSettings(), out int bossWave);
+            string when = bossWave == Wave ? "this wave" : $"wave {bossWave}";
+            Announce($"There's a {mead.Name} for each of you on the table: {mead.Boss} leads {when}.");
         }
 
         /// <summary>
@@ -1065,7 +1118,10 @@ namespace ValhallaGauntlet.Run
             }
         }
 
-        /// <summary>Counts kills, sends runaways and frozen creatures back to the pens, and keeps the rest hunting.</summary>
+        /// <summary>
+        /// Counts kills, sends runaways and frozen creatures back to the pens, and keeps the rest
+        /// hunting. Only the wave's own creatures count as kills: the Elder's roots die on their own.
+        /// </summary>
         private void Maintain()
         {
             for (int i = mobs.Count - 1; i >= 0; i--)
@@ -1075,7 +1131,7 @@ namespace ValhallaGauntlet.Run
                 if (zdo == null)
                 {
                     mobs.RemoveAt(i);
-                    Kills++;
+                    if (!mob.Joined) Kills++;
                     continue;
                 }
 
@@ -1085,8 +1141,7 @@ namespace ValhallaGauntlet.Run
                 {
                     mobs.RemoveAt(i);
                     GauntletSpawner.Destroy(zdo);
-                    if (mob.Order != null) queue.Enqueue(mob.Order);
-                    else joined--;
+                    if (!mob.Joined) queue.Enqueue(mob.Order);
                     continue;
                 }
 
@@ -1098,10 +1153,11 @@ namespace ValhallaGauntlet.Run
         }
 
         /// <summary>
-        /// Hostile creatures inside the walls that the run didn't spawn, like the ticks a Gjall
-        /// spits out, join the wave: they count towards it, follow the arena rules and are cleared
-        /// with it. Summons and tamed animals are left alone, and so is anything outside the walls,
-        /// which the fighters couldn't reach.
+        /// Hostile creatures inside the walls that the run didn't spawn, like the roots the Elder
+        /// raises or the ticks a Gjall spits out, join the wave: they follow the arena rules, fight
+        /// alongside it and are cleared with it. They aren't counted, though: the wave is beaten
+        /// when its own creatures are, and they aren't kills. Players' summons and tamed animals are
+        /// left alone, and so is anything outside the walls, which the fighters couldn't reach.
         /// </summary>
         private void AdoptStrays()
         {
@@ -1114,7 +1170,6 @@ namespace ValhallaGauntlet.Run
 
                 GauntletSpawner.Adopt(c, runId);
                 mobs.Add(new Mob { Id = c.m_nview.GetZDO().m_uid });
-                joined++;
                 Jotunn.Logger.LogInfo($"{Utils.GetPrefabName(c.gameObject)} joined wave {Wave}.");
             }
         }
@@ -1353,8 +1408,8 @@ namespace ValhallaGauntlet.Run
                 Biome = CreatureCatalog.TierNames[tier],
                 Phase = Phase,
                 SecondsLeft = PhaseTimer,
-                MonstersLeft = mobs.Count + queue.Count,
-                MonstersTotal = waveOn && CurrentPlan != null ? CurrentPlan.Orders.Count + joined : 0,
+                MonstersLeft = AliveCount + queue.Count,
+                MonstersTotal = waveOn && CurrentPlan != null ? CurrentPlan.Orders.Count : 0,
                 Kills = Kills,
                 Boss = WavePlanner.KindFor(Wave, settings) == WaveKind.Boss,
                 Chained = Chained,
