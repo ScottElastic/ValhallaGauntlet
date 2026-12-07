@@ -17,6 +17,7 @@ namespace ValhallaGauntlet.Run
         Yeet,
         Delicious,
         MusicalChairs,
+        Gale,
     }
 
     /// <summary>
@@ -58,6 +59,7 @@ namespace ValhallaGauntlet.Run
             Curse.Yeet => "every hit sends its target flying",
             Curse.Delicious => "one fighter smells delicious and every monster wants a bite",
             Curse.MusicalChairs => $"fighters swap places every {Mathf.RoundToInt(GauntletConfig.MusicalChairsSeconds.Value)} seconds",
+            Curse.Gale => "a howling wind shoves everyone around the arena",
             _ => "",
         };
 
@@ -75,7 +77,15 @@ namespace ValhallaGauntlet.Run
             $"Wave {wave} is CURSED: " +
             string.Join(" and ", curses.Select(c => $"{Name(c).ToUpperInvariant()} ({Blurb(c)})").ToArray()) + "!";
 
-        /// <summary>A curse by name as typed: "ice", "ice rink", "IceRink", "moon", "chairs"...</summary>
+        /// <summary>Other words for a curse that someone might type.</summary>
+        private static readonly Dictionary<string, Curse> aliases = new Dictionary<string, Curse>
+        {
+            ["wind"] = Curse.Gale,
+            ["windy"] = Curse.Gale,
+            ["windstorm"] = Curse.Gale,
+        };
+
+        /// <summary>A curse by name as typed: "ice", "ice rink", "IceRink", "moon", "chairs", "wind"...</summary>
         public static bool TryParse(string text, out Curse curse)
         {
             curse = default;
@@ -89,6 +99,8 @@ namespace ValhallaGauntlet.Run
                     return true;
                 }
             }
+
+            if (aliases.TryGetValue(typed, out curse)) return true;
 
             // A unique start of a name, or of a word in it: "moon", "gravity", "musical", "chairs".
             List<Curse> matches = All.Where(c =>

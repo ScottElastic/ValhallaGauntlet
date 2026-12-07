@@ -7,7 +7,7 @@ the dining table fills with food and meads, and the break room's hearth gets you
 
 **Status: 0.6.0, early development.** You can build the arena and run the gauntlet: waves,
 bosses, an armory that restocks gear, staves and food, a spoils chest, stations to repair your
-gear, a break room to rest in, bots to fill out your team, harpooned waves and ten curses. An
+gear, a break room to rest in, bots to fill out your team, harpooned waves and eleven curses. An
 on-screen display follows the wave, and a score screen sums up the run. Your own gear and
 skills are put aside for the run, every skill is 100 while it lasts, and you get it all back
 when it ends.
@@ -29,7 +29,8 @@ Built an arena with an older version? Stand within 150 m of it and type `arena r
 rebuild it in place with the current layout. That's how an older arena gets the break room.
 
 Nothing in the arena can be damaged or taken apart with the hammer, and its fires never go
-out, not even in rain or wind. The build clears trees, rocks and ruins from the site, but it
+out, not even in rain or wind. No wild creatures spawn inside it or within 20 m of its walls.
+The build clears trees, rocks and ruins from the site, but it
 won't build over anyone's buildings, landmarks such as dungeon entrances, near the world spawn
 or a trader, in water, or where the ground inside the walls varies by more than 16 m.
 
@@ -42,8 +43,8 @@ round after round:
 
 1. **Intermission.** The gate is open. Take your gear from your station: E on the armor stand
    takes what it wears or holds, hold E on a wall hook to take its weapon, E on items on the
-   floor and table. Eat, drink, warm up by the hearth, get ready. Wave 1 starts after 60
-   seconds, later waves after 45.
+   floor and table. Eat, drink, warm up by the hearth, get ready. The next wave starts after
+   90 seconds.
 2. **The wave.** The gate shuts and stays locked, and anyone still inside the armory is put out
    in front of it. The wave comes out of the pens in four groups, one at a time. The next group
    comes once you've nearly cleared the last one, or after 20 seconds at most.
@@ -97,12 +98,13 @@ slows you down and drags your partner after you. A few metres past its length it
 chain breaks only when one end dies, and they all come off when the wave is beaten. Chains need
 at least two fighters, and bots count.
 
-**Clothesline!** The chain is a weapon too. Spread it out between you and your partner and run
-at a monster together: when the chain hits it, it's knocked down. It staggers, which means it
-takes double damage until it gets up, and it's pushed back and takes a little damage. You both
-have to run the same way, at least at a jog. One of you running while the other stands still
-doesn't work. The same monster can't be knocked down again for a few seconds, and bosses take
-longer.
+**Clothesline!** The chain is a weapon too. Run with it spread out between you and your partner,
+and sweep it into a monster: it's knocked down. It staggers, which means it takes double damage
+until it gets up, and it's pushed back and takes a little damage. Each part of the chain moves
+as fast as the two of you either side of it. Run the same way together and the whole chain
+sweeps; if only you run, the half nearest you does. A jog is enough, and a monster charging at
+the chain makes it easier, but a chain held still knocks nothing down. The same monster can't be
+knocked down again for a few seconds, and bosses take longer.
 
 **Curses.** From wave 2 on, a wave can also be cursed (a 66% chance by default), and a cursed
 wave can have a second curse (20%). The harpoon and the curses are rolled apart, so a wave can
@@ -121,6 +123,7 @@ wave is beaten.
 | Yeet | Every hit pushes four times as hard and lifts its target off the ground. Monsters too. |
 | Delicious | One fighter smells delicious and every monster goes for them. When they fall, it's the next one's turn. |
 | Musical Chairs | Every 30 seconds the fighters in the arena swap places. You get a 5-second warning. |
+| Gale | A howling wind pushes everyone along, monsters too: walk into it and you barely move, run with it and you fly. It comes slowly round the compass, so it's in your face, then at your back, then from the side. |
 
 Delicious and Musical Chairs only come up with at least two fighters, and bots count.
 `9 - Curse list` in the config turns any curse off, and the host can curse the next wave with
@@ -228,8 +231,8 @@ only admins can change them in game.
 | `2 - Waves / Difficulty` | Normal | What a run starts on when `arena start` doesn't say. `arena difficulty` sets it in game. |
 | `2 - Waves / HardWaveSize` | 1.5 | How many times more monsters a Hard wave has. |
 | `2 - Waves / EasyWaveSize` | 0.6 | Share of a Normal wave's monsters an Easy wave has. |
-| `3 - Timing / FirstIntermission` | 60 | Seconds in the armory before wave 1. |
-| `3 - Timing / Intermission` | 45 | Seconds between a beaten wave and the next. |
+| `3 - Timing / FirstIntermission` | 90 | Seconds in the armory before wave 1. |
+| `3 - Timing / Intermission` | 90 | Seconds between a beaten wave and the next. |
 | `3 - Timing / GroupsPerWave` | 4 | A wave comes out in this many groups, one at a time. 1: all at once. |
 | `3 - Timing / GroupInterval` | 20 | Most seconds between groups. |
 | `3 - Timing / NextGroupWhenLeft` | 0.25 | The next group comes early once what's left in the arena is no more than this share of a group. |
@@ -247,14 +250,14 @@ only admins can change them in game.
 | `7 - Harpooned / HarpoonedChance` | 0.33 | Chance that a wave is harpooned. 0 turns harpoons off, 1 harpoons every wave. |
 | `7 - Harpooned / FirstHarpoonedWave` | 2 | The first wave that can be harpooned. |
 | `7 - Harpooned / ChainLength` | 8 | Length of a chain in metres. |
-| `7 - Harpooned / Clothesline` | true | A chain swept into a monster by both partners knocks it down. |
-| `7 - Harpooned / ClotheslineSpeed` | 2.5 | How fast (m/s) both partners must run across the chain to knock a monster down. Players jog at 4 and sprint at 7. |
+| `7 - Harpooned / Clothesline` | true | A chain swept into a monster knocks it down. |
+| `7 - Harpooned / ClotheslineSpeed` | 2 | How fast (m/s) the chain and a monster must meet to knock it down, counting the monster's own run at the chain. Each part of the chain moves as fast as the partners either side of it; players jog at 4 and sprint at 7. |
 | `7 - Harpooned / ClotheslineDamage` | 0.05 | Damage of a knockdown, as a share of the monster's full health. |
 | `8 - Curses / CurseChance` | 0.66 | Chance that a wave is cursed. 0 turns curses off, 1 curses every wave. |
 | `8 - Curses / FirstCursedWave` | 2 | The first wave that can be cursed. |
 | `8 - Curses / DoubleCurseChance` | 0.2 | Chance that a cursed wave gets a second curse. |
 | `8 - Curses / MusicalChairsSeconds` | 30 | Musical Chairs: seconds between swaps. |
-| `9 - Curse list / <curse>` | true | One setting per curse (`Blizzard`, `Rain`, `Hiccups`, `Drunk`, `Butterfingers`, `IceRink`, `MoonGravity`, `Yeet`, `Delicious`, `MusicalChairs`): false keeps it from coming up. `arena curse` can still force it. |
+| `9 - Curse list / <curse>` | true | One setting per curse (`Blizzard`, `Rain`, `Hiccups`, `Drunk`, `Butterfingers`, `IceRink`, `MoonGravity`, `Yeet`, `Delicious`, `MusicalChairs`, `Gale`): false keeps it from coming up. `arena curse` can still force it. |
 
 ## License
 

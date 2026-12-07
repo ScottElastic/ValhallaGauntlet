@@ -606,7 +606,7 @@ namespace ValhallaGauntlet.Run
 
         private string HarpoonAnnouncement() =>
             $"Wave {Wave} is HARPOONED: you'll all be chained together!" +
-            (GauntletConfig.Clothesline.Value ? " Spread the chain between you and charge them together to knock them flat." : "");
+            (GauntletConfig.Clothesline.Value ? " Run with the chain spread out and sweep it into monsters to knock them flat." : "");
 
         /// <summary>
         /// <c>arena chain [none]</c>: harpoons the next wave whatever the dice say, or takes the
@@ -1098,9 +1098,10 @@ namespace ValhallaGauntlet.Run
         }
 
         /// <summary>
-        /// Hostile creatures in the arena that the run didn't spawn, like the ticks a Gjall spits
-        /// out, join the wave: they count towards it, follow the arena rules and are cleared with
-        /// it. Summons and tamed animals are left alone.
+        /// Hostile creatures inside the walls that the run didn't spawn, like the ticks a Gjall
+        /// spits out, join the wave: they count towards it, follow the arena rules and are cleared
+        /// with it. Summons and tamed animals are left alone, and so is anything outside the walls,
+        /// which the fighters couldn't reach.
         /// </summary>
         private void AdoptStrays()
         {
@@ -1109,7 +1110,7 @@ namespace ValhallaGauntlet.Run
                 if (!c || !c.m_nview || !c.m_nview.IsValid()) continue;
                 if (c.IsPlayer() || c.IsDead() || c.IsTamed() || GauntletBot.IsBot(c)) continue;
                 if (c.m_faction == Character.Faction.Players || !(c.GetBaseAI() is MonsterAI)) continue;
-                if (GauntletSpawner.GetRunId(c) != 0 || !site.Contains(c.transform.position, LeashMargin)) continue;
+                if (GauntletSpawner.GetRunId(c) != 0 || !site.Contains(c.transform.position)) continue;
 
                 GauntletSpawner.Adopt(c, runId);
                 mobs.Add(new Mob { Id = c.m_nview.GetZDO().m_uid });

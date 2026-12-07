@@ -124,9 +124,9 @@ namespace ValhallaGauntlet
                 "Share of a Normal wave's creatures that an Easy wave has. It comes in as many groups, so they're smaller.");
 
             const string timing = "3 - Timing";
-            FirstIntermission = Synced(cfg, timing, "FirstIntermission", 60f, new AcceptableValueRange<float>(5f, 600f),
+            FirstIntermission = Synced(cfg, timing, "FirstIntermission", 90f, new AcceptableValueRange<float>(5f, 600f),
                 "Seconds in the armory before wave 1.");
-            Intermission = Synced(cfg, timing, "Intermission", 45f, new AcceptableValueRange<float>(5f, 600f),
+            Intermission = Synced(cfg, timing, "Intermission", 90f, new AcceptableValueRange<float>(5f, 600f),
                 "Seconds between a cleared wave and the next.");
             GroupsPerWave = Synced(cfg, timing, "GroupsPerWave", 4, new AcceptableValueRange<int>(1, 20),
                 "A wave comes out of the pens in this many groups, one after another, rather than all at once. Bigger waves " +
@@ -179,11 +179,13 @@ namespace ValhallaGauntlet
             ChainLength = Synced(cfg, harpoon, "ChainLength", 8f, new AcceptableValueRange<float>(3f, 20f),
                 "Length of a chain in metres. Pull further than that and you drag your partner along.");
             Clothesline = Synced(cfg, harpoon, "Clothesline", true, null,
-                "Two chained fighters who run at a monster together, with the chain spread between them, knock it down: " +
-                "it staggers (and takes double damage while it does), gets pushed back and takes a little damage.");
-            ClotheslineSpeed = Synced(cfg, harpoon, "ClotheslineSpeed", 2.5f, new AcceptableValueRange<float>(0.5f, 7f),
-                "How fast (m/s) both ends of a chain must move across it for it to knock a monster down. Players jog at 4 " +
-                "and sprint at 7, so the default needs both partners running the same way.");
+                "A chain swept into a monster knocks it down: it staggers (and takes double damage while it does), gets " +
+                "pushed back and takes a little damage. Two partners running the same way sweep the whole chain; one " +
+                "running sweeps the half nearest them.");
+            ClotheslineSpeed = Synced(cfg, harpoon, "ClotheslineSpeed", 2f, new AcceptableValueRange<float>(0.5f, 7f),
+                "How fast (m/s) the chain and a monster must meet to knock it down, counting the monster's own run at the " +
+                "chain. Each part of the chain moves as fast as the partners either side of it (players jog at 4 and sprint " +
+                "at 7), and a chain held still knocks nothing down.");
             ClotheslineDamage = Synced(cfg, harpoon, "ClotheslineDamage", 0.05f, new AcceptableValueRange<float>(0f, 0.5f),
                 "Damage a chain does when it knocks a monster down, as a share of the monster's full health (blunt, so " +
                 "armor and resistances apply).");
@@ -222,6 +224,7 @@ namespace ValhallaGauntlet
             Curse.Yeet => "every hit pushes four times as hard, and lifts its target off the ground.",
             Curse.Delicious => "every creature goes for one fighter, and a new one when they fall. Takes two fighters.",
             Curse.MusicalChairs => "every MusicalChairsSeconds, the fighters in the arena swap places. Takes two fighters.",
+            Curse.Gale => "a gale pushes everything in the arena along, coming round the compass every few minutes, in gusts.",
             _ => "",
         };
 

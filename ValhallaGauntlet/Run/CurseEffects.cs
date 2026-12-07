@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.Reflection;
+using System.Reflection.Emit;
 using HarmonyLib;
 using UnityEngine;
 using ValhallaGauntlet.Bots;
@@ -15,7 +17,8 @@ namespace ValhallaGauntlet.Run
     ///   make you freeze or get wet; the arena's fires stay lit and the armory stays dry and warm.
     /// - Hiccups make players and bots jump now and then; Butterfingers make players drop what's
     ///   in their hands; Drunk turns the way players walk.
-    /// - Ice Rink, Moon Gravity and Yeet change how everything in the arena moves, creatures too.
+    /// - Ice Rink, Moon Gravity, Yeet and Gale change how everything in the arena moves, creatures
+    ///   too. Gale also turns the game's own wind on games near the arena to blow the way it pushes.
     /// - Delicious points every arena creature at one fighter.
     /// </summary>
     internal class CurseEffects : MonoBehaviour
@@ -35,7 +38,7 @@ namespace ValhallaGauntlet.Run
         private const float DrunkSwing = 50f;
         private const float DrunkWobble = 25f;
 
-        /// <summary>Ice Rink: seconds for your speed to catch up with what you're trying to do (two thirds of the way).</summary>
+        /// <summary>Ice Rink: seconds for your speed to get two thirds of the way to what you are trying to do.</summary>
         private const float IceLag = 0.7f;
 
         /// <summary>Moon Gravity: share of gravity taken away while airborne.</summary>
@@ -52,6 +55,18 @@ namespace ValhallaGauntlet.Run
 
         private const float YeetMaxLift = 8f;
 
+        /// <summary>Gale: how fast (m/s) the wind carries you along at its strongest, and its share of that in a lull.</summary>
+        private const float GaleSpeed = 2f;
+        private const float GaleLull = 0.5f;
+
+        /// <summary>Gale: seconds for the wind to come all the way round the compass (a whole number of times a day), and its swing either side.</summary>
+        private const float GaleTurnSeconds = 150f;
+        private const float GaleSwing = 35f;
+
+        /// <summary>Gale: seconds from one gust to the next, and for an airborne character to catch the wind's speed.</summary>
+        private const float GaleGustSeconds = 9f;
+        private const float GaleAirLag = 1f;
+
         private static readonly string[] BlizzardWeather = { "SnowStorm", "Twilight_SnowStorm", "Snow" };
         private static readonly string[] RainWeather = { "ThunderStorm", "Rain", "LightRain" };
 
@@ -64,6 +79,9 @@ namespace ValhallaGauntlet.Run
 
         /// <summary>The weather this game forced, so only ours is undone.</summary>
         private static string forcedWeather;
+
+        /// <summary>Whether this game is blowing the game's wind for a gale, so only ours is undone.</summary>
+        private static bool windForced;
 
         private static readonly HashSet<string> missingWeather = new HashSet<string>();
         private static readonly Dictionary<ZDOID, float> hiccupAt = new Dictionary<ZDOID, float>();
@@ -80,6 +98,7 @@ namespace ValhallaGauntlet.Run
             heardAt = float.NegativeInfinity;
             site = null;
             forcedWeather = null;
+            windForced = false;
             hiccupAt.Clear();
             baitCharacter = null;
         }
@@ -168,6 +187,7 @@ namespace ValhallaGauntlet.Run
             }
 
             UpdateWeather();
+            UpdateWind();
 
             Player player = Player.m_localPlayer;
             if (active.Count == 0 || !player) return;
@@ -212,6 +232,58 @@ namespace ValhallaGauntlet.Run
             }
 
             forcedWeather = want;
+        }
+
+        // ---- Gale
+
+        /// <summary>
+        /// The gale right now, the same on every game: worked out from the world's clock, which the
+        /// server keeps in step everywhere. It comes slowly round the compass, swinging either side
+        /// as it goes, and blows in gusts. The angle is the game's own wind angle (degrees, towards
+        /// x = sin, z = cos).
+        /// </summary>
+        private static void Gale(out float angle, out float strength)
+        {
+            float t = ZNet.instance ? (float)(ZNet.instance.GetTimeSeconds() % 86400.0) : Time.time;
+            float swing = GaleSwing * Mathf.Sin(t * 2f * Mathf.PI / 47f);
+            angle = Mathf.Repeat(360f * t / GaleTurnSeconds + swing, 360f);
+            strength = Mathf.Lerp(GaleLull, 1f, 0.5f + 0.5f * Mathf.Sin(t * 2f * Mathf.PI / GaleGustSeconds));
+        }
+
+        /// <summary>The speed the gale carries things along at right now.</summary>
+        private static Vector3 GaleWind()
+        {
+            Gale(out float angle, out float strength);
+            float radians = angle * Mathf.Deg2Rad;
+            return new Vector3(Mathf.Sin(radians), 0f, Mathf.Cos(radians)) * (GaleSpeed * strength);
+        }
+
+        /// <summary>
+        /// A gale's wind on this game while it's near the cursed arena: the game's own wind blows the
+        /// gale's way at its strength, so capes, banners, flames and the wind's roar show where it's
+        /// pushing. The wind is given back when the curse lifts or the player walks away.
+        /// </summary>
+        private static void UpdateWind()
+        {
+            EnvMan env = EnvMan.instance;
+            if (!env)
+            {
+                windForced = false;
+                return;
+            }
+
+            Player player = Player.m_localPlayer;
+            if (Has(Curse.Gale) && player && NearArena(player.transform.position))
+            {
+                Gale(out float angle, out float strength);
+                env.SetDebugWind(angle, strength);
+                windForced = true;
+            }
+            else if (windForced)
+            {
+                env.ResetDebugWind();
+                windForced = false;
+            }
         }
 
         private static bool NearArena(Vector3 position) =>
@@ -315,44 +387,128 @@ namespace ValhallaGauntlet.Run
         }
 
         /// <summary>
-        /// Ice Rink and Moon Gravity, for every character this game moves. On ice the speed you
-        /// had a moment ago carries on, and your own move only slowly takes over; under moon
-        /// gravity most of gravity is taken away while you're in the air.
+        /// Ice Rink, for every character this game moves. Once a physics step the game walks a
+        /// character by changing its body's speed straight to the one it wants: one push, in
+        /// <c>Character.UpdateWalking</c>. On ice only a small share of that push gets through, so
+        /// the speed you had carries on and your own move only slowly takes over.
+        /// </summary>
+        [HarmonyPatch(typeof(Character), nameof(Character.UpdateWalking))]
+        private static class IceWalking
+        {
+            private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+            {
+                MethodInfo addForce = AccessTools.Method(typeof(Rigidbody), nameof(Rigidbody.AddForce),
+                    new[] { typeof(Vector3), typeof(ForceMode) });
+                MethodInfo push = AccessTools.Method(typeof(IceWalking), nameof(Push));
+                int replaced = 0;
+                foreach (CodeInstruction instruction in instructions)
+                {
+                    if (!instruction.Calls(addForce))
+                    {
+                        yield return instruction;
+                        continue;
+                    }
+
+                    // body, change, mode are on the stack: add the character and call Push instead.
+                    var self = new CodeInstruction(OpCodes.Ldarg_0);
+                    self.labels.AddRange(instruction.labels);
+                    self.blocks.AddRange(instruction.blocks);
+                    yield return self;
+                    yield return new CodeInstruction(OpCodes.Call, push);
+                    replaced++;
+                }
+
+                if (replaced != 1)
+                {
+                    Jotunn.Logger.LogWarning($"Ice Rink: expected 1 push in Character.UpdateWalking, found {replaced}. Ice may not slide.");
+                }
+            }
+
+            private static void Push(Rigidbody body, Vector3 change, ForceMode mode, Character character)
+            {
+                if (Has(Curse.IceRink) && OnIce(character))
+                {
+                    float grip = IceGrip;
+                    change.x *= grip;
+                    change.z *= grip;
+                }
+
+                body.AddForce(change, mode);
+            }
+        }
+
+        /// <summary>Ice Rink: the share of a walking push that gets through, each physics step.</summary>
+        private static float IceGrip => 1f - Mathf.Exp(-Time.fixedDeltaTime / IceLag);
+
+        /// <summary>
+        /// Ice Rink: no grip underfoot. The game gives a character standing still a grippy body, so
+        /// it stops at once when you let go of the keys; on ice it keeps sliding.
+        /// </summary>
+        [HarmonyPatch(typeof(Character), nameof(Character.UpdateBodyFriction))]
+        private static class IceFriction
+        {
+            private static void Postfix(Character __instance)
+            {
+                if (!Has(Curse.IceRink) || !__instance.m_collider || !OnIce(__instance)) return;
+                PhysicsMaterial material = __instance.m_collider.material;
+                material.staticFriction = 0f;
+                material.dynamicFriction = 0f;
+                material.frictionCombine = PhysicsMaterialCombine.Minimum;
+            }
+        }
+
+        private static bool OnIce(Character c) =>
+            c && c.IsOnGround() && !c.IsFlying() && !c.IsSwimming() && Subject(c);
+
+        /// <summary>
+        /// Moon Gravity and Gale, for every character this game moves. Under moon gravity most of
+        /// gravity is taken away while you're in the air, and no fall is long enough to hurt. A
+        /// gale carries everything along with it.
         /// </summary>
         [HarmonyPatch(typeof(Character), nameof(Character.UpdateMotion))]
         private static class CursedMotion
         {
-            private static void Prefix(Character __instance, out Vector3? __state)
+            private static void Postfix(Character __instance, float dt)
             {
-                __state = null;
-                if (!Has(Curse.IceRink) || !__instance.m_body || __instance.IsFlying() || __instance.IsSwimming()) return;
-                if (Subject(__instance)) __state = __instance.m_body.linearVelocity;
-            }
-
-            private static void Postfix(Character __instance, float dt, Vector3? __state)
-            {
-                if (active.Count == 0) return;
+                if (!Has(Curse.MoonGravity) && !Has(Curse.Gale)) return;
                 Rigidbody body = __instance.m_body;
-                if (!body) return;
+                if (!body || __instance.IsFlying() || __instance.IsSwimming() || !Subject(__instance)) return;
+                bool grounded = __instance.IsOnGround();
 
-                if (__state.HasValue && __instance.IsOnGround())
-                {
-                    Vector3 before = __state.Value;
-                    Vector3 now = body.linearVelocity;
-                    float grip = 1f - Mathf.Exp(-dt / IceLag);
-                    now.x = Mathf.Lerp(before.x, now.x, grip);
-                    now.z = Mathf.Lerp(before.z, now.z, grip);
-                    body.linearVelocity = now;
-                }
-
-                if (Has(Curse.MoonGravity) && !__instance.IsOnGround() && !__instance.IsFlying() && !__instance.IsSwimming() &&
-                    Subject(__instance))
+                if (Has(Curse.MoonGravity) && !grounded)
                 {
                     body.linearVelocity += -Physics.gravity * (MoonLift * dt);
                     float safe = __instance.transform.position.y + MoonSafeFall;
                     if (__instance.m_maxAirAltitude > safe) __instance.m_maxAirAltitude = safe;
                 }
+
+                if (Has(Curse.Gale)) Blow(__instance, body, grounded, dt);
             }
+        }
+
+        /// <summary>
+        /// Gale. On the ground, the game's walking push sets a character's speed back to its own
+        /// every physics step, so the wind adds its speed every step too, and the character drifts
+        /// along at the wind's speed on top of its own. On ice the walking push only partly gets
+        /// through, and so does the wind, for the same drift. In the air nothing sets the speed
+        /// back, so there the wind only brings a character up to its speed.
+        /// </summary>
+        private static void Blow(Character character, Rigidbody body, bool grounded, float dt)
+        {
+            Vector3 wind = GaleWind();
+            if (grounded)
+            {
+                if (Has(Curse.IceRink) && OnIce(character)) wind *= IceGrip;
+                body.AddForce(wind, ForceMode.VelocityChange);
+                return;
+            }
+
+            float speed = wind.magnitude;
+            if (speed < 0.01f) return;
+            Vector3 direction = wind / speed;
+            float along = Vector3.Dot(body.linearVelocity, direction);
+            if (along >= speed) return;
+            body.AddForce(direction * Mathf.Min(speed - along, speed * dt / GaleAirLag), ForceMode.VelocityChange);
         }
 
         /// <summary>Yeet: hits push much harder, and a hard enough push lifts its target off the ground.</summary>

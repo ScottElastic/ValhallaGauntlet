@@ -7,13 +7,14 @@
   - The harpoon has its own dice, apart from the curses, so a wave can be both harpooned and
     cursed.
   - `arena chain` harpoons the next wave whatever the odds, and `arena chain none` takes it off.
-- **Clothesline:** a chain can knock monsters down.
-  - It works when two chained fighters run at a monster together, with the chain spread between
-    them.
+- **Clothesline:** a chain swept into a monster knocks it down.
+  - Run with the chain spread out between you and your partner, and sweep it into a monster.
   - The monster staggers, which means it takes double damage until it recovers. It's also
     pushed back and takes a little damage, credited to the nearer fighter.
-  - Both partners must be running the same way, at least jogging. One running while the other
-    stands still doesn't count.
+  - Each part of the chain moves as fast as the partners either side of it. When you both run
+    the same way, the whole chain sweeps; when only one of you runs, the half nearest them does.
+  - The chain and the monster have to meet at 2 m/s or more, so jogging is enough. A monster
+    running at the chain counts too, but a chain held still knocks nothing down.
   - Everyone sees a "CLOTHESLINE!" line in the corner.
   - The same monster can't be knocked down again for 2.5 seconds, or 8 seconds for a boss.
   - Settings: `Clothesline`, `ClotheslineSpeed` and `ClotheslineDamage` in `7 - Harpooned`.
@@ -21,7 +22,7 @@
   - Start one with `arena start easy`, or make it the default with `arena difficulty easy`.
   - The new setting `2 - Waves / EasyWaveSize` sets the share.
   - Easy keeps its own arena record.
-- **Curses:** a wave can now come with one of ten curses.
+- **Curses:** a wave can now come with one of eleven curses.
   - From wave 2, a wave is cursed 66% of the time. You're told at the start of the
     intermission before it, and a cursed wave has a second curse 20% of the time.
   - The curses:
@@ -36,6 +37,8 @@
     - **Delicious:** every monster goes for one fighter, and for another one when they fall.
     - **Musical Chairs:** every 30 seconds the fighters in the arena swap places, with a
       5-second warning.
+    - **Gale:** a howling wind pushes everything in the arena along, monsters too. It comes
+      slowly round the compass, in gusts, and the game's own wind blows with it.
   - Delicious and Musical Chairs only come up with two fighters or more. Bots count.
   - The weather curses only change the weather near the arena, and only one of them goes on a
     wave.
@@ -59,6 +62,12 @@
     Resting, then Rested. The comfort pieces make Rested last longer.
   - Rain doesn't reach the armory, and the arena's fires no longer go out in rain or wind.
   - An arena built with an older version gets the new pieces with `arena rebuild`.
+- **Longer breaks:** every intermission is now 90 seconds. Before, it was 60 seconds before
+  wave 1 and 45 after that.
+- **Fixes:**
+  - Wild creatures no longer spawn in an arena or within 20 m of its walls.
+  - Only creatures inside the walls join a wave. Before, wild ones that spawned just outside
+    joined it, and the wave couldn't end until they wandered off.
 
 ## 0.5.0 (HUD, score screen, difficulty and magic)
 

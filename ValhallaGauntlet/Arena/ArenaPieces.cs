@@ -37,7 +37,7 @@ namespace ValhallaGauntlet.Arena
             zdo.Set(ArenaKey, 1);
             if (!string.IsNullOrEmpty(role)) zdo.Set(RoleKey, role);
             Harden(piece);
-            if (role == ArenaLayout.RoleTable) Breakroom.Register(piece.GetComponent<ZNetView>());
+            if (role == ArenaLayout.RoleTable) KnownArenas.Register(piece.GetComponent<ZNetView>());
         }
 
         /// <summary>Per-instance settings that aren't saved, so they're reapplied whenever a piece loads.</summary>
@@ -94,7 +94,7 @@ namespace ValhallaGauntlet.Arena
             {
                 if (!IsArena(__instance.m_nview)) return;
                 Harden(__instance.gameObject);
-                if (__instance.m_nview.GetZDO().GetString(RoleKey) == ArenaLayout.RoleTable) Breakroom.Register(__instance.m_nview);
+                if (__instance.m_nview.GetZDO().GetString(RoleKey) == ArenaLayout.RoleTable) KnownArenas.Register(__instance.m_nview);
             }
         }
 
