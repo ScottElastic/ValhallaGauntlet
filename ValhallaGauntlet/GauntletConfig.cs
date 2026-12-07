@@ -1,12 +1,18 @@
+using System.Collections.Generic;
 using BepInEx.Configuration;
 using ValhallaGauntlet.Arena;
+using ValhallaGauntlet.Run;
 using ValhallaGauntlet.Waves;
 
 namespace ValhallaGauntlet
 {
-    /// <summary>How hard a run is: Hard brings more creatures (<see cref="GauntletConfig.HardWaveSize"/>).</summary>
+    /// <summary>
+    /// How hard a run is: Easy brings fewer creatures (<see cref="GauntletConfig.EasyWaveSize"/>),
+    /// Hard more (<see cref="GauntletConfig.HardWaveSize"/>).
+    /// </summary>
     public enum Difficulty
     {
+        Easy,
         Normal,
         Hard,
     }
@@ -33,6 +39,7 @@ namespace ValhallaGauntlet
         public static ConfigEntry<int> MaxSpawnsPerWave;
         public static ConfigEntry<Difficulty> DefaultDifficulty;
         public static ConfigEntry<float> HardWaveSize;
+        public static ConfigEntry<float> EasyWaveSize;
 
         // 3 - Timing
         public static ConfigEntry<float> FirstIntermission;
@@ -58,10 +65,25 @@ namespace ValhallaGauntlet
         public static ConfigEntry<int> SkillLevel;
         public static ConfigEntry<bool> PutGearAside;
 
-        // 7 - Chains
-        public static ConfigEntry<float> ChainedWaveChance;
-        public static ConfigEntry<int> FirstChainedWave;
+        // 7 - Harpooned
+        public static ConfigEntry<float> HarpoonedChance;
+        public static ConfigEntry<int> FirstHarpoonedWave;
         public static ConfigEntry<float> ChainLength;
+        public static ConfigEntry<bool> Clothesline;
+        public static ConfigEntry<float> ClotheslineSpeed;
+        public static ConfigEntry<float> ClotheslineDamage;
+
+        // 8 - Curses
+        public static ConfigEntry<float> CurseChance;
+        public static ConfigEntry<int> FirstCursedWave;
+        public static ConfigEntry<float> DoubleCurseChance;
+        public static ConfigEntry<float> MusicalChairsSeconds;
+
+        // 9 - Curse list: each curse on or off.
+        private static readonly Dictionary<Curse, ConfigEntry<bool>> curseOn = new Dictionary<Curse, ConfigEntry<bool>>();
+
+        /// <summary>Whether the dice can pick this curse. <c>arena curse</c> can force one that's off.</summary>
+        public static bool CurseEnabled(Curse curse) => !curseOn.TryGetValue(curse, out ConfigEntry<bool> on) || on.Value;
 
         public static void Bind(ConfigFile cfg)
         {
@@ -91,12 +113,15 @@ namespace ValhallaGauntlet
             StarChancePerWave = Synced(cfg, waves, "StarChancePerWave", 0.04f, new AcceptableValueRange<float>(0f, 0.5f),
                 "Chance per wave number of each extra star (capped at 75%).");
             MaxSpawnsPerWave = Synced(cfg, waves, "MaxSpawnsPerWave", 60, new AcceptableValueRange<int>(1, 200),
-                "Most creatures in one wave (on Normal; Hard allows HardWaveSize times as many). Budget beyond that buys stars instead.");
+                "Most creatures in one wave on Normal (Easy and Hard scale it by EasyWaveSize and HardWaveSize). Budget beyond that buys stars instead.");
             DefaultDifficulty = Synced(cfg, waves, "Difficulty", Difficulty.Normal, null,
-                "Difficulty of a run started without one ('arena start hard' or 'arena start normal' picks for that run). " +
-                "Hard brings more creatures, in bigger groups. Each difficulty keeps its own arena record.");
+                "Difficulty of a run started without one ('arena start easy', 'arena start normal' or 'arena start hard' picks for " +
+                "that run). Easy brings fewer creatures, in smaller groups, and Hard more, in bigger groups. Each difficulty keeps " +
+                "its own arena record.");
             HardWaveSize = Synced(cfg, waves, "HardWaveSize", 1.5f, new AcceptableValueRange<float>(1f, 3f),
                 "How many times more creatures a Hard wave has than a Normal one. It comes in as many groups, so they're bigger.");
+            EasyWaveSize = Synced(cfg, waves, "EasyWaveSize", 0.6f, new AcceptableValueRange<float>(0.2f, 1f),
+                "Share of a Normal wave's creatures that an Easy wave has. It comes in as many groups, so they're smaller.");
 
             const string timing = "3 - Timing";
             FirstIntermission = Synced(cfg, timing, "FirstIntermission", 60f, new AcceptableValueRange<float>(5f, 600f),
@@ -144,15 +169,61 @@ namespace ValhallaGauntlet
                 "Fighters' own inventories are put aside when a run starts and given back when it ends, so everyone " +
                 "fights with what the armory hands out. Off: fighters bring their own gear and keep what they take.");
 
-            const string chains = "7 - Chains";
-            ChainedWaveChance = Synced(cfg, chains, "ChainedWaveChance", 0.25f, new AcceptableValueRange<float>(0f, 1f),
-                "Chance that a wave is a chained wave, where every fighter is chained to the next. 0 turns chains off, " +
-                "1 chains every wave. 'arena chain' chains the next wave whatever the chance.");
-            FirstChainedWave = Synced(cfg, chains, "FirstChainedWave", 2, new AcceptableValueRange<int>(1, 100),
-                "The first wave that can be chained.");
-            ChainLength = Synced(cfg, chains, "ChainLength", 8f, new AcceptableValueRange<float>(3f, 20f),
+            const string harpoon = "7 - Harpooned";
+            HarpoonedChance = Synced(cfg, harpoon, "HarpoonedChance", 0.33f, new AcceptableValueRange<float>(0f, 1f),
+                "Chance that a wave is harpooned: every fighter is chained to the next. It's rolled apart from the curses, so " +
+                "a wave can be both. Announced at the start of the intermission before the wave. 0 turns it off, 1 harpoons " +
+                "every wave. Takes two fighters (bots count). 'arena chain' harpoons the next wave whatever the chance.");
+            FirstHarpoonedWave = Synced(cfg, harpoon, "FirstHarpoonedWave", 2, new AcceptableValueRange<int>(1, 100),
+                "The first wave that can be harpooned.");
+            ChainLength = Synced(cfg, harpoon, "ChainLength", 8f, new AcceptableValueRange<float>(3f, 20f),
                 "Length of a chain in metres. Pull further than that and you drag your partner along.");
+            Clothesline = Synced(cfg, harpoon, "Clothesline", true, null,
+                "Two chained fighters who run at a monster together, with the chain spread between them, knock it down: " +
+                "it staggers (and takes double damage while it does), gets pushed back and takes a little damage.");
+            ClotheslineSpeed = Synced(cfg, harpoon, "ClotheslineSpeed", 2.5f, new AcceptableValueRange<float>(0.5f, 7f),
+                "How fast (m/s) both ends of a chain must move across it for it to knock a monster down. Players jog at 4 " +
+                "and sprint at 7, so the default needs both partners running the same way.");
+            ClotheslineDamage = Synced(cfg, harpoon, "ClotheslineDamage", 0.05f, new AcceptableValueRange<float>(0f, 0.5f),
+                "Damage a chain does when it knocks a monster down, as a share of the monster's full health (blunt, so " +
+                "armor and resistances apply).");
+
+            const string curses = "8 - Curses";
+            CurseChance = Synced(cfg, curses, "CurseChance", 0.66f, new AcceptableValueRange<float>(0f, 1f),
+                "Chance that a wave is cursed: a blizzard, hiccups, ice and so on ('9 - Curse list'). It's announced at the " +
+                "start of the intermission before the wave. 0 turns curses off, 1 curses every wave. " +
+                "'arena curse <name>' curses the next wave whatever the chance.");
+            FirstCursedWave = Synced(cfg, curses, "FirstCursedWave", 2, new AcceptableValueRange<int>(1, 100),
+                "The first wave that can be cursed.");
+            DoubleCurseChance = Synced(cfg, curses, "DoubleCurseChance", 0.2f, new AcceptableValueRange<float>(0f, 1f),
+                "Chance that a cursed wave gets a second curse on top of the first.");
+            MusicalChairsSeconds = Synced(cfg, curses, "MusicalChairsSeconds", 30f, new AcceptableValueRange<float>(10f, 120f),
+                "Musical Chairs: seconds between swaps.");
+
+            const string list = "9 - Curse list";
+            curseOn.Clear();
+            foreach (Curse curse in GauntletCurses.All)
+            {
+                curseOn[curse] = Synced(cfg, list, curse.ToString(), true, null,
+                    $"{GauntletCurses.Name(curse)} can curse a wave: {CurseHelp(curse)}");
+            }
         }
+
+        /// <summary>What a curse does, for its line in the config file.</summary>
+        private static string CurseHelp(Curse curse) => curse switch
+        {
+            Curse.Blizzard => "a snowstorm over the arena. Fighters freeze unless they stand by a brazier or have frost resistance.",
+            Curse.Rain => "a thunderstorm over the arena. Everyone in it is wet.",
+            Curse.Hiccups => "players and bots jump now and then, whatever they're doing.",
+            Curse.Drunk => "the way players walk wobbles from side to side.",
+            Curse.Butterfingers => "every 12 to 25 seconds, players drop the weapon in their hands.",
+            Curse.IceRink => "everything in the arena slides: slow to get going, slow to stop.",
+            Curse.MoonGravity => "everything in the arena falls slowly, so jumps go high. No fall damage.",
+            Curse.Yeet => "every hit pushes four times as hard, and lifts its target off the ground.",
+            Curse.Delicious => "every creature goes for one fighter, and a new one when they fall. Takes two fighters.",
+            Curse.MusicalChairs => "every MusicalChairsSeconds, the fighters in the arena swap places. Takes two fighters.",
+            _ => "",
+        };
 
         public static WaveSettings ToWaveSettings(Difficulty difficulty = Difficulty.Normal)
         {
@@ -171,8 +242,12 @@ namespace ValhallaGauntlet
         }
 
         /// <summary>How many times more creatures a wave of this difficulty has than a Normal one.</summary>
-        public static float SizeFor(Difficulty difficulty) =>
-            difficulty == Difficulty.Hard ? UnityEngine.Mathf.Max(1f, HardWaveSize.Value) : 1f;
+        public static float SizeFor(Difficulty difficulty) => difficulty switch
+        {
+            Difficulty.Hard => UnityEngine.Mathf.Max(1f, HardWaveSize.Value),
+            Difficulty.Easy => UnityEngine.Mathf.Clamp(EasyWaveSize.Value, 0.2f, 1f),
+            _ => 1f,
+        };
 
         private static ConfigEntry<T> Synced<T>(ConfigFile cfg, string section, string key, T value,
             AcceptableValueBase range, string description)

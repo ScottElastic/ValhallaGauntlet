@@ -1,15 +1,16 @@
 # Valhalla Gauntlet
 
 An arena survival mode for Valheim. You and your friends hold an octagonal arena while wave
-after wave of monsters pours through the gates, and some waves chain you all together.
-Between waves, the armory restocks with better gear and the dining table fills with food and
-meads.
+after wave of monsters pours through the gates. Some waves chain you all together, and some are
+cursed: drunk, on ice, swapping places. Between waves, the armory restocks with better gear,
+the dining table fills with food and meads, and the break room's hearth gets you Rested.
 
-**Status: 0.5.0, early development.** You can build the arena and run the gauntlet: waves,
+**Status: 0.6.0, early development.** You can build the arena and run the gauntlet: waves,
 bosses, an armory that restocks gear, staves and food, a spoils chest, stations to repair your
-gear, bots to fill out your team, and chained waves. An on-screen display follows the wave, and
-a score screen sums up the run. Your own gear and skills are put aside for the run, every skill
-is 100 while it lasts, and you get it all back when it ends.
+gear, a break room to rest in, bots to fill out your team, harpooned waves and ten curses. An
+on-screen display follows the wave, and a score screen sums up the run. Your own gear and
+skills are put aside for the run, every skill is 100 while it lasts, and you get it all back
+when it ends.
 
 ## The arena
 
@@ -21,25 +22,28 @@ console (F5) and type `arena build`. You get:
 - Four walled pens on the diagonals, where the waves come from.
 - The armory behind an iron gate: a long dining table, a gear station for each player
   (an armor stand and two item stands), a spoils chest, a barrel of Bukeperries, and a
-  workbench, forge, black forge and galdr table for repairs.
+  workbench, forge, black forge and galdr table for repairs. It doubles as a break room, with
+  a hearth, rugs, a throne, a chair, a bench, banners, a maypole and a jack-o-turnip.
 
 Built an arena with an older version? Stand within 150 m of it and type `arena rebuild` to
-rebuild it in place with the current layout.
+rebuild it in place with the current layout. That's how an older arena gets the break room.
 
 Nothing in the arena can be damaged or taken apart with the hammer, and its fires never go
-out. The build clears trees, rocks and ruins from the site, but it won't build over anyone's
-buildings, landmarks such as dungeon entrances, near the world spawn or a trader, in water,
-or where the ground inside the walls varies by more than 16 m.
+out, not even in rain or wind. The build clears trees, rocks and ruins from the site, but it
+won't build over anyone's buildings, landmarks such as dungeon entrances, near the world spawn
+or a trader, in water, or where the ground inside the walls varies by more than 16 m.
 
 ## Running the gauntlet
 
-Gather everyone in the arena and have the host type `arena start` (or `arena start hard`).
-Everyone standing inside the walls (up to one player per gear station) is taken to the armory,
-with their own gear and skills put aside for the run (see below). Then, round after round:
+Gather everyone in the arena and have the host type `arena start` (or `arena start easy`,
+`arena start hard`). Everyone standing inside the walls (up to one player per gear station) is
+taken to the armory, with their own gear and skills put aside for the run (see below). Then,
+round after round:
 
 1. **Intermission.** The gate is open. Take your gear from your station: E on the armor stand
    takes what it wears or holds, hold E on a wall hook to take its weapon, E on items on the
-   floor and table. Eat, drink, get ready. Wave 1 starts after 60 seconds, later waves after 45.
+   floor and table. Eat, drink, warm up by the hearth, get ready. Wave 1 starts after 60
+   seconds, later waves after 45.
 2. **The wave.** The gate shuts and stays locked, and anyone still inside the armory is put out
    in front of it. The wave comes out of the pens in four groups, one at a time. The next group
    comes once you've nearly cleared the last one, or after 20 seconds at most.
@@ -50,17 +54,19 @@ Every three waves the monsters move up a biome: waves 1-3 are the Meadows, 4-6 t
 Forest, 7-9 the Swamp, and so on. The third wave of each biome is led by its boss, who arrives
 with half health. Waves get bigger every round and with every extra player.
 
-**Difficulty.** A run is on Normal or Hard. Hard waves have one and a half times as many
-monsters (`2 - Waves / HardWaveSize`), in bigger groups. Pick it when you start
-(`arena start hard`, `arena start 4 hard`), or set what runs start on with
-`arena difficulty hard`. Each arena keeps a separate record for each difficulty.
+**Difficulty.** A run is on Easy, Normal or Hard. Easy waves have 60% of Normal's monsters
+(`2 - Waves / EasyWaveSize`), in smaller groups. Hard waves have one and a half times as many
+(`2 - Waves / HardWaveSize`), in bigger groups. Pick it when you start (`arena start easy`,
+`arena start 4 hard`), or set what runs start on with `arena difficulty easy`. Each arena keeps
+a separate record for each difficulty.
 
 The run ends when nobody is left fighting inside the walls, or when the host types `arena stop`.
 
 **On screen.** During a run, a box at the top of the screen shows the wave and its biome. Under
-that is the countdown to the next wave, or the monsters left and your kills. The last line says
-who you're chained to, warns you when the next wave is chained, or shows how many fighters are
-still standing.
+that is the countdown to the next wave, or the monsters left and your kills. Below that you see
+whether the next wave is harpooned or cursed during an intermission. During a wave you see who
+you're chained to, the curse, who smells delicious and when the next swap is. The last line
+shows how many fighters are still standing when some are down.
 
 **The score.** When the run ends, a score screen shows the waves beaten, the kills, the time,
 and each fighter's kills, damage and deaths. Each arena keeps its best wave and who reached it,
@@ -84,12 +90,45 @@ your friends beat it; between waves, gear up again or go and fetch your tombston
 left fighting in the arena, the run ends. Tombstones and anything dropped during the run are
 cleared away when it ends.
 
-**Chained waves.** From wave 2 on, a wave can be a chained wave (a 1 in 4 chance by
-default). You're told at the start of the intermission before it. When the wave starts, every
-fighter is chained to the next in a line, with 8 m of chain. Within that the chain hangs slack.
-Pull further and it slows you down and drags your partner after you, and a few metres past its
-length it stops you. A chain breaks only when one end dies, and they all come off when the wave
-is beaten. Chains need at least two fighters, and bots count.
+**Harpooned waves.** From wave 2 on, a wave can be harpooned (a 33% chance by default). You're
+told at the start of the intermission before it. When the wave starts, every fighter is chained
+to the next in a line, with 8 m of chain. Within that the chain hangs slack. Pull further and it
+slows you down and drags your partner after you. A few metres past its length it stops you. A
+chain breaks only when one end dies, and they all come off when the wave is beaten. Chains need
+at least two fighters, and bots count.
+
+**Clothesline!** The chain is a weapon too. Spread it out between you and your partner and run
+at a monster together: when the chain hits it, it's knocked down. It staggers, which means it
+takes double damage until it gets up, and it's pushed back and takes a little damage. You both
+have to run the same way, at least at a jog. One of you running while the other stands still
+doesn't work. The same monster can't be knocked down again for a few seconds, and bosses take
+longer.
+
+**Curses.** From wave 2 on, a wave can also be cursed (a 66% chance by default), and a cursed
+wave can have a second curse (20%). The harpoon and the curses are rolled apart, so a wave can
+be both. You're told at the start of the intermission before it, and the curse lifts when the
+wave is beaten.
+
+| Curse | What happens |
+| --- | --- |
+| Blizzard | A snowstorm over the arena. You freeze unless you stand by a brazier or have frost resistance. |
+| Rain | A thunderstorm over the arena that soaks everyone. |
+| Hiccups | Players and bots jump every few seconds, whatever they're doing. |
+| Drunk | Your walk wobbles from side to side. |
+| Butterfingers | Every 12 to 25 seconds you drop the weapon in your hands. Pick it up quick. |
+| Ice Rink | Everyone slides: slow to get going, slow to stop. |
+| Moon Gravity | Slow falls and high jumps, with no fall damage. |
+| Yeet | Every hit pushes four times as hard and lifts its target off the ground. Monsters too. |
+| Delicious | One fighter smells delicious and every monster goes for them. When they fall, it's the next one's turn. |
+| Musical Chairs | Every 30 seconds the fighters in the arena swap places. You get a 5-second warning. |
+
+Delicious and Musical Chairs only come up with at least two fighters, and bots count.
+`9 - Curse list` in the config turns any curse off, and the host can curse the next wave with
+`arena curse <name>`.
+
+**The break room.** The armory counts as a warm shelter, roof or no roof. Stay in it between
+waves and you get Resting, then Rested. The hearth, rugs, seats and banners make Rested last
+longer. Rain doesn't reach it either, and being wet stops you resting.
 
 **Bukeperries.** The barrel by the gate holds three Bukeperries per fighter, topped up every
 round. Eat one to throw up your food, then eat something better from the table.
@@ -153,16 +192,17 @@ Open the console with F5 (start Valheim with `-console` to enable it).
 | `arena rebuild` | Rebuilds the arena in place with the current layout (for arenas built with an older version). Host or admin only. |
 | `arena clear` | Removes the arena within 150 m of you. The ground stays level and paved. Host or admin only. |
 | `arena info` | Shows where the arena is and how much of it is loaded. |
-| `arena start [wave] [normal\|hard]` | Starts a run with everyone in the arena, at wave 1 or the wave you give (with the newest gear for each slot up to it), on the difficulty you give or the default. Host only. |
-| `arena difficulty [normal\|hard]` | Sets the difficulty runs start on when `arena start` doesn't say, or shows it. Host only. |
+| `arena start [wave] [easy\|normal\|hard]` | Starts a run with everyone in the arena, at wave 1 or the wave you give (with the newest gear for each slot up to it), on the difficulty you give or the default. Host only. |
+| `arena difficulty [easy\|normal\|hard]` | Sets the difficulty runs start on when `arena start` doesn't say, or shows it. Host only. |
 | `arena stop` | Ends the run. Host only. |
 | `arena skip` | Ends the intermission now, or abandons the current wave and moves to the next (the run then can't set the arena's record). Host only. |
 | `arena status` | Shows the wave, phase, monsters left, kills and fighters. |
 | `arena score` | Shows the last run's score screen again, or hides it. |
 | `arena bots [count]` | Sets how many bots join the next run, or shows the count. Host only. |
-| `arena chain` | Makes the next wave a chained wave, whatever the odds. Host only. |
+| `arena chain [none]` | Harpoons the next wave whatever the odds, or takes the harpoon off it. Host only. |
+| `arena curse [name\|random\|none]` | Curses the next wave whatever the odds (run it twice for two curses), picks a random curse, or takes them off. On its own it lists the curses and the odds. Host only. |
 | `arena restore` | Gives back the gear and skills a run put aside, if they didn't come back on their own. |
-| `arena plan [wave] [normal\|hard]` | Shows what a wave would bring and in how many groups, and the gear handed out before it. |
+| `arena plan [wave] [easy\|normal\|hard]` | Shows what a wave would bring and in how many groups, and the gear handed out before it. |
 | `arena items [filter]` | Lists item names and types, and any armory item the game doesn't have. |
 | `arena pieces [filter]` | Lists building pieces with their size and material. |
 
@@ -184,9 +224,10 @@ only admins can change them in game.
 | `2 - Waves / PerExtraPlayer` | 0.5 | Extra wave size per player after the first. |
 | `2 - Waves / MaxStars` | 2 | Most stars a monster can have. |
 | `2 - Waves / StarChancePerWave` | 0.04 | Chance per wave number of each extra star (up to 75%). |
-| `2 - Waves / MaxSpawnsPerWave` | 60 | Most monsters in a wave (Hard allows `HardWaveSize` times as many); budget beyond that buys stars instead. |
+| `2 - Waves / MaxSpawnsPerWave` | 60 | Most monsters in a wave (Easy and Hard scale it by `EasyWaveSize` and `HardWaveSize`); budget beyond that buys stars instead. |
 | `2 - Waves / Difficulty` | Normal | What a run starts on when `arena start` doesn't say. `arena difficulty` sets it in game. |
 | `2 - Waves / HardWaveSize` | 1.5 | How many times more monsters a Hard wave has. |
+| `2 - Waves / EasyWaveSize` | 0.6 | Share of a Normal wave's monsters an Easy wave has. |
 | `3 - Timing / FirstIntermission` | 60 | Seconds in the armory before wave 1. |
 | `3 - Timing / Intermission` | 45 | Seconds between a beaten wave and the next. |
 | `3 - Timing / GroupsPerWave` | 4 | A wave comes out in this many groups, one at a time. 1: all at once. |
@@ -203,9 +244,17 @@ only admins can change them in game.
 | `5 - Bots / BotDamageTaken` | 0.5 | Share of the damage bots take from monsters. Raise it to make them more fragile. |
 | `6 - Fighters / SkillLevel` | 100 | Every fighter's skills are raised to at least this for the run, and put back when it ends. 0 leaves skills alone. |
 | `6 - Fighters / PutGearAside` | true | Fighters' own inventories are put aside for the run. Off: they bring their own gear and keep what they take. |
-| `7 - Chains / ChainedWaveChance` | 0.25 | Chance that a wave is chained. 0 turns chains off, 1 chains every wave. |
-| `7 - Chains / FirstChainedWave` | 2 | The first wave that can be chained. |
-| `7 - Chains / ChainLength` | 8 | Length of a chain in metres. |
+| `7 - Harpooned / HarpoonedChance` | 0.33 | Chance that a wave is harpooned. 0 turns harpoons off, 1 harpoons every wave. |
+| `7 - Harpooned / FirstHarpoonedWave` | 2 | The first wave that can be harpooned. |
+| `7 - Harpooned / ChainLength` | 8 | Length of a chain in metres. |
+| `7 - Harpooned / Clothesline` | true | A chain swept into a monster by both partners knocks it down. |
+| `7 - Harpooned / ClotheslineSpeed` | 2.5 | How fast (m/s) both partners must run across the chain to knock a monster down. Players jog at 4 and sprint at 7. |
+| `7 - Harpooned / ClotheslineDamage` | 0.05 | Damage of a knockdown, as a share of the monster's full health. |
+| `8 - Curses / CurseChance` | 0.66 | Chance that a wave is cursed. 0 turns curses off, 1 curses every wave. |
+| `8 - Curses / FirstCursedWave` | 2 | The first wave that can be cursed. |
+| `8 - Curses / DoubleCurseChance` | 0.2 | Chance that a cursed wave gets a second curse. |
+| `8 - Curses / MusicalChairsSeconds` | 30 | Musical Chairs: seconds between swaps. |
+| `9 - Curse list / <curse>` | true | One setting per curse (`Blizzard`, `Rain`, `Hiccups`, `Drunk`, `Butterfingers`, `IceRink`, `MoonGravity`, `Yeet`, `Delicious`, `MusicalChairs`): false keeps it from coming up. `arena curse` can still force it. |
 
 ## License
 

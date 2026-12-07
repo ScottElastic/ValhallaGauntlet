@@ -5,7 +5,7 @@ namespace ValhallaGauntlet.Arena
 {
     /// <summary>
     /// Marks the arena's pieces in their saved data and keeps them intact: no damage, no wear,
-    /// no hammer removal, and torches that never run out. The mark travels with the piece's ZDO,
+    /// no hammer removal, and fires that never run out or go out. The mark travels with the piece's ZDO,
     /// so it holds after a restart and on every player's game.
     /// </summary>
     internal static class ArenaPieces
@@ -37,6 +37,7 @@ namespace ValhallaGauntlet.Arena
             zdo.Set(ArenaKey, 1);
             if (!string.IsNullOrEmpty(role)) zdo.Set(RoleKey, role);
             Harden(piece);
+            if (role == ArenaLayout.RoleTable) Breakroom.Register(piece.GetComponent<ZNetView>());
         }
 
         /// <summary>Per-instance settings that aren't saved, so they're reapplied whenever a piece loads.</summary>
@@ -91,7 +92,24 @@ namespace ValhallaGauntlet.Arena
         {
             private static void Postfix(Piece __instance)
             {
-                if (IsArena(__instance.m_nview)) Harden(__instance.gameObject);
+                if (!IsArena(__instance.m_nview)) return;
+                Harden(__instance.gameObject);
+                if (__instance.m_nview.GetZDO().GetString(RoleKey) == ArenaLayout.RoleTable) Breakroom.Register(__instance.m_nview);
+            }
+        }
+
+        /// <summary>
+        /// Rain and strong wind put out a fire with no roof over it. The arena's fires burn on: the
+        /// braziers are the warm spots in a blizzard, and the armory's hearth keeps the break room warm.
+        /// </summary>
+        [HarmonyPatch(typeof(Fireplace), nameof(Fireplace.CheckWet))]
+        private static class FiresStayLit
+        {
+            private static bool Prefix(Fireplace __instance)
+            {
+                if (!IsArena(__instance.m_nview)) return true;
+                __instance.m_wet = false;
+                return false;
             }
         }
 

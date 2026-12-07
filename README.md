@@ -1,12 +1,13 @@
 # Valhalla Gauntlet
 
 An open-source Valheim mod: an arena survival mode. Players fight wave after wave of monsters
-in a walled octagon, sometimes chained together, restocking gear and food from the armory
-between waves.
+in a walled octagon, sometimes chained together and sometimes under random curses (drunk, on
+ice...), restocking gear and food and getting Rested in the armory between waves.
 
-**Status: 0.5.0** (waves, bosses, armory restocks with staves and eitr food, bots, spoils chest,
-repair stations, gear and skills put aside for the run, death rules, chained waves, waves that
-come out in groups, Normal and Hard difficulty, an on-screen wave display and a score screen).
+**Status: 0.6.0** (waves, bosses, armory restocks with staves and eitr food, bots, spoils chest,
+repair stations, gear and skills put aside for the run, death rules, harpooned waves whose chains
+knock monsters down, ten wave curses, a break room to rest in, waves that come out in groups,
+Easy, Normal and Hard difficulty, an on-screen wave display and a score screen).
 Everyone who plays needs the mod. The player-facing
 description lives in [ValhallaGauntlet/README.md](ValhallaGauntlet/README.md) (it doubles as
 the Thunderstore page).
@@ -22,7 +23,8 @@ ValhallaGauntlet/              the BepInEx plugin
   Arena/
     ArenaLayout.cs             where every piece goes: pure geometry, no world access
     ArenaBuilder.cs            `arena build / rebuild / clear / info`: site check, clearing, terrain, placement
-    ArenaPieces.cs             marks arena pieces, keeps them intact, crafting stations at level 4 (Harmony patches)
+    ArenaPieces.cs             marks arena pieces, keeps them intact and their fires lit, crafting stations at level 4 (Harmony patches)
+    Breakroom.cs               the armory as a warm shelter, so players get Rested between waves (patches on Player cover and rest)
   Run/
     GauntletRun.cs             the round loop, run by the host: intermission, wave, restock, end
     ArenaSite.cs               a built arena found in the world: layout, transforms, gate and stations
@@ -30,7 +32,10 @@ ValhallaGauntlet/              the BepInEx plugin
     GauntletSpawner.cs         spawns wave creatures in the pens and keeps them arena creatures
     GauntletPlayers.cs         players as the host sees them; vanilla message and teleport RPCs, join/leave run RPCs
     RunSnapshot.cs             every player's side of a run: puts gear and skills aside, gives them back, tags tombstones and drops
-    GauntletChains.cs          chained waves: the host's chain list, the pull on each game's own characters, the drawn line
+    GauntletCurses.cs          the curse list: names, announcements, parsing `arena curse`, the curses RPC
+    CurseEffects.cs            every game's side of the curses: weather, hiccups, dropped weapons, and patches for drunk walking, ice, moon gravity, yeet and delicious
+    GauntletChains.cs          harpooned waves: the host's chain list, the pull on each game's own characters, the drawn line
+    ChainClothesline.cs        a chain swept into a monster by both partners knocks it down (forced stagger, push, a little damage)
     GauntletScore.cs           HUD and score data sent to players; counts damage and kills (patch on Character.RPC_Damage)
   Ui/
     GauntletHud.cs             the wave display at the top of the screen and the score panel at the end of a run
@@ -87,7 +92,9 @@ peers still need a second game.
 
 A Debug build also writes `BepInEx/ValhallaGauntlet-dump.txt` at the main menu (every item
 with its type, crafting station and repair station, every food with its health, stamina and
-eitr, plus piece sizes) and adds console commands for testing:
+eitr, piece sizes, the comfort of the break room's pieces, how long resting takes and Rested
+lasts, and the weather names the Blizzard and Rain curses look for) and adds console commands
+for testing:
 
 - `gauntletwear` halves the durability of everything you carry.
 - `gauntletdie` kills you on the spot (and turns god mode off), to try the death rules.
@@ -116,10 +123,29 @@ to `ValhallaGauntlet/bin/Release/`.
   ends, so a run at skill 100 doesn't touch a character's real progress.
   The snapshot lives in the character's own saved data (`Player.m_customData`), so it
   survives a crash or disconnect and is given back on the next spawn.
-- **Chains** (on chained waves) are a soft distance constraint between partners. The host
-  decides the pairs and sends them to every game. Each game pulls the characters it simulates
-  (its own player, and any bots it owns) towards their partners, on top of their own movement,
-  and draws every chain like a harpoon line.
+- **Curses** are rolled by the host at the start of each intermission and sent to every game
+  when the wave starts, with the arena's centre and (for Delicious) the bait. The host resends
+  them every 2 seconds. A game that stops hearing them for 8 seconds lifts them by itself, so
+  nobody stays cursed after a host drops out. Each game applies a curse only to the characters
+  it simulates (its own player, the creatures and bots it owns) inside the arena walls, never in
+  the armory. Musical Chairs is the exception: the host swaps the fighters with its usual
+  teleport.
+- **Chains** (on harpooned waves, rolled apart from the curses) are a soft distance constraint
+  between partners. The host decides the pairs and sends them to every game. Each game pulls the
+  characters it simulates (its own player, and any bots it owns) towards their partners, on top
+  of their own movement, and draws every chain like a harpoon line.
+- **The clothesline** is watched by the game that simulates a chain's first end, so each chain
+  is checked once.
+  - It measures both ends' speed from frame to frame, which works the same for its own
+    character and a remote one.
+  - When both ends cross the chain's line the same way fast enough, any arena creature the
+    chain passes through gets an ordinary hit through `Character.Damage`.
+  - The hit has a stagger multiplier of 100. The game's own `RPC_Damage` staggers anything hit
+    with 100 or more, whatever its stagger bar says.
+  - So the owner's game handles the stagger, push, damage and score credit like any other hit.
+- **The break room** works through the game's own rest rules. Every game counts its own player
+  in the armory as under a full roof and next to a fire, so the usual Resting and then Rested
+  apply. The comfort pieces around them set how long Rested lasts, as they would at home.
 
 ## Roadmap
 
@@ -130,6 +156,8 @@ to `ValhallaGauntlet/bin/Release/`.
 4. Chains: random chained waves (0.4.0, tried with bots; still to try with a second player)
 5. HUD, scoring, polish (0.5.0: wave display, score screen, arena records, Normal and Hard,
    waves in groups, staves and eitr food)
+6. Harpoons, curses, Easy and the break room (0.6.0: harpooned waves on their own dice, the
+   clothesline, ten wave curses, Easy difficulty, Rested between waves; still to try in game)
 
 ## Contributing
 

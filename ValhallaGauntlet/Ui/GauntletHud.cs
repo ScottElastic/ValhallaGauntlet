@@ -40,7 +40,12 @@ namespace ValhallaGauntlet.Ui
         private RectTransform hudRect;
         private Text title;
         private Text line;
+
+        /// <summary>The curses, in orange.</summary>
         private Text extra;
+
+        /// <summary>Fighters standing, when some are down.</summary>
+        private Text standing;
         private GameObject scoreRoot;
 
         private void Awake()
@@ -113,7 +118,8 @@ namespace ValhallaGauntlet.Ui
             if (!BuildHud()) return;
             hudRoot.SetActive(true);
 
-            title.text = $"Wave {state.Wave}  ·  {state.Biome}" + (state.Boss ? "  ·  Boss" : "") + (state.Hard ? "  ·  Hard" : "");
+            title.text = $"Wave {state.Wave}  ·  {state.Biome}" + (state.Boss ? "  ·  Boss" : "") +
+                         (state.Difficulty != Difficulty.Normal ? $"  ·  {state.Difficulty}" : "");
 
             bool intermission = state.Phase == RunPhase.Intermission;
             if (intermission)
@@ -138,27 +144,53 @@ namespace ValhallaGauntlet.Ui
                 line.text = $"Monsters left {state.MonstersLeft} of {state.MonstersTotal}{next}   ·   Kills {state.Kills}";
             }
 
-            extra.color = Chain;
+            extra.text = CurseLine(intermission);
+            standing.text = !intermission && state.InFight < state.Fighters ? $"{state.InFight} of {state.Fighters} fighters standing" : "";
+
+            // The lines below the first two stack up, with no gap for an empty one.
+            float y = -60f;
+            foreach (Text text in new[] { extra, standing })
+            {
+                if (text.text.Length == 0) continue;
+                ((RectTransform)text.transform).anchoredPosition = new Vector2(0f, y);
+                y -= 24f;
+            }
+
+            hudRect.sizeDelta = new Vector2(HudWidth, -y + 2f);
+        }
+
+        /// <summary>
+        /// The chains and curses: the coming wave's in an intermission. During a wave, this wave's,
+        /// with who you're chained to, who smells delicious, and when the next Musical Chairs swap is.
+        /// </summary>
+        private static string CurseLine(bool intermission)
+        {
+            bool cursed = !string.IsNullOrEmpty(state.Curses);
+            var parts = new List<string>();
+            if (intermission)
+            {
+                if (state.HarpoonNext) parts.Add("Next wave HARPOONED");
+                if (cursed) parts.Add(state.HarpoonNext ? $"CURSED: {state.Curses}" : $"Next wave CURSED: {state.Curses}");
+                return string.Join("   ·   ", parts.ToArray());
+            }
+
             if (state.Chained && GauntletChains.Any)
             {
                 List<string> partners = GauntletChains.PartnerNames(Player.m_localPlayer.GetZDOID());
-                extra.text = partners.Count > 0 ? $"CHAINED to {string.Join(" and ", partners.ToArray())}" : "CHAINED WAVE";
-            }
-            else if (intermission && state.ChainNext)
-            {
-                extra.text = "The next wave is CHAINED";
-            }
-            else if (!intermission && state.InFight < state.Fighters)
-            {
-                extra.color = Faint;
-                extra.text = $"{state.InFight} of {state.Fighters} fighters standing";
-            }
-            else
-            {
-                extra.text = "";
+                parts.Add(partners.Count > 0 ? $"HARPOONED to {string.Join(" and ", partners.ToArray())}" : "HARPOONED");
             }
 
-            hudRect.sizeDelta = new Vector2(HudWidth, extra.text.Length > 0 ? 86f : 62f);
+            if (cursed) parts.Add($"CURSED: {state.Curses}");
+            if (CurseEffects.LocalIsBait) parts.Add("YOU smell delicious");
+            else if (!string.IsNullOrEmpty(state.Bait)) parts.Add($"{state.Bait} smells delicious");
+
+            if (state.SwapSeconds >= 0f)
+            {
+                float due = Mathf.Max(0f, state.SwapSeconds - (Time.time - stateTime));
+                parts.Add($"swap in {RunScore.Clock(Mathf.Ceil(due))}");
+            }
+
+            return string.Join("   ·   ", parts.ToArray());
         }
 
         private bool BuildHud()
@@ -183,9 +215,11 @@ namespace ValhallaGauntlet.Ui
             title = AddText(hudRect, font, 24, GUIManager.Instance.ValheimOrange, new Vector2(0f, -6f), new Vector2(-16f, 30f), TextAnchor.MiddleCenter);
             line = AddText(hudRect, font, 18, GUIManager.Instance.ValheimBeige, new Vector2(0f, -36f), new Vector2(-16f, 24f), TextAnchor.MiddleCenter);
             extra = AddText(hudRect, font, 18, Chain, new Vector2(0f, -60f), new Vector2(-16f, 24f), TextAnchor.MiddleCenter);
+            standing = AddText(hudRect, font, 18, Faint, new Vector2(0f, -84f), new Vector2(-16f, 24f), TextAnchor.MiddleCenter);
             ShrinkToFit(title);
             ShrinkToFit(line);
             ShrinkToFit(extra);
+            ShrinkToFit(standing);
             hudRoot.SetActive(false);
             return true;
         }
@@ -233,8 +267,9 @@ namespace ValhallaGauntlet.Ui
             foreach (Graphic g in panel.GetComponentsInChildren<Graphic>()) g.raycastTarget = false;
 
             float y = -18f;
-            string mode = score.Hard ? " on Hard" : "";
-            Row(rect, titleFont, 40, GUIManager.Instance.ValheimOrange, ref y, 48f, score.Hard ? "The Gauntlet: Hard" : "The Gauntlet", fit: false);
+            bool normal = score.Difficulty == Difficulty.Normal;
+            string mode = normal ? "" : $" on {score.Difficulty}";
+            Row(rect, titleFont, 40, GUIManager.Instance.ValheimOrange, ref y, 48f, normal ? "The Gauntlet" : $"The Gauntlet: {score.Difficulty}", fit: false);
             Row(rect, font, 20, GUIManager.Instance.ValheimBeige, ref y, 30f, GauntletPlayers.Localize(score.Headline));
             Row(rect, font, 20, GUIManager.Instance.ValheimBeige, ref y, 30f,
                 $"Waves beaten {score.WavesBeaten}   ·   Kills {score.Kills}   ·   Time {RunScore.Clock(score.Seconds)}");

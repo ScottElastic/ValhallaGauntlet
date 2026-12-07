@@ -56,6 +56,18 @@ namespace ValhallaGauntlet.Arena
         public const string Chest = "piece_chest";        // reinforced chest, 1.85 x 0.95 m
         public const string Barrel = "piece_chest_barrel"; // 0.8 x 0.8 m, pivot at its foot
 
+        // The break room's comfort, one piece or more from each of the game's comfort groups.
+        public const string Hearth = "hearth";
+        public const string LoxRug = "rug_fur";
+        public const string WolfRug = "rug_wolf";
+        public const string Throne = "piece_throne01";
+        public const string Bench = "piece_bench01";
+        public const string Chair = "piece_chair";
+        public const string Banner = "piece_banner01";
+        public const string Banner2 = "piece_banner02";
+        public const string Maypole = "piece_maypole";
+        public const string JackOTurnip = "piece_jackoturnip";
+
         public const string RoleTable = "table";
         public const string RoleArmorStand = "armor";     // "armor:<station>"
         public const string RoleItemStand = "item";       // "item:<station>:<slot>"
@@ -319,6 +331,30 @@ namespace ValhallaGauntlet.Arena
             // Halfway along the side walls, between the side stations, facing into the room.
             Add(MageTable, OnSide(0, -6.5f, 7f, 0f), 90f);
             Add(Chest, OnSide(0, 7.4f, 7f, 0f), -90f, RoleChest);
+
+            AddBreakroom();
+        }
+
+        /// <summary>
+        /// Comfort, for the Rested the armory gives between waves (<see cref="Breakroom"/>): a
+        /// hearth between the table and the back stations, a lox rug where players arrive, a wolf
+        /// rug and a chair at the left end of the table, a throne at its right end and a bench
+        /// along its front, banners high on the side walls, a maypole and a jack-o-turnip. All of
+        /// it keeps to the middle of the room, within reach of every corner, and clear of the
+        /// stations' spots (the side stations included) and the paths to them.
+        /// </summary>
+        private void AddBreakroom()
+        {
+            Add(Hearth, OnSide(0, 0f, 10f, 0f), 0f);
+            Add(LoxRug, OnSide(0, 0f, 3.9f, 0.03f), 0f);
+            Add(WolfRug, OnSide(0, -4.6f, 7f, 0.03f), 90f);
+            Add(Chair, OnSide(0, -4.4f, 7f, 0f), 90f);          // facing the table
+            Add(Throne, OnSide(0, 4.6f, 7f, 0f), -90f);         // facing the table
+            Add(Bench, OnSide(0, 0f, 5.2f, 0f), 0f);
+            Add(Banner, OnSide(0, -7.9f, 9.6f, 4.5f), 90f);
+            Add(Banner2, OnSide(0, 7.9f, 9.6f, 4.5f), -90f);
+            Add(Maypole, OnSide(0, 4.6f, 9.9f, 0f), 0f);
+            Add(JackOTurnip, OnSide(0, -4.4f, 8.3f, 0f), 90f);
         }
 
         /// <summary>

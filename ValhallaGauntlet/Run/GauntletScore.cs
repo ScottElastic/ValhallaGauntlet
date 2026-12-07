@@ -22,8 +22,22 @@ namespace ValhallaGauntlet.Run
         public int MonstersTotal;
         public int Kills;
         public bool Boss;
+
+        /// <summary>This wave's fighters are chained: it's harpooned.</summary>
         public bool Chained;
-        public bool ChainNext;
+
+        /// <summary>In an intermission: the coming wave is harpooned.</summary>
+        public bool HarpoonNext;
+
+        /// <summary>The wave's curses during a wave, or the coming wave's in an intermission: "Hiccups + Yeet".</summary>
+        public string Curses = "";
+
+        /// <summary>Delicious: who every creature wants.</summary>
+        public string Bait = "";
+
+        /// <summary>Musical Chairs: seconds to the next swap; below 0, none.</summary>
+        public float SwapSeconds = -1f;
+
         public bool Paused;
 
         /// <summary>Fighters alive in the arena, of all the run's fighters.</summary>
@@ -31,7 +45,7 @@ namespace ValhallaGauntlet.Run
 
         public int Fighters;
 
-        public bool Hard;
+        public Difficulty Difficulty = Difficulty.Normal;
 
         /// <summary>Seconds at most until the wave's next group comes out; below 0, no more to come.</summary>
         public float NextGroupSeconds = -1f;
@@ -49,11 +63,14 @@ namespace ValhallaGauntlet.Run
             pkg.Write(Kills);
             pkg.Write(Boss);
             pkg.Write(Chained);
-            pkg.Write(ChainNext);
+            pkg.Write(HarpoonNext);
+            pkg.Write(Curses ?? "");
+            pkg.Write(Bait ?? "");
+            pkg.Write(SwapSeconds);
             pkg.Write(Paused);
             pkg.Write(InFight);
             pkg.Write(Fighters);
-            pkg.Write(Hard);
+            pkg.Write((int)Difficulty);
             pkg.Write(NextGroupSeconds);
             return pkg;
         }
@@ -70,11 +87,14 @@ namespace ValhallaGauntlet.Run
             Kills = pkg.ReadInt(),
             Boss = pkg.ReadBool(),
             Chained = pkg.ReadBool(),
-            ChainNext = pkg.ReadBool(),
+            HarpoonNext = pkg.ReadBool(),
+            Curses = pkg.ReadString(),
+            Bait = pkg.ReadString(),
+            SwapSeconds = pkg.ReadSingle(),
             Paused = pkg.ReadBool(),
             InFight = pkg.ReadInt(),
             Fighters = pkg.ReadInt(),
-            Hard = pkg.ReadBool(),
+            Difficulty = (Difficulty)pkg.ReadInt(),
             NextGroupSeconds = pkg.ReadSingle(),
         };
     }
@@ -95,8 +115,8 @@ namespace ValhallaGauntlet.Run
         /// <summary>How it ended, as announced.</summary>
         public string Headline = "";
 
-        /// <summary>A Hard run; its record is Hard's.</summary>
-        public bool Hard;
+        /// <summary>The run's difficulty: each difficulty has its own record.</summary>
+        public Difficulty Difficulty = Difficulty.Normal;
 
         /// <summary>The wave the run ended on.</summary>
         public int Wave;
@@ -123,7 +143,7 @@ namespace ValhallaGauntlet.Run
         {
             var pkg = new ZPackage();
             pkg.Write(Headline ?? "");
-            pkg.Write(Hard);
+            pkg.Write((int)Difficulty);
             pkg.Write(Wave);
             pkg.Write(WavesBeaten);
             pkg.Write(BestWave);
@@ -150,7 +170,7 @@ namespace ValhallaGauntlet.Run
             var score = new RunScore
             {
                 Headline = pkg.ReadString(),
-                Hard = pkg.ReadBool(),
+                Difficulty = (Difficulty)pkg.ReadInt(),
                 Wave = pkg.ReadInt(),
                 WavesBeaten = pkg.ReadInt(),
                 BestWave = pkg.ReadInt(),
@@ -179,8 +199,9 @@ namespace ValhallaGauntlet.Run
         /// <summary>The score as plain lines, for the console and the log.</summary>
         public IEnumerable<string> Lines()
         {
-            string mode = Hard ? " on Hard" : "";
-            yield return $"{Headline} {(Hard ? "Hard. " : "")}Waves beaten: {WavesBeaten}. Kills: {Kills}. Time: {Clock(Seconds)}.";
+            bool normal = Difficulty == Difficulty.Normal;
+            string mode = normal ? "" : $" on {Difficulty}";
+            yield return $"{Headline} {(normal ? "" : $"{Difficulty}. ")}Waves beaten: {WavesBeaten}. Kills: {Kills}. Time: {Clock(Seconds)}.";
             if (NewBest) yield return $"New best for this arena{mode}: wave {BestWave}!";
             else if (BestWave > 0) yield return $"This arena's best{mode}: wave {BestWave} ({BestBy}).";
             if (!string.IsNullOrEmpty(Note)) yield return Note;
@@ -211,17 +232,21 @@ namespace ValhallaGauntlet.Run
 
         private static readonly int BestByKey = "ValhallaGauntlet.BestBy".GetStableHashCode();
 
-        /// <summary>The same on Hard.</summary>
-        private static readonly int BestWaveHardKey = "ValhallaGauntlet.BestWave.Hard".GetStableHashCode();
-
-        private static readonly int BestByHardKey = "ValhallaGauntlet.BestBy.Hard".GetStableHashCode();
-
-        /// <summary>Where an arena's table keeps the record for a difficulty.</summary>
+        /// <summary>
+        /// Where an arena's table keeps the record for a difficulty. Normal's keys have no suffix:
+        /// they're the ones arenas had before there were difficulties.
+        /// </summary>
         public static void RecordKeys(Difficulty difficulty, out int waveKey, out int byKey)
         {
-            bool hard = difficulty == Difficulty.Hard;
-            waveKey = hard ? BestWaveHardKey : BestWaveKey;
-            byKey = hard ? BestByHardKey : BestByKey;
+            if (difficulty == Difficulty.Normal)
+            {
+                waveKey = BestWaveKey;
+                byKey = BestByKey;
+                return;
+            }
+
+            waveKey = $"ValhallaGauntlet.BestWave.{difficulty}".GetStableHashCode();
+            byKey = $"ValhallaGauntlet.BestBy.{difficulty}".GetStableHashCode();
         }
 
         /// <summary>Copies every difficulty's record from one table to another, for <c>arena rebuild</c>.</summary>

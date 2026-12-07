@@ -1,0 +1,147 @@
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+namespace ValhallaGauntlet.Run
+{
+    /// <summary>Something that makes a wave harder, or sillier. A cursed wave has one or two.</summary>
+    public enum Curse
+    {
+        Blizzard,
+        Rain,
+        Hiccups,
+        Drunk,
+        Butterfingers,
+        IceRink,
+        MoonGravity,
+        Yeet,
+        Delicious,
+        MusicalChairs,
+    }
+
+    /// <summary>
+    /// Cursed waves. Now and then a wave comes with a curse or two: weather, or something
+    /// silly. The host rolls them at the start of the intermission before
+    /// the wave and announces them (<see cref="GauntletRun"/>). When the wave starts it tells
+    /// every game which curses are on, and every game applies them to the characters it
+    /// simulates (<see cref="CurseEffects"/>). The curses that need the whole run, Delicious's
+    /// pick and Musical Chairs' swaps, are run by the host. Harpooned waves, with the fighters
+    /// chained together, are rolled apart from the curses (<see cref="GauntletChains"/>).
+    /// </summary>
+    internal static class GauntletCurses
+    {
+        public const string CursesRpc = "ValhallaGauntlet_Curses";
+
+        /// <summary>A game that hears nothing from the host for this long lifts the curses, so a lost connection doesn't leave them on.</summary>
+        public const float StaleSeconds = 8f;
+
+        public static readonly Curse[] All = (Curse[])System.Enum.GetValues(typeof(Curse));
+
+        public static string Name(Curse curse) => curse switch
+        {
+            Curse.IceRink => "Ice Rink",
+            Curse.MoonGravity => "Moon Gravity",
+            Curse.MusicalChairs => "Musical Chairs",
+            _ => curse.ToString(),
+        };
+
+        /// <summary>What a curse does, as announced.</summary>
+        public static string Blurb(Curse curse) => curse switch
+        {
+            Curse.Blizzard => "a freezing blizzard, so huddle by the braziers",
+            Curse.Rain => "a downpour that soaks everyone",
+            Curse.Hiccups => "everyone hiccups at the worst moments",
+            Curse.Drunk => "everyone's drunk and won't walk where they mean to",
+            Curse.Butterfingers => "now and then you drop your weapon",
+            Curse.IceRink => "the floor is ice",
+            Curse.MoonGravity => "jumps go high and falls are slow",
+            Curse.Yeet => "every hit sends its target flying",
+            Curse.Delicious => "one fighter smells delicious and every monster wants a bite",
+            Curse.MusicalChairs => $"fighters swap places every {Mathf.RoundToInt(GauntletConfig.MusicalChairsSeconds.Value)} seconds",
+            _ => "",
+        };
+
+        /// <summary>Curses that take two fighters (bots count): someone to pick between, to swap with.</summary>
+        public static bool NeedsTwo(Curse curse) => curse is Curse.Delicious or Curse.MusicalChairs;
+
+        /// <summary>A wave has one weather at most.</summary>
+        public static bool IsWeather(Curse curse) => curse is Curse.Blizzard or Curse.Rain;
+
+        /// <summary>"Hiccups + Moon Gravity".</summary>
+        public static string List(IEnumerable<Curse> curses) => string.Join(" + ", curses.Select(Name).ToArray());
+
+        /// <summary>The announcement for a cursed wave, with what each curse does.</summary>
+        public static string Announcement(int wave, IList<Curse> curses) =>
+            $"Wave {wave} is CURSED: " +
+            string.Join(" and ", curses.Select(c => $"{Name(c).ToUpperInvariant()} ({Blurb(c)})").ToArray()) + "!";
+
+        /// <summary>A curse by name as typed: "ice", "ice rink", "IceRink", "moon", "chairs"...</summary>
+        public static bool TryParse(string text, out Curse curse)
+        {
+            curse = default;
+            string typed = Simplify(text);
+            if (typed.Length == 0) return false;
+            foreach (Curse c in All)
+            {
+                if (Simplify(c.ToString()) == typed)
+                {
+                    curse = c;
+                    return true;
+                }
+            }
+
+            // A unique start of a name, or of a word in it: "moon", "gravity", "musical", "chairs".
+            List<Curse> matches = All.Where(c =>
+                Simplify(c.ToString()).StartsWith(typed) ||
+                Name(c).Split(' ').Any(word => Simplify(word).StartsWith(typed))).ToList();
+            if (matches.Count != 1) return false;
+            curse = matches[0];
+            return true;
+        }
+
+        /// <summary>The chains, as someone might ask for them with <c>arena curse</c>: they're not a curse but a wave of their own.</summary>
+        public static bool MeansHarpoon(string text) =>
+            Simplify(text) is "chain" or "chains" or "chained" or "harpoon" or "harpooned";
+
+        /// <summary>Every curse's name as typed in the console.</summary>
+        public static string Names() => string.Join(", ", All.Select(c => Simplify(c.ToString())).ToArray());
+
+        private static string Simplify(string text) =>
+            new string((text ?? "").Where(char.IsLetter).Select(char.ToLowerInvariant).ToArray());
+
+        // ---- Host
+
+        /// <summary>
+        /// Tells every game which curses are on, who smells delicious, and where the arena is.
+        /// An empty list lifts them all. The host sends it again every few seconds while a wave is
+        /// cursed, so a game that missed it, or joined late, catches up.
+        /// </summary>
+        public static void Send(IList<Curse> curses, ZDOID bait, Vector3 arenaCenter)
+        {
+            if (ZRoutedRpc.instance == null) return;
+            var pkg = new ZPackage();
+            pkg.Write(arenaCenter);
+            pkg.Write(bait);
+            pkg.Write(curses.Count);
+            foreach (Curse curse in curses) pkg.Write((int)curse);
+            ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.Everybody, CursesRpc, pkg);
+        }
+
+        // ---- Every game
+
+        public static void RegisterRpc()
+        {
+            CurseEffects.Reset();
+            ZRoutedRpc.instance.Register<ZPackage>(CursesRpc, (sender, pkg) =>
+            {
+                if (!RunSnapshot.FromHost(sender)) return;
+                Vector3 center = pkg.ReadVector3();
+                ZDOID bait = pkg.ReadZDOID();
+                int count = pkg.ReadInt();
+                var curses = new List<Curse>();
+                for (int i = 0; i < count; i++) curses.Add((Curse)pkg.ReadInt());
+                CurseEffects.Receive(curses, bait, center);
+            });
+        }
+    }
+}

@@ -1,5 +1,65 @@
 # Changelog
 
+## 0.6.0 (Harpoons, curses, Easy and the break room)
+
+- **Harpooned waves:** chained waves are now called harpooned waves.
+  - From wave 2, a wave is harpooned 33% of the time. Before, it was 25%.
+  - The harpoon has its own dice, apart from the curses, so a wave can be both harpooned and
+    cursed.
+  - `arena chain` harpoons the next wave whatever the odds, and `arena chain none` takes it off.
+- **Clothesline:** a chain can knock monsters down.
+  - It works when two chained fighters run at a monster together, with the chain spread between
+    them.
+  - The monster staggers, which means it takes double damage until it recovers. It's also
+    pushed back and takes a little damage, credited to the nearer fighter.
+  - Both partners must be running the same way, at least jogging. One running while the other
+    stands still doesn't count.
+  - Everyone sees a "CLOTHESLINE!" line in the corner.
+  - The same monster can't be knocked down again for 2.5 seconds, or 8 seconds for a boss.
+  - Settings: `Clothesline`, `ClotheslineSpeed` and `ClotheslineDamage` in `7 - Harpooned`.
+- **Easy difficulty:** Easy waves have 60% of Normal's monsters, in smaller groups.
+  - Start one with `arena start easy`, or make it the default with `arena difficulty easy`.
+  - The new setting `2 - Waves / EasyWaveSize` sets the share.
+  - Easy keeps its own arena record.
+- **Curses:** a wave can now come with one of ten curses.
+  - From wave 2, a wave is cursed 66% of the time. You're told at the start of the
+    intermission before it, and a cursed wave has a second curse 20% of the time.
+  - The curses:
+    - **Blizzard:** a snowstorm over the arena. Huddle by the braziers.
+    - **Rain:** a thunderstorm that soaks everyone.
+    - **Hiccups:** players and bots jump every few seconds, whatever they're doing.
+    - **Drunk:** your walk wobbles from side to side.
+    - **Butterfingers:** every 12 to 25 seconds you drop the weapon in your hands.
+    - **Ice Rink:** everyone slides: slow to get going, slow to stop.
+    - **Moon Gravity:** slow falls and high jumps, with no fall damage.
+    - **Yeet:** every hit pushes four times as hard and lifts its target off the ground.
+    - **Delicious:** every monster goes for one fighter, and for another one when they fall.
+    - **Musical Chairs:** every 30 seconds the fighters in the arena swap places, with a
+      5-second warning.
+  - Delicious and Musical Chairs only come up with two fighters or more. Bots count.
+  - The weather curses only change the weather near the arena, and only one of them goes on a
+    wave.
+  - The HUD shows whether the wave is harpooned and who you're chained to. It also shows the
+    curse, who smells delicious and when the next swap is. The "fighters standing" count now has
+    its own line below that.
+  - `arena curse <name>` curses the next wave whatever the odds. Use it twice for two curses.
+    `arena curse random` picks one, `arena curse none` takes them off, and `arena curse` alone
+    lists the curses and the odds.
+- **Settings:**
+  - `7 - Harpooned` replaces `7 - Chains`. It holds `HarpoonedChance`, `FirstHarpoonedWave`,
+    `ChainLength` and the clothesline settings. `ChainedWaveChance` and `FirstChainedWave` are
+    gone.
+  - The new section `8 - Curses` holds `CurseChance`, `FirstCursedWave`, `DoubleCurseChance`
+    and `MusicalChairsSeconds`.
+  - The new section `9 - Curse list` turns each curse on or off.
+- **The break room:** you can get Rested between waves.
+  - The armory now has a hearth, two rugs, a throne, a chair, a bench, two banners, a maypole
+    and a jack-o-turnip.
+  - The armory counts as a warm shelter even with no roof. Stay in it between waves and you get
+    Resting, then Rested. The comfort pieces make Rested last longer.
+  - Rain doesn't reach the armory, and the arena's fires no longer go out in rain or wind.
+  - An arena built with an older version gets the new pieces with `arena rebuild`.
+
 ## 0.5.0 (HUD, score screen, difficulty and magic)
 
 - **Waves come out gradually:** a wave now leaves the pens in four groups, one after another,

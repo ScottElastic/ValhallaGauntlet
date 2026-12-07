@@ -21,7 +21,8 @@ namespace ValhallaGauntlet.Run
     /// fighters, one gear station each; their own gear and skills are put aside for the run
     /// (<see cref="RunSnapshot"/>). Every round: an intermission in the armory (gate open,
     /// stations and table restocked), then the gate locks and a wave comes out of the pens, now
-    /// and then with every fighter chained to the next (<see cref="GauntletChains"/>). Beat it and
+    /// and then with every fighter chained to the next (harpooned, <see cref="GauntletChains"/>)
+    /// or with a curse or two (<see cref="GauntletCurses"/>), or both. Beat it and
     /// the gate opens again. A fighter who falls respawns in the armory and waits there for the
     /// next intermission; the run ends when no fighter is left alive in the arena.
     /// Bots (<c>arena bots</c>) join as extra fighters, to try bigger runs alone.
@@ -40,6 +41,10 @@ namespace ValhallaGauntlet.Run
         private const float OutsideSeconds = 5f;
         private const float RecentDeathSeconds = 30f;
         private const float ChainResendSeconds = 5f;
+        private const float CurseResendSeconds = 2f;
+
+        /// <summary>Musical Chairs: the HUD counts down, and the announcement comes this long before a swap.</summary>
+        private const float SwapWarningSeconds = 5f;
 
         /// <summary>Least time between two groups, so a group that dies at once doesn't bring the next straight away.</summary>
         private const float MinGroupGap = 4f;
@@ -69,11 +74,17 @@ namespace ValhallaGauntlet.Run
         /// <summary>This run's difficulty, chosen when it starts.</summary>
         public Difficulty Difficulty { get; private set; }
 
-        /// <summary>The coming wave is a chained one.</summary>
-        public bool ChainNext { get; private set; }
+        /// <summary>The coming wave's curses (<see cref="GauntletCurses"/>), rolled at the start of the intermission.</summary>
+        public IReadOnlyList<Curse> NextCurses => nextCurses;
+
+        /// <summary>This wave's curses, while it's on.</summary>
+        public IReadOnlyList<Curse> ActiveCurses => activeCurses;
 
         /// <summary>This wave's fighters are chained.</summary>
         public bool Chained => chains.Count > 0;
+
+        /// <summary>The coming wave is harpooned: its fighters will be chained. Rolled at the start of the intermission.</summary>
+        public bool HarpoonNext => harpoonNext;
 
         private sealed class Fighter
         {
@@ -129,6 +140,17 @@ namespace ValhallaGauntlet.Run
         private readonly List<GauntletPlayer> players = new List<GauntletPlayer>();
         private readonly List<int> openPens = new List<int>();
         private readonly List<(ZDOID A, ZDOID B)> chains = new List<(ZDOID A, ZDOID B)>();
+        private readonly List<Curse> nextCurses = new List<Curse>();
+        private readonly List<Curse> activeCurses = new List<Curse>();
+
+        /// <summary>Curses <c>arena curse</c> asked for, for the next wave that's rolled.</summary>
+        private readonly List<Curse> forcedCurses = new List<Curse>();
+
+        private bool harpoonNext;
+
+        /// <summary><c>arena chain</c> asked for the next wave that's rolled to be harpooned.</summary>
+        private bool harpoonForced;
+
         private readonly System.Random rng = new System.Random();
 
         private ArenaSite site;
@@ -146,8 +168,18 @@ namespace ValhallaGauntlet.Run
         private bool warned;
         private bool leaderAnnounced;
         private bool bowGiven;
-        private bool chainForced;
         private float chainResendTimer;
+        private float curseResendTimer;
+
+        /// <summary>Delicious: the fighter every creature wants.</summary>
+        private ZDOID bait = ZDOID.None;
+
+        private string baitName = "";
+
+        /// <summary>Musical Chairs: seconds to the next swap.</summary>
+        private float swapTimer;
+
+        private bool swapWarned;
         private float runStarted;
         private int wavesBeaten;
         private int lastBeaten;
@@ -255,10 +287,11 @@ namespace ValhallaGauntlet.Run
             SendToArmory();
             ReadyBots();
             BeginIntermission(GauntletConfig.FirstIntermission.Value);
-            RollChains();
+            RollNextWave();
 
-            string mode = Difficulty == Difficulty.Hard ? " on HARD" : "";
-            Announce($"The gauntlet begins{mode}! Gear up in the armory. Wave {Wave} in {Mathf.CeilToInt(PhaseTimer)}s.{ChainNotice()}");
+            string mode = Difficulty == Difficulty.Normal ? "" : $" on {Difficulty.ToString().ToUpperInvariant()}";
+            Announce($"The gauntlet begins{mode}! Gear up in the armory. Wave {Wave} in {Mathf.CeilToInt(PhaseTimer)}s.");
+            AnnounceNextWave();
             SendHud();
             string unplaced = BotCount > bots ? $" Only {bots} of {BotCount} bots fit: the armory has {site.Layout.Stations} stations." : "";
             return $"Run started on {Difficulty} at wave {Wave} with {fighters.Count} fighter(s): {FighterNames()}.{unplaced}";
@@ -277,26 +310,82 @@ namespace ValhallaGauntlet.Run
                 : $"{BotCount} bot(s) will join{when}, one gear station each, so the arena needs a station for you and one per bot.";
         }
 
-        /// <summary><c>arena chain</c>: chains the next wave, whatever the dice say.</summary>
-        public string ChainNextWave()
+        /// <summary>
+        /// <c>arena curse [name|random|none]</c>: curses
+        /// the next wave, whatever the dice say, or lists the curses. During an intermission the
+        /// coming wave gets it straight away; otherwise the next wave that's rolled does.
+        /// </summary>
+        public string CurseNextWave(string arg)
         {
-            if (!ZNet.instance || !ZNet.instance.IsServer()) return "Only the host can chain a wave.";
-            if (Phase != RunPhase.Intermission)
-            {
-                chainForced = true;
-                return IsActive ? "The next wave will be chained." : "The first wave of the next run will be chained (it takes two fighters; bots count).";
-            }
+            if (string.IsNullOrEmpty(arg)) return CurseStatus();
+            if (GauntletCurses.MeansHarpoon(arg)) return HarpoonNextWave(null);
+            if (!ZNet.instance || !ZNet.instance.IsServer()) return "Only the host can curse a wave.";
 
-            chainForced = false;
-            if (fighters.Count < 2) return "A chain takes two fighters. Add a bot with 'arena bots 1' before the next run.";
-            if (!ChainNext)
+            string typed = arg.ToLowerInvariant();
+            bool intermission = Phase == RunPhase.Intermission;
+            if (typed == "none" || typed == "clear" || typed == "off")
             {
-                ChainNext = true;
-                Announce($"Wave {Wave} will be CHAINED: every fighter is chained to the next!");
+                forcedCurses.Clear();
+                if (!intermission || nextCurses.Count == 0) return "No curse is waiting for the next wave.";
+                nextCurses.Clear();
+                Announce($"The curse on wave {Wave} is lifted.");
                 SendHud();
+                return $"Wave {Wave} is no longer cursed.";
             }
 
-            return $"Wave {Wave} is chained.";
+            Curse curse;
+            if (typed == "random")
+            {
+                List<Curse> pool = GauntletCurses.All
+                    .Where(c => !forcedCurses.Contains(c) && (!intermission || CanCurse(c, out _)))
+                    .ToList();
+                if (pool.Count == 0) return "Every curse that can go on the next wave is already on it.";
+                curse = pool[rng.Next(pool.Count)];
+            }
+            else if (!GauntletCurses.TryParse(arg, out curse))
+            {
+                return $"There's no curse called '{arg}'. The curses: {GauntletCurses.Names()}.";
+            }
+
+            string name = GauntletCurses.Name(curse);
+            if (!intermission)
+            {
+                if (!forcedCurses.Contains(curse)) forcedCurses.Add(curse);
+                string two = GauntletCurses.NeedsTwo(curse) ? " It takes two fighters; bots count." : "";
+                return IsActive
+                    ? $"The next wave will be cursed with {name}.{two}"
+                    : $"The first wave of the next run will be cursed with {name}.{two}";
+            }
+
+            if (nextCurses.Contains(curse)) return $"Wave {Wave} is already cursed with {name}.";
+            if (!CanCurse(curse, out string why, forced: true)) return why;
+            nextCurses.RemoveAll(c => GauntletCurses.IsWeather(curse) && GauntletCurses.IsWeather(c));
+            nextCurses.Add(curse);
+            AnnounceCurses();
+            SendHud();
+            return $"Wave {Wave} is cursed: {GauntletCurses.List(nextCurses)}.";
+        }
+
+        /// <summary><c>arena curse</c> with nothing after it: the curses, the odds, and what's coming.</summary>
+        private string CurseStatus()
+        {
+            var lines = new List<string>
+            {
+                $"Curses: {GauntletCurses.Names()}.",
+                $"From wave {GauntletConfig.FirstCursedWave.Value}, a wave is cursed {GauntletConfig.CurseChance.Value:0%} of the time, " +
+                $"and a cursed wave has a second curse {GauntletConfig.DoubleCurseChance.Value:0%} of the time ('8 - Curses' in the config).",
+                $"Apart from the curses, from wave {GauntletConfig.FirstHarpoonedWave.Value} a wave is harpooned (everyone chained together) " +
+                $"{GauntletConfig.HarpoonedChance.Value:0%} of the time ('7 - Harpooned'). 'arena chain' harpoons the next wave.",
+            };
+            List<Curse> off = GauntletCurses.All.Where(c => !GauntletConfig.CurseEnabled(c)).ToList();
+            if (off.Count > 0) lines.Add($"Turned off in the config: {GauntletCurses.List(off)}.");
+            if (activeCurses.Count > 0) lines.Add($"This wave: {GauntletCurses.List(activeCurses)}.");
+            if (Phase == RunPhase.Intermission) lines.Add(nextCurses.Count > 0 ? $"Wave {Wave}: {GauntletCurses.List(nextCurses)}." : $"Wave {Wave} isn't cursed.");
+            if (Phase == RunPhase.Intermission && harpoonNext) lines.Add($"Wave {Wave} is harpooned.");
+            else if (harpoonForced) lines.Add("Asked for, for the next wave: harpooned.");
+            if (forcedCurses.Count > 0) lines.Add($"Asked for, for the next wave: {GauntletCurses.List(forcedCurses)}.");
+            lines.Add("Curse the next wave with: arena curse <name|random|none>");
+            return string.Join("\n", lines.ToArray());
         }
 
         public string StopRun()
@@ -333,8 +422,11 @@ namespace ValhallaGauntlet.Run
                 ? $" [{CurrentPlan.Kind}, {CreatureCatalog.TierNames[CurrentPlan.Tier]}]"
                 : "";
             string timer = Phase == RunPhase.Intermission ? $" {Mathf.CeilToInt(PhaseTimer)}s" : "";
-            if (Chained) timer += " | CHAINED";
-            else if (ChainNext && Phase == RunPhase.Intermission) timer += " | next wave chained";
+            if (Chained) timer += " | HARPOONED";
+            else if (harpoonNext && Phase == RunPhase.Intermission) timer += " | next wave harpooned";
+            if (activeCurses.Count > 0) timer += $" | CURSED: {GauntletCurses.List(activeCurses)}";
+            else if (nextCurses.Count > 0 && Phase == RunPhase.Intermission) timer += $" | next wave cursed: {GauntletCurses.List(nextCurses)}";
+            if (!bait.IsNone()) timer += $" | delicious: {baitName}";
             string paused = Paused ? " | PAUSED: the host is too far away to spawn" : "";
             if (queue.Count > 0 && Phase == RunPhase.Spawning) timer += $" | next group of {groupSize} within {Mathf.CeilToInt(Mathf.Max(0f, groupTimer))}s";
             string fighting = string.Join(", ", fighters.Select(f => f.Name + (f.InFight ? "" : " (out)")).ToArray());
@@ -389,6 +481,7 @@ namespace ValhallaGauntlet.Run
                 if (!IsActive) return;
                 Maintain();
                 if (Chained) MaintainChains();
+                if (activeCurses.Count > 0) MaintainCurses();
                 SendHud();
             }
 
@@ -460,41 +553,302 @@ namespace ValhallaGauntlet.Run
             Jotunn.Logger.LogInfo($"{WavePlanner.Describe(CurrentPlan)} ({Difficulty}, sized for {count} fighter(s) in the fight, " +
                                   $"groups of {groupSize}, the next when {nextGroupWhenLeft} or fewer are left; run: {FighterNames()})");
 
-            string chained = "";
-            if (ChainNext)
-            {
-                ChainNext = false;
-                chained = StartChains()
-                    ? " CHAINED: stay together!"
-                    : " The chains stay off: there's nobody to chain you to.";
-            }
-
+            string cursed = StartHarpoon() + StartCurses();
             string biome = CreatureCatalog.TierNames[CurrentPlan.Tier];
             if (CurrentPlan.Kind == WaveKind.Boss)
             {
                 SpawnOrder boss = CurrentPlan.Orders.FirstOrDefault(o => o.Boss);
-                Announce($"Wave {Wave}: {DisplayName(boss)} leads the {biome} horde!{chained}");
+                Announce($"Wave {Wave}: {DisplayName(boss)} leads the {biome} horde!{cursed}");
             }
             else
             {
-                Announce($"Wave {Wave}: {biome}.{chained}");
+                Announce($"Wave {Wave}: {biome}.{cursed}");
             }
+
+            if (!bait.IsNone()) Announce($"{baitName} smells DELICIOUS! Every monster wants a bite.");
 
             SendHud();
         }
 
-        // ---- Chains
+        // ---- What the next wave brings: the chains, curses
 
-        /// <summary>Whether the coming wave is chained: the dice, or <c>arena chain</c>. It takes two fighters.</summary>
-        private void RollChains()
+        /// <summary>The coming wave, rolled at the start of the intermission: harpooned or not, and its curses, each on its own dice.</summary>
+        private void RollNextWave()
         {
-            bool dice = Wave >= GauntletConfig.FirstChainedWave.Value && rng.NextDouble() < GauntletConfig.ChainedWaveChance.Value;
-            ChainNext = (dice || chainForced) && fighters.Count >= 2;
-            chainForced = false;
+            RollHarpoon();
+            RollCurses();
         }
 
-        private string ChainNotice() =>
-            ChainNext ? $" Wave {Wave} is CHAINED: every fighter is chained to the next!" : "";
+        /// <summary>The coming wave's chains and curses, as announced.</summary>
+        private void AnnounceNextWave()
+        {
+            if (harpoonNext) Announce(HarpoonAnnouncement());
+            AnnounceCurses();
+        }
+
+        /// <summary>
+        /// Whether the coming wave is harpooned: from <c>FirstHarpoonedWave</c> on the dice may say so,
+        /// and <c>arena chain</c> may have asked. The chains take two fighters (bots count).
+        /// </summary>
+        private void RollHarpoon()
+        {
+            bool asked = harpoonForced;
+            harpoonForced = false;
+            harpoonNext = false;
+            if (fighters.Count < 2)
+            {
+                if (asked) Announce("No harpoons this time: the chains take two fighters. Add a bot with 'arena bots 1' before the next run.");
+                return;
+            }
+
+            harpoonNext = asked || (Wave >= GauntletConfig.FirstHarpoonedWave.Value && rng.NextDouble() < GauntletConfig.HarpoonedChance.Value);
+        }
+
+        private string HarpoonAnnouncement() =>
+            $"Wave {Wave} is HARPOONED: you'll all be chained together!" +
+            (GauntletConfig.Clothesline.Value ? " Spread the chain between you and charge them together to knock them flat." : "");
+
+        /// <summary>
+        /// <c>arena chain [none]</c>: harpoons the next wave whatever the dice say, or takes the
+        /// harpoons off it. During an intermission the coming wave gets it straight away; otherwise
+        /// the next wave that's rolled does.
+        /// </summary>
+        public string HarpoonNextWave(string arg)
+        {
+            if (!ZNet.instance || !ZNet.instance.IsServer()) return "Only the host can harpoon a wave.";
+            bool intermission = Phase == RunPhase.Intermission;
+            string typed = (arg ?? "").Trim().ToLowerInvariant();
+            if (typed == "none" || typed == "off" || typed == "clear")
+            {
+                harpoonForced = false;
+                if (!intermission || !harpoonNext) return "No harpoons are waiting for the next wave.";
+                harpoonNext = false;
+                Announce($"Wave {Wave} won't be harpooned after all.");
+                SendHud();
+                return $"Wave {Wave} is no longer harpooned.";
+            }
+
+            if (typed.Length > 0 && typed != "on") return "Use: arena chain (harpoon the next wave), or arena chain none.";
+            if (!intermission)
+            {
+                harpoonForced = true;
+                return (IsActive ? "The next wave will be harpooned." : "The first wave of the next run will be harpooned.") + " It takes two fighters; bots count.";
+            }
+
+            if (harpoonNext) return $"Wave {Wave} is already harpooned.";
+            if (fighters.Count < 2) return "The chains take two fighters. Add a bot with 'arena bots 1' before the next run.";
+            harpoonNext = true;
+            Announce(HarpoonAnnouncement());
+            SendHud();
+            return $"Wave {Wave} is harpooned.";
+        }
+
+        /// <summary>The wave starts: if it's harpooned, the chains go on. Returns the end of the wave's announcement.</summary>
+        private string StartHarpoon()
+        {
+            bool on = harpoonNext && StartChains();
+            if (harpoonNext && !on) Jotunn.Logger.LogInfo("Not enough fighters for the chains.");
+            harpoonNext = false;
+            return on ? " HARPOONED!" : "";
+        }
+
+        // ---- Curses
+
+        /// <summary>
+        /// The coming wave's curses: from <c>FirstCursedWave</c> on, the dice may curse it, and a
+        /// cursed wave may get a second curse. Whatever <c>arena curse</c> asked for is added.
+        /// </summary>
+        private void RollCurses()
+        {
+            nextCurses.Clear();
+            if (Wave >= GauntletConfig.FirstCursedWave.Value && rng.NextDouble() < GauntletConfig.CurseChance.Value)
+            {
+                AddRandomCurse();
+                if (rng.NextDouble() < GauntletConfig.DoubleCurseChance.Value) AddRandomCurse();
+            }
+
+            foreach (Curse curse in forcedCurses)
+            {
+                if (nextCurses.Contains(curse)) continue;
+                if (!CanCurse(curse, out string why, forced: true))
+                {
+                    Announce($"No {GauntletCurses.Name(curse)} this time: {why}");
+                    continue;
+                }
+
+                nextCurses.RemoveAll(c => GauntletCurses.IsWeather(curse) && GauntletCurses.IsWeather(c));
+                nextCurses.Add(curse);
+            }
+
+            forcedCurses.Clear();
+        }
+
+        private void AddRandomCurse()
+        {
+            List<Curse> pool = GauntletCurses.All.Where(c => !nextCurses.Contains(c) && CanCurse(c, out _)).ToList();
+            if (pool.Count > 0) nextCurses.Add(pool[rng.Next(pool.Count)]);
+        }
+
+        /// <summary>
+        /// Whether a curse can go on the coming wave: turned on in the config (unless asked for),
+        /// two fighters for the curses that need them, and one weather at most (one asked for
+        /// replaces the other).
+        /// </summary>
+        private bool CanCurse(Curse curse, out string why, bool forced = false)
+        {
+            string name = GauntletCurses.Name(curse);
+            why = null;
+            if (!forced && !GauntletConfig.CurseEnabled(curse)) why = $"{name} is turned off in the config.";
+            else if (GauntletCurses.NeedsTwo(curse) && fighters.Count < 2)
+                why = $"{name} takes two fighters. Add a bot with 'arena bots 1' before the next run.";
+            else if (!forced && GauntletCurses.IsWeather(curse) && nextCurses.Any(GauntletCurses.IsWeather))
+                why = "A wave has one weather at most.";
+            return why == null;
+        }
+
+        /// <summary>The coming wave's curses, if it has any, with what they do.</summary>
+        private void AnnounceCurses()
+        {
+            if (nextCurses.Count > 0) Announce(GauntletCurses.Announcement(Wave, nextCurses));
+        }
+
+        /// <summary>The wave starts: its curses go on. Returns the end of the wave's announcement.</summary>
+        private string StartCurses()
+        {
+            activeCurses.Clear();
+            bait = ZDOID.None;
+            baitName = "";
+            var dropped = new List<string>();
+            foreach (Curse curse in nextCurses)
+            {
+                if (StartCurse(curse)) activeCurses.Add(curse);
+                else dropped.Add(GauntletCurses.Name(curse));
+            }
+
+            nextCurses.Clear();
+            if (dropped.Count > 0) Jotunn.Logger.LogInfo($"Not enough fighters for: {string.Join(", ", dropped.ToArray())}.");
+            if (activeCurses.Count == 0) return "";
+
+            SendCurses();
+            Jotunn.Logger.LogInfo($"Wave {Wave} is cursed: {GauntletCurses.List(activeCurses)}.");
+            return $" CURSED: {GauntletCurses.List(activeCurses)}!";
+        }
+
+        private bool StartCurse(Curse curse)
+        {
+            switch (curse)
+            {
+                case Curse.Delicious:
+                    return PickBait();
+                case Curse.MusicalChairs:
+                    swapTimer = MusicalChairsInterval;
+                    swapWarned = false;
+                    return fighters.Count(f => f.WasAlive && !f.Self.IsNone()) >= 2;
+                default:
+                    return true;
+            }
+        }
+
+        private static float MusicalChairsInterval => Mathf.Max(10f, GauntletConfig.MusicalChairsSeconds.Value);
+
+        /// <summary>The curses that need the host: a new bait when the old one falls, the swaps.</summary>
+        private void MaintainCurses()
+        {
+            bool changed = false;
+            if (activeCurses.Contains(Curse.Delicious))
+            {
+                Fighter current = fighters.FirstOrDefault(f => !bait.IsNone() && f.Self == bait);
+                if (current == null || !current.WasAlive)
+                {
+                    string before = baitName;
+                    changed = PickBait();
+                    if (changed) Announce($"{(before.Length > 0 ? before + " is off the menu. " : "")}{baitName} smells DELICIOUS now!");
+                    else if (!bait.IsNone())
+                    {
+                        bait = ZDOID.None;
+                        baitName = "";
+                        changed = true;
+                    }
+                }
+            }
+
+            if (activeCurses.Contains(Curse.MusicalChairs))
+            {
+                swapTimer -= MaintenanceInterval;
+                bool company = fighters.Count(f => f.WasAlive && f.InFight) >= 2;
+                if (!swapWarned && swapTimer <= SwapWarningSeconds && company)
+                {
+                    swapWarned = true;
+                    Announce($"Musical chairs in {Mathf.CeilToInt(Mathf.Max(1f, swapTimer))}...");
+                }
+
+                if (swapTimer <= 0f)
+                {
+                    swapTimer = MusicalChairsInterval;
+                    swapWarned = false;
+                    SwapPlaces();
+                }
+            }
+
+            curseResendTimer -= MaintenanceInterval;
+            if (changed || curseResendTimer <= 0f) SendCurses();
+        }
+
+        /// <summary>Delicious: a fighter who's alive, picked at random, becomes every creature's favourite. False if there's none.</summary>
+        private bool PickBait()
+        {
+            List<Fighter> alive = fighters.Where(f => f.WasAlive && !f.Self.IsNone() && f.Self != bait).ToList();
+            if (alive.Count == 0) return false;
+            Fighter pick = alive[rng.Next(alive.Count)];
+            bait = pick.Self;
+            baitName = pick.Name;
+            return true;
+        }
+
+        /// <summary>
+        /// Musical Chairs: every fighter in the arena takes the place of another, and nobody keeps
+        /// their own. Those still on their way somewhere, and those waiting in the armory, sit it out.
+        /// </summary>
+        private void SwapPlaces()
+        {
+            List<Fighter> seated = fighters
+                .Where(f => f.WasAlive && f.InFight && !f.Self.IsNone() && f.Destination == null)
+                .OrderBy(_ => rng.Next())
+                .ToList();
+            if (seated.Count < 2) return;
+
+            var spots = seated.Select(f => f.Position).ToList();
+            for (int i = 0; i < seated.Count; i++)
+            {
+                Vector3 to = spots[(i + 1) % spots.Count] + Vector3.up * 0.3f;
+                Vector3 look = site.Center - to;
+                look.y = 0f;
+                Quaternion facing = look.sqrMagnitude > 0.01f ? Quaternion.LookRotation(look) : site.Facing;
+                Teleport(seated[i], to, facing);
+                seated[i].Position = to;
+            }
+
+            Announce("MUSICAL CHAIRS! Everyone swaps places!");
+        }
+
+        private void SendCurses()
+        {
+            curseResendTimer = CurseResendSeconds;
+            if (site != null) GauntletCurses.Send(activeCurses, bait, site.Center);
+        }
+
+        /// <summary>The wave is over (or the run): its curses lift, chains and all.</summary>
+        private void LiftCurses()
+        {
+            ReleaseChains();
+            bool had = activeCurses.Count > 0;
+            activeCurses.Clear();
+            bait = ZDOID.None;
+            baitName = "";
+            if (had && site != null) GauntletCurses.Send(activeCurses, bait, site.Center);
+        }
+
+        // ---- Chains (harpooned waves)
 
         /// <summary>Chains the fighters who are alive in a line, each to the next. False if there aren't two of them.</summary>
         private bool StartChains()
@@ -566,13 +920,14 @@ namespace ValhallaGauntlet.Run
         private void NextRound(string headline)
         {
             Wave++;
-            ReleaseChains();
+            LiftCurses();
             ArenaGate.Set(site.FindGate(), open: true, locked: false);
             Restock(cumulative: false, spoils: true);
             ReadyBots();
             BeginIntermission(GauntletConfig.Intermission.Value);
-            RollChains();
-            Announce($"{headline} The armory is open and restocked, with spoils in the chest. Wave {Wave} in {Mathf.CeilToInt(PhaseTimer)}s.{ChainNotice()}");
+            RollNextWave();
+            Announce($"{headline} The armory is open and restocked, with spoils in the chest. Wave {Wave} in {Mathf.CeilToInt(PhaseTimer)}s.");
+            AnnounceNextWave();
             SendHud();
         }
 
@@ -890,7 +1245,7 @@ namespace ValhallaGauntlet.Run
         private void End(string message)
         {
             DespawnAll();
-            ReleaseChains();
+            LiftCurses();
             foreach (Fighter bot in fighters.Where(f => f.IsBot)) GauntletBot.Despawn(bot.Body);
             if (site != null)
             {
@@ -929,7 +1284,7 @@ namespace ValhallaGauntlet.Run
             var score = new RunScore
             {
                 Headline = headline,
-                Hard = Difficulty == Difficulty.Hard,
+                Difficulty = Difficulty,
                 Wave = Wave,
                 WavesBeaten = wavesBeaten,
                 Seconds = Time.time - runStarted,
@@ -1002,11 +1357,14 @@ namespace ValhallaGauntlet.Run
                 Kills = Kills,
                 Boss = WavePlanner.KindFor(Wave, settings) == WaveKind.Boss,
                 Chained = Chained,
-                ChainNext = ChainNext,
+                HarpoonNext = !waveOn && harpoonNext,
+                Curses = GauntletCurses.List(waveOn ? activeCurses : nextCurses),
+                Bait = baitName,
+                SwapSeconds = waveOn && activeCurses.Contains(Curse.MusicalChairs) ? Mathf.Max(0f, swapTimer) : -1f,
                 Paused = Paused,
                 InFight = fighters.Count(f => f.InFight),
                 Fighters = fighters.Count,
-                Hard = Difficulty == Difficulty.Hard,
+                Difficulty = Difficulty,
                 NextGroupSeconds = Phase == RunPhase.Spawning && queue.Count > 0 ? Mathf.Max(0f, groupTimer) : -1f,
             };
 
@@ -1019,8 +1377,12 @@ namespace ValhallaGauntlet.Run
             Phase = RunPhase.Idle;
             CurrentPlan = null;
             Paused = false;
-            ChainNext = false;
             chains.Clear();
+            harpoonNext = false;
+            nextCurses.Clear();
+            activeCurses.Clear();
+            bait = ZDOID.None;
+            baitName = "";
             queue.Clear();
             mobs.Clear();
             fighters.Clear();

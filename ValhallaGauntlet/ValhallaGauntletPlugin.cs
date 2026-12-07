@@ -15,7 +15,7 @@ namespace ValhallaGauntlet
     {
         public const string PluginGUID = "com.valhallagauntlet.valheim";
         public const string PluginName = "ValhallaGauntlet";
-        public const string PluginVersion = "0.5.0";
+        public const string PluginVersion = "0.6.0";
 
         private void Awake()
         {
@@ -24,6 +24,7 @@ namespace ValhallaGauntlet
             new Harmony(PluginGUID).PatchAll();
             gameObject.AddComponent<GauntletRun>();
             gameObject.AddComponent<GauntletChains>();
+            gameObject.AddComponent<CurseEffects>();
             gameObject.AddComponent<Ui.GauntletHud>();
             Bots.BotPrefab.Register();
 #if DEBUG
