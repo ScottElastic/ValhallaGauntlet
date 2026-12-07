@@ -4,10 +4,12 @@ An open-source Valheim mod: an arena survival mode. Players fight wave after wav
 in a walled octagon, sometimes chained together and sometimes under random curses (drunk, on
 ice...), restocking gear and food and getting Rested in the armory between waves.
 
-**Status: 0.6.0** (waves, bosses, armory restocks with staves and eitr food, bots, spoils chest,
+**Status: 0.7.0** (waves, bosses, armory restocks with staves and eitr food, bots, spoils chest,
 repair stations, gear and skills put aside for the run, death rules, harpooned waves whose chains
-knock monsters down, eleven wave curses, a break room to rest in, waves that come out in groups,
-Easy, Normal and Hard difficulty, an on-screen wave display and a score screen).
+knock monsters down, sixteen wave curses, a break room to rest in, waves that come out in groups,
+Easy, Normal and Hard difficulty, an on-screen wave display and a score screen). A rune stone
+starts runs without the console, a ready bell shortens breaks, horns and biome music follow the
+action, and a fleeing Golden Fuling offers bonus treasure.
 Everyone who plays needs the mod. The player-facing
 description lives in [ValhallaGauntlet/README.md](ValhallaGauntlet/README.md) (it doubles as
 the Thunderstore page).
@@ -22,6 +24,7 @@ ValhallaGauntlet/              the BepInEx plugin
   GauntletConfig.cs            tuning knobs (server-synced, admin-only)
   Arena/
     ArenaLayout.cs             where every piece goes: pure geometry, no world access
+    ArenaProps.cs              the rune stone and ready bell: custom prefabs, interactions and host RPCs
     ArenaBuilder.cs            `arena build / rebuild / clear / info`: site check, clearing, terrain, placement
     ArenaPieces.cs             marks arena pieces, keeps them intact and their fires lit, crafting stations at level 4 (Harmony patches)
     KnownArenas.cs             the arenas each game has loaded, found by their tables; no wild spawns in or near an arena (patch on SpawnSystem)
@@ -34,7 +37,9 @@ ValhallaGauntlet/              the BepInEx plugin
     GauntletPlayers.cs         players as the host sees them; vanilla message and teleport RPCs, join/leave run RPCs
     RunSnapshot.cs             every player's side of a run: puts gear and skills aside, gives them back, tags tombstones and drops
     GauntletCurses.cs          the curse list: names, announcements, parsing `arena curse`, the curses RPC
-    CurseEffects.cs            every game's side of the curses: weather, hiccups, dropped weapons, and patches for drunk walking, ice, moon gravity, yeet, delicious and the gale
+    CurseEffects.cs            every game's side of the curses: weather, movement, damage, lifesteal, camera mirroring and timed lava
+    GoldenFuling.cs            the treasure runner: fleeing AI, gold appearance and network tags
+    GauntletSounds.cs          generated horns, bell and treasure effects, biome and boss music
     GauntletChains.cs          harpooned waves: the host's chain list, the pull on each game's own characters, the drawn line
     ChainClothesline.cs        a chain swept into a monster knocks it down (forced stagger, push, a little damage)
     GauntletScore.cs           HUD and score data sent to players; counts damage and kills (patch on Character.RPC_Damage)
@@ -106,6 +111,27 @@ for testing:
 
 The console's own `find tombstone` lists the tombstones nearby, to check a run clears its own.
 
+For 0.7.0, rebuild an existing test arena once with `arena rebuild` to add the rune stone and
+ready bell. Back up the test world and config before changing test settings. Check:
+
+- Rune stone: E starts on the displayed difficulty; Shift+E cycles difficulties while idle;
+  Shift+E twice within five seconds ends an active run. Check the record for each difficulty.
+- Ready bell: ring during a break, verify the HUD's ready count and five-second countdown.
+  Bots are already ready. A real second player is needed to check readiness and remote interactions.
+- Empty arena: leave the walls during a wave and verify the warning before the run ends.
+- Audio: wave-start horn, victory call, bell, biome music and boss music; check the per-player
+  sound settings and that ordinary music returns after leaving the arena or ending the run.
+- Golden Fuling: temporarily set `10 - Golden Fuling / Chance = 1` and `FirstWave = 1`.
+  Check fleeing without attacks, bonus chest loot on a kill, timeout and wave-end cleanup.
+  Restore the original config after testing.
+- New curses: use `arena curse none`, then `arena curse glass`, `dark`, `mirror`, `vampire`
+  or `lava` before the next wave. Check each effect, its boundary and cleanup at wave end.
+  Blackout should put torches on the table; Mirror should leave the HUD readable; Vampire
+  should drain only to a quarter of maximum health and heal on hits; lava should warn before
+  burning grounded fighters and monsters while sparing those in the air or on cover.
+
+These are validation steps, not a claim that the 0.7.0 playtest has been completed.
+
 A Release build (`dotnet build ValhallaGauntlet.sln -c Release`) writes a Thunderstore zip
 to `ValhallaGauntlet/bin/Release/`.
 
@@ -175,6 +201,10 @@ to `ValhallaGauntlet/bin/Release/`.
 6. Harpoons, curses, Easy and the break room (0.6.0: harpooned waves on their own dice, the
    clothesline, eleven wave curses, Easy difficulty, Rested between waves, weaker late bosses
    and meads against them; tried in game)
+7. Rune stone, ready bell, empty-arena warning, horns and biome music, Golden Fuling and five
+   more curses (0.7.0).
+
+See [ROADMAP.md](ROADMAP.md) for the next features in priority order and the deferred ideas.
 
 ## Contributing
 

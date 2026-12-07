@@ -18,6 +18,11 @@ namespace ValhallaGauntlet.Run
         Delicious,
         MusicalChairs,
         Gale,
+        GlassCannon,
+        Blackout,
+        Mirror,
+        Vampire,
+        FloorIsLava,
     }
 
     /// <summary>
@@ -38,11 +43,16 @@ namespace ValhallaGauntlet.Run
 
         public static readonly Curse[] All = (Curse[])System.Enum.GetValues(typeof(Curse));
 
+        /// <summary>The host's shared-clock start of the current lava curse, including its grace period.</summary>
+        private static double lavaStartedAt = double.NegativeInfinity;
+
         public static string Name(Curse curse) => curse switch
         {
             Curse.IceRink => "Ice Rink",
             Curse.MoonGravity => "Moon Gravity",
             Curse.MusicalChairs => "Musical Chairs",
+            Curse.GlassCannon => "Glass Cannon",
+            Curse.FloorIsLava => "Floor is Lava",
             _ => curse.ToString(),
         };
 
@@ -60,14 +70,19 @@ namespace ValhallaGauntlet.Run
             Curse.Delicious => "one fighter smells delicious and every monster wants a bite",
             Curse.MusicalChairs => $"fighters swap places every {Mathf.RoundToInt(GauntletConfig.MusicalChairsSeconds.Value)} seconds",
             Curse.Gale => "a howling wind shoves everyone around the arena",
+            Curse.GlassCannon => "every hit does double damage, yours and theirs",
+            Curse.Blackout => "the sun goes out, so take a torch from the table and keep near the braziers",
+            Curse.Mirror => "the world is mirrored, so left is right",
+            Curse.Vampire => "your health drains away, and every hit you land heals you",
+            Curse.FloorIsLava => "now and then the floor turns to lava, so jump, and watch the monsters burn",
             _ => "",
         };
 
         /// <summary>Curses that take two fighters (bots count): someone to pick between, to swap with.</summary>
         public static bool NeedsTwo(Curse curse) => curse is Curse.Delicious or Curse.MusicalChairs;
 
-        /// <summary>A wave has one weather at most.</summary>
-        public static bool IsWeather(Curse curse) => curse is Curse.Blizzard or Curse.Rain;
+        /// <summary>A wave has one weather at most: each of these sets the sky over the arena.</summary>
+        public static bool IsWeather(Curse curse) => curse is Curse.Blizzard or Curse.Rain or Curse.Blackout;
 
         /// <summary>"Hiccups + Moon Gravity".</summary>
         public static string List(IEnumerable<Curse> curses) => string.Join(" + ", curses.Select(Name).ToArray());
@@ -83,6 +98,14 @@ namespace ValhallaGauntlet.Run
             ["wind"] = Curse.Gale,
             ["windy"] = Curse.Gale,
             ["windstorm"] = Curse.Gale,
+            ["glass"] = Curse.GlassCannon,
+            ["dark"] = Curse.Blackout,
+            ["darkness"] = Curse.Blackout,
+            ["night"] = Curse.Blackout,
+            ["mirrored"] = Curse.Mirror,
+            ["vampiric"] = Curse.Vampire,
+            ["lava"] = Curse.FloorIsLava,
+            ["floor"] = Curse.FloorIsLava,
         };
 
         /// <summary>A curse by name as typed: "ice", "ice rink", "IceRink", "moon", "chairs", "wind"...</summary>
@@ -131,11 +154,15 @@ namespace ValhallaGauntlet.Run
         public static void Send(IList<Curse> curses, ZDOID bait, Vector3 arenaCenter)
         {
             if (ZRoutedRpc.instance == null) return;
+            if (!curses.Contains(Curse.FloorIsLava)) lavaStartedAt = double.NegativeInfinity;
+            else if (double.IsNegativeInfinity(lavaStartedAt))
+                lavaStartedAt = ZNet.instance ? ZNet.instance.GetTimeSeconds() : Time.time;
             var pkg = new ZPackage();
             pkg.Write(arenaCenter);
             pkg.Write(bait);
             pkg.Write(curses.Count);
             foreach (Curse curse in curses) pkg.Write((int)curse);
+            pkg.Write(lavaStartedAt);
             ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.Everybody, CursesRpc, pkg);
         }
 
@@ -144,6 +171,7 @@ namespace ValhallaGauntlet.Run
         public static void RegisterRpc()
         {
             CurseEffects.Reset();
+            lavaStartedAt = double.NegativeInfinity;
             ZRoutedRpc.instance.Register<ZPackage>(CursesRpc, (sender, pkg) =>
             {
                 if (!RunSnapshot.FromHost(sender)) return;
@@ -152,7 +180,8 @@ namespace ValhallaGauntlet.Run
                 int count = pkg.ReadInt();
                 var curses = new List<Curse>();
                 for (int i = 0; i < count; i++) curses.Add((Curse)pkg.ReadInt());
-                CurseEffects.Receive(curses, bait, center);
+                double lavaStart = pkg.ReadDouble();
+                CurseEffects.Receive(curses, bait, center, lavaStart);
             });
         }
     }

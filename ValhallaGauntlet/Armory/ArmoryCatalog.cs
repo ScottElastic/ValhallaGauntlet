@@ -143,6 +143,12 @@ namespace ValhallaGauntlet.Armory
         /// <summary>Chance that a spoil is an upgraded (2 or 3 star) copy of the tier's gear instead.</summary>
         public const double UpgradeChance = 0.3;
 
+        /// <summary>The same, for the Golden Fuling's hoard: richer.</summary>
+        public const double HoardUpgradeChance = 0.5;
+
+        /// <summary>Blackout: one for each fighter on the table.</summary>
+        public const string Torch = "Torch";
+
         /// <summary>Arrows for the tier, handed out every wave once a bow has been.</summary>
         public static readonly string[] Arrows =
         {

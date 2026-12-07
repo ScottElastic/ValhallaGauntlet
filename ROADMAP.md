@@ -1,0 +1,47 @@
+# Valhalla Gauntlet roadmap
+
+What's planned after 0.7.0, in priority order. 0.7.0 adds the rune stone, the ready bell, the
+empty-arena warning, war horns and biome/boss music, the Golden Fuling, and five new curses
+(Glass Cannon, Blackout, Mirror, Vampire, Floor is Lava).
+
+## Next up
+
+1. **Vote on a curse for a reward.** Between waves, fighters vote to take on an extra curse for
+   the next wave. If the vote passes, the wave pays better: more spoils, or a better shot at
+   starred gear.
+2. **Pick a perk each break.** Each fighter picks one of three perks between waves (more
+   damage, faster stamina, a bigger health pool and so on). It ties into the curse vote: taking
+   on curses earns extra perk picks.
+3. **Arena traps.** Things in the arena that hurt monsters and fighters alike, such as spike
+   strips, fire jets and swinging logs. Some are always there; others turn up as the waves go on.
+4. **Gallery for fallen fighters.** A fighter who goes down watches the rest of the wave from a
+   spectator's seat (a free camera, or following a teammate) until the next break.
+5. **Ragnarök waves.** Mixed-biome waves that bring monsters from several biomes at once.
+6. **More than one boss.** Instead of Boss Rush: a chance that a boss wave brings two of the
+   boss, splitting its health between them. For example, two Eikthyrs at 25% each instead of
+   one at 50%, or two Bonemasses at 12.5% each.
+7. **Monster traits (later).** Random traits on monsters, such as fast, armored, explosive or
+   vampiric. They could also come in as a curse.
+
+## Tabled / not planned
+
+- Smarter bots
+- Points and a leaderboard (the current scoreboard is enough for now)
+- Seeded challenge runs
+- Achievements
+- Hecklers
+- Translations
+- Boss Rush (replaced by the multi-boss chance above)
+
+## Release and multiplayer work
+
+These are outside this feature pass; they do not need to wait for every feature above:
+
+- **Real two-player test.** Check remote rune-stone and bell interactions, readiness after a
+  disconnect or death, curse effects and cleanup, chains, rejoining, the HUD and treasure rewards.
+  Bots cannot validate the network behavior.
+- **Thunderstore release.** Check the packaged README and icon, install the release zip in a
+  clean mod-manager profile, then publish when the build is ready.
+- **Dedicated servers (unranked, longer term).** Runs currently require a player-hosted world.
+  Support a headless host and test starting, stopping, reconnecting and cleanup without a local
+  host character.

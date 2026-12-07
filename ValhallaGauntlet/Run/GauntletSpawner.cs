@@ -198,6 +198,7 @@ namespace ValhallaGauntlet.Run
             {
                 if (__instance.IsPlayer() || GetRunId(__instance) == 0) return;
                 ApplyArenaRules(__instance);
+                if (GoldenFuling.Is(__instance)) GoldenFuling.MakeGolden(__instance);
             }
         }
     }

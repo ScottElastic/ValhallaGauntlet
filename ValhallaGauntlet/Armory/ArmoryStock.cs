@@ -156,11 +156,29 @@ namespace ValhallaGauntlet.Armory
         /// wave) copy of gear the tier has handed out. They pile up until someone takes them.
         /// </summary>
         private static List<string> AddSpoils(ArenaSite site, Dictionary<string, ZNetView> roles, int wave, int tier,
-            int people, System.Random rng)
+            int people, System.Random rng) =>
+            AddSpoils(site, roles, wave, tier, Mathf.Max(0, GauntletConfig.SpoilsPerPlayer.Value) * people,
+                ArmoryCatalog.UpgradeChance, rng);
+
+        /// <summary>
+        /// The Golden Fuling's hoard, in the spoils chest: two treasures per fighter (three at
+        /// least), half of them starred copies of the tier's gear. Returns what it added.
+        /// </summary>
+        public static List<string> AddHoard(ArenaSite site, int wave, int people, System.Random rng)
+        {
+            int tier = Waves.WavePlanner.TierFor(wave, GauntletConfig.ToWaveSettings());
+            return AddSpoils(site, site.FindRoles(), wave, tier, Mathf.Max(3, 2 * people), ArmoryCatalog.HoardUpgradeChance, rng);
+        }
+
+        /// <summary>
+        /// <paramref name="count"/> treasures in the spoils chest: picks from the tier's spoils,
+        /// or (with <paramref name="upgradeChance"/>) a starred copy of gear the tier has handed out.
+        /// </summary>
+        private static List<string> AddSpoils(ArenaSite site, Dictionary<string, ZNetView> roles, int wave, int tier,
+            int count, double upgradeChance, System.Random rng)
         {
             var added = new List<string>();
-            int count = Mathf.Max(0, GauntletConfig.SpoilsPerPlayer.Value) * people;
-            if (count == 0) return added;
+            if (count <= 0) return added;
 
             (string Prefab, int Stack)[] pool = ArmoryCatalog.Spoils[Mathf.Min(tier, ArmoryCatalog.Spoils.Length - 1)];
             int per = Mathf.Max(1, GauntletConfig.WavesPerTier.Value);
@@ -173,7 +191,7 @@ namespace ValhallaGauntlet.Armory
             for (int i = 0; i < count; i++)
             {
                 ItemDrop.ItemData item;
-                if (upgradable.Count > 0 && rng.NextDouble() < ArmoryCatalog.UpgradeChance)
+                if (upgradable.Count > 0 && rng.NextDouble() < upgradeChance)
                 {
                     item = MakeItem(upgradable[rng.Next(upgradable.Count)], 1, stars);
                 }
@@ -567,6 +585,37 @@ namespace ValhallaGauntlet.Armory
             if (!drop) return;
             drop.m_nview.GetZDO().Set(RestockKey, 1);
             drop.m_autoPickup = false;
+        }
+
+        /// <summary>
+        /// <paramref name="count"/> of an item at the two ends of the armory table, clear of the
+        /// food (for Blackout's torches). They go with the next restock like everything else
+        /// there. Returns how many it put out.
+        /// </summary>
+        public static int PutOnTableEnd(ArenaSite site, string prefabName, int count)
+        {
+            Dictionary<string, ZNetView> roles = site.FindRoles();
+            roles.TryGetValue(ArenaLayout.RoleTable, out ZNetView table);
+            Transform t = table ? table.transform : null;
+            Vector3 center = t ? t.position : site.ToWorld(site.Layout.ArmoryCenter);
+            Vector3 length = t ? t.right : site.Facing * Vector3.right;
+            Vector3 width = t ? t.forward : site.Facing * Vector3.forward;
+            float top = TableTop(table, center.y + 1f);
+
+            int placed = 0;
+            for (int i = 0; i < count; i++)
+            {
+                ItemDrop.ItemData item = MakeItem(prefabName, 1);
+                if (item == null) break;
+                float x = (i & 1) == 0 ? 2.95f : -2.95f;
+                float z = ((i / 2) % 3 - 1) * 0.3f;
+                Vector3 position = center + length * x + width * z;
+                position.y = top + 0.15f;
+                DropAt(item, position);
+                placed++;
+            }
+
+            return placed;
         }
 
         private static float TableTop(ZNetView table, float fallback)

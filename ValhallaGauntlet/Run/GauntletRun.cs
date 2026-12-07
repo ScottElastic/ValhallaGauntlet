@@ -201,6 +201,25 @@ namespace ValhallaGauntlet.Run
         private int startWave;
         private bool skipped;
 
+        /// <summary>Fighters who have rung the ready bell this intermission.</summary>
+        private readonly HashSet<Fighter> ready = new HashSet<Fighter>();
+
+        /// <summary>Fighters have been told the run will end if nobody gets back into the arena.</summary>
+        private bool emptyWarned;
+
+        /// <summary>The coming wave is Blackout and the table has its torches.</summary>
+        private bool torchesOut;
+
+        // The Golden Fuling: when in the wave it turns up (below 0, it doesn't), the creature, how
+        // long it has left, where it was last seen, and who landed the killing blow.
+        private float waveClock;
+        private float fulingAt = -1f;
+        private ZDOID fuling = ZDOID.None;
+        private float fulingLeft;
+        private bool fulingWarned;
+        private Vector3 fulingSeen;
+        private string fulingCatcher;
+
         private void Awake()
         {
             Instance = this;
@@ -208,18 +227,23 @@ namespace ValhallaGauntlet.Run
 
         // ---- Commands
 
-        public string StartRun(int startWave, Difficulty? difficulty = null)
+        /// <param name="near">Where the run was asked for: the rune stone. Without it, the host's own player, from the console.</param>
+        public string StartRun(int startWave, Difficulty? difficulty = null, Vector3? near = null)
         {
             if (!ZNet.instance || !ZNetScene.instance) return "Load a world first.";
             if (!ZNet.instance.IsServer()) return "Only the host can start a run.";
             if (ZNet.instance.IsDedicated()) return "Runs on dedicated servers aren't supported yet. Host the world from your game.";
 
             Player player = Player.m_localPlayer;
-            if (!player) return "You need to be in a world to start a run.";
-            if (player.IsDead()) return "You can't start a run while dead.";
+            if (near == null)
+            {
+                if (!player) return "You need to be in a world to start a run.";
+                if (player.IsDead()) return "You can't start a run while dead.";
+            }
+
             if (IsActive) return $"A run is already on (wave {Wave}). Type 'arena stop' first.";
 
-            ArenaSite found = ArenaSite.Find(player.transform.position);
+            ArenaSite found = ArenaSite.Find(near ?? player.transform.position);
             if (found == null) return $"No arena within {ArenaBuilder.SearchRadius:0} m. Build one with: arena build";
 
             GauntletPlayers.Collect(players);
@@ -240,6 +264,7 @@ namespace ValhallaGauntlet.Run
             lastBeaten = 0;
             Paused = false;
             emptySeconds = 0f;
+            emptyWarned = false;
             lastDeathTime = float.NegativeInfinity;
             maintenanceTimer = 0f;
             bowGiven = false;
@@ -300,12 +325,136 @@ namespace ValhallaGauntlet.Run
             RollNextWave();
 
             string mode = Difficulty == Difficulty.Normal ? "" : $" on {Difficulty.ToString().ToUpperInvariant()}";
-            Announce($"The gauntlet begins{mode}! Gear up in the armory. Wave {Wave} in {Mathf.CeilToInt(PhaseTimer)}s.");
+            Announce($"The gauntlet begins{mode}! Gear up in the armory, and ring the bell by the gate when you're ready. " +
+                     $"Wave {Wave} in {Mathf.CeilToInt(PhaseTimer)}s.");
             AnnounceNextWave();
             AnnounceBossMead(bossMead);
             SendHud();
             string unplaced = BotCount > bots ? $" Only {bots} of {BotCount} bots fit: the armory has {site.Layout.Stations} stations." : "";
             return $"Run started on {Difficulty} at wave {Wave} with {fighters.Count} fighter(s): {FighterNames()}.{unplaced}";
+        }
+
+        // ---- The rune stone and the ready bell (see ArenaProps)
+
+        /// <summary>
+        /// Someone used the rune stone: begin a run there, on the difficulty it shows; change that
+        /// difficulty (the config's, shown on every game's stone); or end the run.
+        /// </summary>
+        public void OnRuneStone(long sender, ArenaProps.StoneAction action, Vector3 at)
+        {
+            if (!TryPropAsker(sender, at, ArenaLayout.RoleRuneStone, out GauntletPlayer who)) return;
+            switch (action)
+            {
+                case ArenaProps.StoneAction.Start:
+                    if (IsActive)
+                    {
+                        GauntletPlayers.Message(who, MessageHud.MessageType.Center, $"The gauntlet is already on: wave {Wave}.");
+                        return;
+                    }
+
+                    string result = StartRun(1, null, at);
+                    Jotunn.Logger.LogInfo($"{who.Name} began a run at the rune stone: {result}");
+                    if (!IsActive) GauntletPlayers.Message(who, MessageHud.MessageType.Center, result);
+                    return;
+
+                case ArenaProps.StoneAction.NextDifficulty:
+                    if (IsActive) return;
+                    Difficulty next = (Difficulty)(((int)GauntletConfig.DefaultDifficulty.Value + 1) % 3);
+                    GauntletConfig.DefaultDifficulty.Value = next;
+                    GauntletPlayers.Message(who, MessageHud.MessageType.Center,
+                        $"The gauntlet will be {next.ToString().ToUpperInvariant()}. {ArenaCommand.DescribeDifficulty(next)}".TrimEnd());
+                    return;
+
+                case ArenaProps.StoneAction.End:
+                    if (IsActive) End($"{who.Name} ended the gauntlet at the rune stone. You reached wave {Wave} with {Kills} kills.");
+                    return;
+            }
+        }
+
+        /// <summary>
+        /// Someone rang the ready bell. Everyone near hears it. Between waves, a fighter who rings it
+        /// is ready; once every fighter who's alive is, the wave starts in <c>ReadySeconds</c>.
+        /// </summary>
+        public void OnBell(long sender, Vector3 at)
+        {
+            if (!TryPropAsker(sender, at, ArenaLayout.RoleBell, out GauntletPlayer who)) return;
+            GauntletSounds.Broadcast(GauntletSound.Bell, at);
+            if (!IsActive)
+            {
+                GauntletPlayers.Message(who, MessageHud.MessageType.Center, "No run is on. Begin one at the rune stone on the other side of the gate.");
+                return;
+            }
+
+            Fighter fighter = fighters.FirstOrDefault(f => !f.IsBot && f.PeerId == who.PeerId);
+            if (fighter == null)
+            {
+                GauntletPlayers.Message(who, MessageHud.MessageType.Center, "Only this run's fighters can call the next wave.");
+                return;
+            }
+
+            if (Phase != RunPhase.Intermission) return;
+            List<Fighter> needed = ReadyNeeded();
+            if (!needed.Contains(fighter)) return;
+            if (!ready.Add(fighter))
+            {
+                GauntletPlayers.Message(who, MessageHud.MessageType.Center,
+                    $"You're ready. Waiting for the others: {ready.Count(needed.Contains)} of {needed.Count}.");
+                return;
+            }
+
+            int count = ready.Count(needed.Contains);
+            if (!TryStartReadyWave() && count < needed.Count)
+            {
+                Announce($"{fighter.Name} is ready ({count} of {needed.Count}). Ring the bell by the gate when you are.");
+            }
+
+            SendHud();
+        }
+
+        /// <summary>The fighters the bell waits for: the players who are alive. Bots are always ready.</summary>
+        private List<Fighter> ReadyNeeded() => fighters.Where(f => !f.IsBot && f.WasAlive).ToList();
+
+        /// <summary>Recheck the bell's quorum after a vote, death, disconnect or respawn.</summary>
+        private bool TryStartReadyWave()
+        {
+            if (Phase != RunPhase.Intermission) return false;
+            List<Fighter> needed = ReadyNeeded();
+            if (needed.Count == 0 || !needed.All(ready.Contains)) return false;
+            float seconds = Mathf.Max(0f, GauntletConfig.ReadySeconds.Value);
+            if (PhaseTimer <= seconds) return true;
+            PhaseTimer = seconds;
+            warned = true;
+            Announce($"Everyone's ready! Wave {Wave} in {Mathf.CeilToInt(PhaseTimer)}s.");
+            return true;
+        }
+
+        /// <summary>Only a living player near the actual arena prop may operate it.</summary>
+        private bool TryPropAsker(long sender, Vector3 at, string role, out GauntletPlayer who)
+        {
+            who = default;
+            if (!ZNetScene.instance || ZRoutedRpc.instance == null) return false;
+            bool local = sender == ZRoutedRpc.instance.m_id;
+            GauntletPlayers.Collect(players);
+            bool found = false;
+            foreach (GauntletPlayer p in players)
+            {
+                if (!(local ? p.IsLocal : p.PeerId == sender)) continue;
+                who = p;
+                found = true;
+                break;
+            }
+
+            // Include collider size and a little network movement in the reach allowance.
+            if (!found || !who.Alive || !(Vector3.Distance(who.Position, at) <= 10f)) return false;
+            foreach (ZNetView prop in ArenaBuilder.Within(at, 0.5f))
+            {
+                if (!ArenaPieces.IsArena(prop) || Vector3.Distance(prop.transform.position, at) > 0.5f) continue;
+                ZDO zdo = prop.GetZDO();
+                if (zdo.GetString(ArenaPieces.RoleKey) != role) continue;
+                if (IsActive && (!site.FindRoles().TryGetValue(role, out ZNetView activeProp) || activeProp != prop)) continue;
+                return true;
+            }
+            return false;
         }
 
         /// <summary>How many bots join the next run.</summary>
@@ -380,6 +529,7 @@ namespace ValhallaGauntlet.Run
             nextCurses.RemoveAll(c => GauntletCurses.IsWeather(curse) && GauntletCurses.IsWeather(c));
             nextCurses.Add(curse);
             AnnounceCurses();
+            HandOutTorches();
             SendHud();
             return $"Wave {Wave} is cursed: {GauntletCurses.List(nextCurses)}.";
         }
@@ -526,6 +676,7 @@ namespace ValhallaGauntlet.Run
 
                 case RunPhase.Spawning:
                     if (Paused) break;
+                    UpdateFuling(dt);
                     groupTimer -= dt;
                     sinceGroup += dt;
                     bool thinnedOut = sinceGroup >= MinGroupGap && AliveCount <= nextGroupWhenLeft;
@@ -534,6 +685,7 @@ namespace ValhallaGauntlet.Run
                     break;
 
                 case RunPhase.Fighting:
+                    if (!Paused) UpdateFuling(dt);
                     if (queue.Count > 0)
                     {
                         Phase = RunPhase.Spawning; // runaways sent back to the queue
@@ -543,6 +695,7 @@ namespace ValhallaGauntlet.Run
                         DespawnAll(); // whatever joined the wave goes with it
                         wavesBeaten++;
                         lastBeaten = Wave;
+                        GauntletSounds.Broadcast(GauntletSound.Victory, site.Center);
                         NextRound($"Wave {Wave} beaten!");
                     }
 
@@ -555,12 +708,16 @@ namespace ValhallaGauntlet.Run
             Phase = RunPhase.Intermission;
             PhaseTimer = Mathf.Max(0f, seconds);
             warned = PhaseTimer <= WarningSeconds + 2f;
+            ready.Clear();
+            torchesOut = false;
         }
 
         private void BeginWave()
         {
             ArenaGate.Set(site.FindGate(), open: false, locked: true);
+            GauntletSounds.Broadcast(GauntletSound.WarHorn, site.Center);
             SendOutOfArmory();
+            RollFuling();
             foreach (Fighter bot in fighters.Where(f => f.IsBot)) GauntletBot.SetFighting(bot.Body, true);
 
             int count = Mathf.Max(1, fighters.Count(f => f.InFight));
@@ -604,6 +761,113 @@ namespace ValhallaGauntlet.Run
         {
             RollHarpoon();
             RollCurses();
+            HandOutTorches();
+        }
+
+        /// <summary>Blackout: a torch on the table for every fighter, once the coming wave is known to be dark.</summary>
+        private void HandOutTorches()
+        {
+            if (torchesOut || Phase != RunPhase.Intermission || !nextCurses.Contains(Curse.Blackout)) return;
+            torchesOut = true;
+            int placed = ArmoryStock.PutOnTableEnd(site, ArmoryCatalog.Torch, fighters.Count(f => !f.IsBot));
+            Jotunn.Logger.LogInfo($"Blackout ahead: {placed} torch(es) on the table.");
+        }
+
+        // ---- The Golden Fuling
+
+        /// <summary>Whether a Golden Fuling turns up in this wave, and when.</summary>
+        private void RollFuling()
+        {
+            waveClock = 0f;
+            fuling = ZDOID.None;
+            fulingCatcher = null;
+            bool turnsUp = Wave >= GauntletConfig.FirstGoldenFulingWave.Value && rng.NextDouble() < GauntletConfig.GoldenFulingChance.Value;
+            fulingAt = turnsUp ? 8f + (float)rng.NextDouble() * 14f : -1f;
+        }
+
+        /// <summary>The wave's clock, for the Golden Fuling's entrance.</summary>
+        private void UpdateFuling(float dt)
+        {
+            waveClock += dt;
+            if (fulingAt < 0f || waveClock < fulingAt || openPens.Count == 0) return;
+            fulingAt = -1f;
+
+            int pen = openPens[rng.Next(openPens.Count)];
+            Character c = GoldenFuling.Spawn(site, GauntletSpawner.BossPoint(site, pen), runId,
+                WavePlanner.TierFor(Wave, GauntletConfig.ToWaveSettings()));
+            if (!c) return;
+
+            fuling = c.GetZDOID();
+            fulingSeen = c.transform.position;
+            fulingLeft = Mathf.Max(10f, GauntletConfig.GoldenFulingSeconds.Value);
+            fulingWarned = false;
+            GauntletSounds.Broadcast(GauntletSound.Coins, fulingSeen);
+            Announce($"A GOLDEN FULING scurries into the arena! Catch it within {Mathf.RoundToInt(fulingLeft)} seconds and its hoard is yours!");
+        }
+
+        /// <summary>Once a second: the Golden Fuling caught, getting away, or gone.</summary>
+        private void MaintainFuling()
+        {
+            if (fuling.IsNone() || ZDOMan.instance == null) return;
+            ZDO zdo = ZDOMan.instance.GetZDO(fuling);
+            if (zdo == null)
+            {
+                fuling = ZDOID.None;
+                return;
+            }
+
+            if (zdo.GetFloat(ZDOVars.s_health, 1f) <= 0f)
+            {
+                RecordTreasureDeath(fuling, runId);
+                return;
+            }
+
+            fulingSeen = zdo.GetPosition();
+            fulingLeft -= MaintenanceInterval;
+            if (!fulingWarned && fulingLeft <= 10f)
+            {
+                fulingWarned = true;
+                Announce("The Golden Fuling is getting away!");
+            }
+
+            if (fulingLeft <= 0f) FulingEscapes("The Golden Fuling got away with its hoard!");
+        }
+
+        private void FulingCaught()
+        {
+            List<string> hoard = ArmoryStock.AddHoard(site, Wave, fighters.Count, rng);
+            GauntletSounds.Broadcast(GauntletSound.Coins, fulingSeen);
+            string who = string.IsNullOrEmpty(fulingCatcher) ? "You" : fulingCatcher;
+            Announce($"{who} caught the Golden Fuling! Its hoard is in the spoils chest: {hoard.Count} treasures.");
+            Jotunn.Logger.LogInfo($"Golden Fuling caught by {who}: {string.Join(", ", hoard.ToArray())}");
+        }
+
+        /// <summary>A confirmed runner death pays once, before wave cleanup can remove its body.</summary>
+        public void RecordTreasureDeath(ZDOID victim, int run)
+        {
+            if (!IsActive || run != runId || fuling.IsNone() || victim != fuling) return;
+            ZDO zdo = ZDOMan.instance?.GetZDO(fuling);
+            if (zdo != null) fulingSeen = zdo.GetPosition();
+            fuling = ZDOID.None;
+            FulingCaught();
+        }
+
+        /// <summary>The Golden Fuling vanishes, if it's still about. <paramref name="message"/> is announced if it was.</summary>
+        private void FulingEscapes(string message)
+        {
+            fulingAt = -1f;
+            if (fuling.IsNone()) return;
+            ZDO zdo = ZDOMan.instance?.GetZDO(fuling);
+            if (zdo != null && zdo.GetFloat(ZDOVars.s_health, 1f) <= 0f)
+            {
+                RecordTreasureDeath(fuling, runId);
+                return;
+            }
+            fuling = ZDOID.None;
+            if (zdo == null) return;
+            GauntletSounds.Broadcast(GauntletSound.Vanish, zdo.GetPosition() + Vector3.up);
+            GauntletSpawner.Destroy(zdo);
+            if (message != null) Announce(message);
         }
 
         /// <summary>The coming wave's chains and curses, as announced.</summary>
@@ -960,6 +1224,7 @@ namespace ValhallaGauntlet.Run
         /// <summary>The next round: open the gate, restock, and count down.</summary>
         private void NextRound(string headline)
         {
+            FulingEscapes("The Golden Fuling slipped away with the end of the wave.");
             Wave++;
             LiftCurses();
             ArenaGate.Set(site.FindGate(), open: true, locked: false);
@@ -1062,6 +1327,7 @@ namespace ValhallaGauntlet.Run
                     f.Character = p.Character;
                     if (f.WasAlive && !p.Alive)
                     {
+                        ready.Remove(f);
                         lastDeathTime = Time.time;
                         f.Deaths++;
                         Announce($"{f.Name} has fallen!");
@@ -1079,19 +1345,24 @@ namespace ValhallaGauntlet.Run
 
                 if (!found)
                 {
+                    ready.Remove(f);
                     if (f.InFight) Announce($"{f.Name} has left.");
                     f.InFight = false;
                     f.WasAlive = false;
                 }
             }
 
+            TryStartReadyWave();
+
             if (fighters.Any(f => f.InFight))
             {
                 emptySeconds = 0f;
+                emptyWarned = false;
             }
             else
             {
                 emptySeconds += MaintenanceInterval;
+                WarnEmptyArena();
                 if (emptySeconds >= GauntletConfig.WipeGraceSeconds.Value)
                 {
                     bool wiped = Time.time - lastDeathTime < RecentDeathSeconds;
@@ -1119,11 +1390,35 @@ namespace ValhallaGauntlet.Run
         }
 
         /// <summary>
+        /// Nobody's in the arena and the run is counting down to its end. Fighters who are alive
+        /// and outside the walls could still get back in, so they're told, once at the start and
+        /// once near the end. A wipe, or fighters waiting behind the locked gate, gets no warning:
+        /// nobody can do anything about it.
+        /// </summary>
+        private void WarnEmptyArena()
+        {
+            float grace = GauntletConfig.WipeGraceSeconds.Value;
+            float left = grace - emptySeconds;
+            if (left <= 0f) return;
+            List<Fighter> outside = fighters.Where(f => !f.IsBot && f.WasAlive && !site.Contains(f.Position, 3f)).ToList();
+            if (outside.Count == 0) return;
+
+            bool first = !emptyWarned;
+            bool last = left <= 5f && left + MaintenanceInterval > 5f && grace >= 8f;
+            if (!first && !last) return;
+            emptyWarned = true;
+
+            string names = string.Join(" and ", outside.Select(f => f.Name).ToArray());
+            Announce($"Nobody's in the arena! {names}, get back in: the gauntlet ends in {Mathf.CeilToInt(left)} seconds.");
+        }
+
+        /// <summary>
         /// Counts kills, sends runaways and frozen creatures back to the pens, and keeps the rest
         /// hunting. Only the wave's own creatures count as kills: the Elder's roots die on their own.
         /// </summary>
         private void Maintain()
         {
+            MaintainFuling();
             for (int i = mobs.Count - 1; i >= 0; i--)
             {
                 Mob mob = mobs[i];
@@ -1301,6 +1596,7 @@ namespace ValhallaGauntlet.Run
         private void End(string message)
         {
             DespawnAll();
+            FulingEscapes(null);
             LiftCurses();
             foreach (Fighter bot in fighters.Where(f => f.IsBot)) GauntletBot.Despawn(bot.Body);
             if (site != null)
@@ -1385,13 +1681,18 @@ namespace ValhallaGauntlet.Run
         /// A hit on one of the run's creatures, measured by the game that owns it: credited to the
         /// fighter (player or bot) who landed it. Summons and anything else go uncredited.
         /// </summary>
-        public void RecordHit(ZDOID attacker, int run, float damage, bool kill)
+        public void RecordHit(ZDOID attacker, ZDOID victim, int run, float damage, bool kill)
         {
             if (!IsActive || run != runId || attacker.IsNone()) return;
             Fighter fighter = fighters.FirstOrDefault(f => f.Self == attacker || f.Character == attacker);
             if (fighter == null) return;
             fighter.Damage += Mathf.Max(0f, damage);
             if (kill) fighter.Kills++;
+            if (kill && !fuling.IsNone() && victim == fuling)
+            {
+                fulingCatcher = fighter.Name;
+                RecordTreasureDeath(victim, run);
+            }
         }
 
         /// <summary>The run as the HUD shows it, on the host's game and everyone else's in the run or watching it.</summary>
@@ -1422,7 +1723,16 @@ namespace ValhallaGauntlet.Run
                 Fighters = fighters.Count,
                 Difficulty = Difficulty,
                 NextGroupSeconds = Phase == RunPhase.Spawning && queue.Count > 0 ? Mathf.Max(0f, groupTimer) : -1f,
+                Tier = tier,
+                Center = site.Center,
             };
+
+            if (Phase == RunPhase.Intermission)
+            {
+                List<Fighter> needed = ReadyNeeded();
+                hud.ReadyNeeded = needed.Count;
+                hud.Ready = ready.Count(needed.Contains);
+            }
 
             Ui.GauntletHud.Show(hud);
             foreach (long peer in Audience()) ZRoutedRpc.instance.InvokeRoutedRPC(peer, Ui.GauntletHud.HudRpc, hud.Write());
@@ -1443,6 +1753,15 @@ namespace ValhallaGauntlet.Run
             mobs.Clear();
             fighters.Clear();
             openPens.Clear();
+            ready.Clear();
+            emptyWarned = false;
+            torchesOut = false;
+            waveClock = 0f;
+            fulingAt = -1f;
+            fuling = ZDOID.None;
+            fulingLeft = 0f;
+            fulingWarned = false;
+            fulingCatcher = null;
             site = null;
             runId = 0;
         }

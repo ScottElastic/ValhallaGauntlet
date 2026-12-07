@@ -68,7 +68,13 @@ namespace ValhallaGauntlet.Arena
         public const string Maypole = "piece_maypole";
         public const string JackOTurnip = "piece_jackoturnip";
 
+        // Either side of the armory gate, in the arena: the mod's own pieces (see ArenaProps).
+        public const string RuneStone = ArenaProps.RuneStoneName; // 3 x 1.7 m, 4.5 m tall
+        public const string ReadyBell = ArenaProps.ReadyBellName; // 2.6 x 0.6 m, 3 m tall
+
         public const string RoleTable = "table";
+        public const string RoleRuneStone = "runestone";
+        public const string RoleBell = "bell";
         public const string RoleArmorStand = "armor";     // "armor:<station>"
         public const string RoleItemStand = "item";       // "item:<station>:<slot>"
         public const string RoleChest = "chest";
@@ -256,6 +262,11 @@ namespace ValhallaGauntlet.Arena
             }
 
             Add(Gate, OnSide(0, 0f, 0.5f, 1f), 0f);
+
+            // In the arena, against the wall either side of the gate and facing the middle: the
+            // rune stone that starts a run, and the bell fighters ring when they're ready.
+            Add(RuneStone, OnSide(0, -6.5f, -1.3f, 0f), 180f, RoleRuneStone);
+            Add(ReadyBell, OnSide(0, 6.5f, -1f, 0f), 180f, RoleBell);
         }
 
         /// <summary>An 8 x 8 m walled pen behind the opening in a diagonal side.</summary>

@@ -50,6 +50,7 @@ namespace ValhallaGauntlet
         public static ConfigEntry<float> NextGroupWhenLeft;
         public static ConfigEntry<int> MaxAlive;
         public static ConfigEntry<float> WipeGraceSeconds;
+        public static ConfigEntry<float> ReadySeconds;
 
         // 4 - Armory
         public static ConfigEntry<int> FoodsPerPlayer;
@@ -87,6 +88,16 @@ namespace ValhallaGauntlet
 
         /// <summary>Whether the dice can pick this curse. <c>arena curse</c> can force one that's off.</summary>
         public static bool CurseEnabled(Curse curse) => !curseOn.TryGetValue(curse, out ConfigEntry<bool> on) || on.Value;
+
+        // 10 - Golden Fuling
+        public static ConfigEntry<float> GoldenFulingChance;
+        public static ConfigEntry<int> FirstGoldenFulingWave;
+        public static ConfigEntry<float> GoldenFulingSeconds;
+
+        // 11 - Sound: each player's own, not synced.
+        public static ConfigEntry<bool> ArenaMusic;
+        public static ConfigEntry<bool> Horns;
+        public static ConfigEntry<float> HornVolume;
 
         public static void Bind(ConfigFile cfg)
         {
@@ -145,7 +156,9 @@ namespace ValhallaGauntlet
                 "Most of a wave's creatures in the arena at once. The rest wait their turn. Creatures that join a wave on " +
                 "their own, like the Elder's roots, don't count.");
             WipeGraceSeconds = Synced(cfg, timing, "WipeGraceSeconds", 10f, new AcceptableValueRange<float>(0f, 120f),
-                "Seconds with nobody alive in the arena before the run ends.");
+                "Seconds with nobody alive in the arena before the run ends. Fighters who walk out are warned when it starts counting.");
+            ReadySeconds = Synced(cfg, timing, "ReadySeconds", 5f, new AcceptableValueRange<float>(0f, 60f),
+                "Once every fighter has rung the ready bell by the armory gate, the wave starts this many seconds later.");
 
             const string armory = "4 - Armory";
             FoodsPerPlayer = Synced(cfg, armory, "FoodsPerPlayer", 3, new AcceptableValueRange<int>(0, 3),
@@ -223,6 +236,26 @@ namespace ValhallaGauntlet
                 curseOn[curse] = Synced(cfg, list, curse.ToString(), true, null,
                     $"{GauntletCurses.Name(curse)} can curse a wave: {CurseHelp(curse)}");
             }
+
+            const string fuling = "10 - Golden Fuling";
+            GoldenFulingChance = Synced(cfg, fuling, "Chance", 0.25f, new AcceptableValueRange<float>(0f, 1f),
+                "Chance that a Golden Fuling turns up partway through a wave. It doesn't fight: it runs from the fighters, " +
+                "and gets away after GoldenFulingSeconds. Catch it and its hoard goes in the spoils chest. It isn't part " +
+                "of the wave, so the wave can be beaten without it. 0 turns it off.");
+            FirstGoldenFulingWave = Synced(cfg, fuling, "FirstWave", 2, new AcceptableValueRange<int>(1, 100),
+                "The first wave a Golden Fuling can turn up in.");
+            GoldenFulingSeconds = Synced(cfg, fuling, "Seconds", 30f, new AcceptableValueRange<float>(10f, 120f),
+                "Seconds the Golden Fuling stays before it gets away.");
+
+            // Each player's own taste, so not synced from the host.
+            const string sound = "11 - Sound";
+            ArenaMusic = cfg.Bind(sound, "ArenaMusic", true,
+                "During a run, near the arena, the music is the wave's biome (the Black Forest's, the Swamp's...) and a " +
+                "boss wave has the boss's own. Off: the game picks the music as usual. Only your own game.");
+            Horns = cfg.Bind(sound, "Horns", true,
+                "A war horn when a wave starts and a victory call when it's beaten. Only your own game.");
+            HornVolume = cfg.Bind(sound, "HornVolume", 0.8f, new ConfigDescription(
+                "Volume of the horns, on top of the game's sound effects volume.", new AcceptableValueRange<float>(0f, 1f)));
         }
 
         /// <summary>What a curse does, for its line in the config file.</summary>
@@ -239,6 +272,11 @@ namespace ValhallaGauntlet
             Curse.Delicious => "every creature goes for one fighter, and a new one when they fall. Takes two fighters.",
             Curse.MusicalChairs => "every MusicalChairsSeconds, the fighters in the arena swap places. Takes two fighters.",
             Curse.Gale => "a gale pushes everything in the arena along, coming round the compass every few minutes, in gusts.",
+            Curse.GlassCannon => "every hit by or on a fighter (bots too) does double damage.",
+            Curse.Blackout => "night falls over the arena and the sky goes dark. The braziers light it, and there's a torch on the table for each fighter.",
+            Curse.Mirror => "the picture is mirrored left to right for everyone in the arena, so turning and strafing feel the wrong way round.",
+            Curse.Vampire => "fighters lose health all the time (never below a quarter of it), and every hit they land heals them by a third of its damage.",
+            Curse.FloorIsLava => "every 18 seconds the floor is lava for 4 seconds, with a warning first. Anything standing on the ground burns, monsters too; anyone in the air or up on a piece doesn't.",
             _ => "",
         };
 

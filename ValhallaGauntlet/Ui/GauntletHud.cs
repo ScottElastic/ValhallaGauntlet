@@ -75,6 +75,10 @@ namespace ValhallaGauntlet.Ui
             stateTime = Time.time;
         }
 
+        /// <summary>The run as the host last described it, while it's on and the host is still being heard; otherwise null.</summary>
+        public static HudState Current =>
+            state != null && state.Active && Time.time - stateTime < StaleSeconds ? state : null;
+
         public static void ShowScore(RunScore score)
         {
             lastScore = score;
@@ -102,6 +106,61 @@ namespace ValhallaGauntlet.Ui
         {
             UpdateHud();
             UpdateScore();
+            UpdateLava();
+        }
+
+        // ---- Floor is Lava
+
+        private GameObject lavaRoot;
+        private Image lavaGlow;
+        private Text lavaText;
+
+        /// <summary>
+        /// Floor is Lava, on this game: the screen glows orange and says so while the floor is
+        /// lava under its player, and warns them just before.
+        /// </summary>
+        private void UpdateLava()
+        {
+            CurseEffects.LavaState lava = CurseEffects.LocalLava;
+            if (lava == CurseEffects.LavaState.None || !Player.m_localPlayer)
+            {
+                if (lavaRoot) lavaRoot.SetActive(false);
+                return;
+            }
+
+            if (!BuildLava()) return;
+            lavaRoot.SetActive(true);
+            bool hot = lava == CurseEffects.LavaState.Lava;
+            float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * (hot ? 9f : 5f));
+            lavaGlow.color = new Color(1f, 0.32f, 0.02f, hot ? 0.16f + 0.1f * pulse : 0.05f * pulse);
+            lavaText.text = hot ? "THE FLOOR IS LAVA! JUMP!" : "The floor is getting hot...";
+            lavaText.color = hot ? new Color(1f, 0.55f, 0.1f) : new Color(1f, 0.75f, 0.4f, 0.6f + 0.4f * pulse);
+        }
+
+        private bool BuildLava()
+        {
+            if (lavaRoot) return true;
+            if (!Hud.instance || !Hud.instance.m_rootObject) return false;
+            Font font = GUIManager.Instance.AveriaSerifBold;
+            if (!font) return false;
+
+            lavaRoot = new GameObject("ValhallaGauntletLava", typeof(RectTransform));
+            var rect = (RectTransform)lavaRoot.transform;
+            rect.SetParent(Hud.instance.m_rootObject.transform, false);
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
+            rect.SetAsFirstSibling(); // behind the rest of the HUD
+            lavaGlow = lavaRoot.AddComponent<Image>();
+            lavaGlow.raycastTarget = false;
+            lavaText = AddText(rect, font, 34, GUIManager.Instance.ValheimOrange, Vector2.zero, new Vector2(900f, 50f), TextAnchor.MiddleCenter);
+            var textRect = (RectTransform)lavaText.transform;
+            textRect.anchorMin = textRect.anchorMax = new Vector2(0.5f, 0.7f);
+            textRect.pivot = new Vector2(0.5f, 0.5f);
+            textRect.anchoredPosition = Vector2.zero;
+            textRect.sizeDelta = new Vector2(900f, 50f);
+            lavaRoot.SetActive(false);
+            return true;
         }
 
         // ---- The HUD
@@ -125,7 +184,8 @@ namespace ValhallaGauntlet.Ui
             if (intermission)
             {
                 float left = Mathf.Max(0f, state.SecondsLeft - (Time.time - stateTime));
-                line.text = $"Gear up! The wave starts in {RunScore.Clock(Mathf.Ceil(left))}";
+                string ready = state.ReadyNeeded > 0 ? $"   ·   Ready {state.Ready} of {state.ReadyNeeded}" : "";
+                line.text = $"Gear up! The wave starts in {RunScore.Clock(Mathf.Ceil(left))}{ready}";
             }
             else if (state.Paused)
             {
