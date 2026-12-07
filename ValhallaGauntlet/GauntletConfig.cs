@@ -80,6 +80,9 @@ namespace ValhallaGauntlet
         public static ConfigEntry<float> CurseChance;
         public static ConfigEntry<int> FirstCursedWave;
         public static ConfigEntry<float> DoubleCurseChance;
+        public static ConfigEntry<bool> CurseVote;
+        public static ConfigEntry<int> CurseVoteFirstWave;
+        public static ConfigEntry<int> CurseVoteTreasure;
         public static ConfigEntry<float> MusicalChairsSeconds;
         public static ConfigEntry<float> IceSlide;
 
@@ -222,6 +225,16 @@ namespace ValhallaGauntlet
                 "The first wave that can be cursed.");
             DoubleCurseChance = Synced(cfg, curses, "DoubleCurseChance", 0.2f, new AcceptableValueRange<float>(0f, 1f),
                 "Chance that a cursed wave gets a second curse on top of the first.");
+            CurseVote = Synced(cfg, curses, "CurseVote", true, null,
+                "The curse challenge: between waves, one more curse is offered on top of the coming wave's own. The " +
+                "fighters vote at the rune stone; if more than half of the players alive at the arena vote for it before " +
+                "the wave starts, the wave gets it, and beating the wave puts extra treasure in the spoils chest. " +
+                "Not voting counts as no, so nobody is cursed without agreeing to it.");
+            CurseVoteFirstWave = Synced(cfg, curses, "CurseVoteFirstWave", 2, new AcceptableValueRange<int>(1, 100),
+                "The first wave the curse challenge is offered for.");
+            CurseVoteTreasure = Synced(cfg, curses, "CurseVoteTreasure", 1, new AcceptableValueRange<int>(1, 5),
+                "Treasures per fighter (bots count) for beating a wave with its curse challenge on: picks from the " +
+                "tier's spoils, sometimes starred gear.");
             MusicalChairsSeconds = Synced(cfg, curses, "MusicalChairsSeconds", 30f, new AcceptableValueRange<float>(10f, 120f),
                 "Musical Chairs: seconds between swaps.");
             IceSlide = Synced(cfg, curses, "IceSlide", 1.8f, new AcceptableValueRange<float>(0.2f, 5f),

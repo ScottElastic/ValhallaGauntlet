@@ -78,6 +78,9 @@ namespace ValhallaGauntlet.Run
             _ => "",
         };
 
+        /// <summary>"1 extra treasure", "3 extra treasures": the curse challenge's reward.</summary>
+        public static string Treasures(int count) => count == 1 ? "1 extra treasure" : $"{count} extra treasures";
+
         /// <summary>Curses that take two fighters (bots count): someone to pick between, to swap with.</summary>
         public static bool NeedsTwo(Curse curse) => curse is Curse.Delicious or Curse.MusicalChairs;
 

@@ -1,14 +1,14 @@
 # Valhalla Gauntlet roadmap
 
-What's planned after 0.7.0, in priority order. 0.7.0 adds the rune stone, the ready bell, the
+What's planned, in priority order. 0.7.0 added the rune stone, the ready bell, the
 empty-arena warning, war horns and biome/boss music, the Golden Fuling, and five new curses
 (Glass Cannon, Blackout, Mirror, Vampire, Floor is Lava).
 
 ## Next up
 
-1. **Vote on a curse for a reward.** Between waves, fighters vote to take on an extra curse for
-   the next wave. If the vote passes, the wave pays better: more spoils, or a better shot at
-   starred gear.
+1. ~~**Vote on a curse for a reward.**~~ Done in 0.8.0 as the curse challenge: each break offers
+   an extra curse, the players vote at the rune stone, and a majority takes it on for one extra
+   treasure per fighter if they beat the wave. Perks (next) can become a second reward for it.
 2. **Pick a perk each break.** Each fighter picks one of three perks between waves (more
    damage, faster stamina, a bigger health pool and so on). It ties into the curse vote: taking
    on curses earns extra perk picks.

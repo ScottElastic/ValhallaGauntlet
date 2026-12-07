@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.8.0 (The curse challenge)
+
+- **Curse challenge:** from wave 2, each break offers one extra curse on top of whatever the
+  coming wave already has. Players vote at the rune stone (E to vote, E again to take it back).
+  If more than half of the run's players who are alive at the arena are for it when the wave
+  starts, the wave gets the curse; beat the wave and one extra treasure per fighter (bots count)
+  goes in the spoils chest, or beside it if the chest is full. Not voting counts as no, and a
+  tie fails, so nobody is cursed without agreeing to it. A solo player decides alone.
+- The HUD shows the challenge, its reward and the votes during the break, and the reward to
+  win during the wave. The rune stone shows the curse, what it does, the votes and how many it
+  takes.
+- Votes follow the players: someone who leaves, dies or disconnects loses their vote and no
+  longer counts towards the majority; coming back means voting again. Votes from an earlier
+  break, or that arrive after the wave has started, are ignored.
+- The challenge only offers curses that could go on the wave (turned on in `9 - Curse list`,
+  one weather at most, two fighters for Delicious and Musical Chairs). Cursing the wave by hand
+  with `arena curse` calls the challenge off for that break.
+- New settings in `8 - Curses`: `CurseVote` (on), `CurseVoteFirstWave` (2) and
+  `CurseVoteTreasure` (1 per fighter).
+
 ## 0.7.0 (Rune stone, ready bell, treasure and five more curses)
 
 - **Rune stone:** start a run without the console, on the difficulty displayed beside the
