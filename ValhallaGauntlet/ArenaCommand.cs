@@ -8,7 +8,7 @@ using ValhallaGauntlet.Run;
 
 namespace ValhallaGauntlet
 {
-    /// <summary><c>arena build | rebuild | clear | info | start | stop | skip | status | score | difficulty | bots | curse | chain | restore | plan | items | pieces</c> in the F5 console.</summary>
+    /// <summary><c>arena build | rebuild | clear | info | start | stop | skip | status | score | difficulty | bots | curse | chain | trap | restore | plan | items | pieces</c> in the F5 console.</summary>
     internal class ArenaCommand : ConsoleCommand
     {
         public override string Name => "arena";
@@ -18,10 +18,11 @@ namespace ValhallaGauntlet
             "start [wave] [easy|normal|hard] | stop | skip | status | score (the last run's score) | difficulty [easy|normal|hard] (for runs started without one) | " +
             "perks (yours, and what's on offer) | perk <1-3|name> (pick one, between waves) | " +
             "bots [count] (stand-in fighters for the next run) | chain [none] (harpoon the next wave together) | curse [name|random|none] (curse the next wave, or list the curses) | " +
+            "trap [spikes|vent|log|random|none] (add a trap to the next wave, or list the traps) | " +
             "restore (get back gear a run put aside, if it didn't come back) | plan [wave] [easy|normal|hard] | items [filter] | pieces [filter]";
 
         public override List<string> CommandOptionList() =>
-            new List<string> { "build", "rebuild", "clear", "info", "start", "stop", "skip", "status", "score", "difficulty", "perks", "perk", "bots", "curse", "chain", "restore", "plan", "items", "pieces" };
+            new List<string> { "build", "rebuild", "clear", "info", "start", "stop", "skip", "status", "score", "difficulty", "perks", "perk", "bots", "curse", "chain", "trap", "restore", "plan", "items", "pieces" };
 
         public override void Run(string[] args)
         {
@@ -48,6 +49,11 @@ namespace ValhallaGauntlet
                     break;
                 case "chain":
                     Print(run.HarpoonNextWave(arg));
+                    break;
+                case "trap":
+                case "traps":
+                    // Names may have a space in them: "arena trap fire vent".
+                    Print(run.TrapNextWave(args.Length > 1 ? string.Join(" ", args.Skip(1).ToArray()) : null));
                     break;
                 case "restore":
                     Print(RunSnapshot.RestoreCommand());

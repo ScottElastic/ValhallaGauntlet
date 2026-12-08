@@ -15,7 +15,7 @@ namespace ValhallaGauntlet
     {
         public const string PluginGUID = "com.valhallagauntlet.valheim";
         public const string PluginName = "ValhallaGauntlet";
-        public const string PluginVersion = "0.9.0";
+        public const string PluginVersion = "0.10.0";
 
         private void Awake()
         {
@@ -26,10 +26,12 @@ namespace ValhallaGauntlet
             gameObject.AddComponent<GauntletChains>();
             gameObject.AddComponent<CurseEffects>();
             gameObject.AddComponent<PerkEffects>();
+            gameObject.AddComponent<TrapEffects>();
             gameObject.AddComponent<Ui.GauntletHud>();
             gameObject.AddComponent<Ui.PerkPanel>();
             Bots.BotPrefab.Register();
             Arena.ArenaProps.Register();
+            TrapModels.Register();
 #if DEBUG
             DevDump.Hook();
             DevWearCommand.Register();
