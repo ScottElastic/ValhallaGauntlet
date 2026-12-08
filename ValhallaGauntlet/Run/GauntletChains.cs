@@ -5,15 +5,16 @@ using UnityEngine;
 namespace ValhallaGauntlet.Run
 {
     /// <summary>
-    /// Chained waves: every fighter is chained to the next, in a line. The host decides who is
+    /// Harpooned waves: every fighter is chained to the next, in a line. The host decides who is
     /// chained to whom and tells every game. Each game pulls the characters it simulates (its own
     /// player, and any bots it runs) towards their partners, and draws every chain.
     ///
     /// A chain hangs slack up to its length. Pull further and both ends feel it: you slow down and
     /// your partner is dragged after you. A few metres past its length it stops you outright, and
-    /// it breaks only when one end dies.
+    /// it breaks only when one end dies. Spread tight and swept into a monster by both ends, a
+    /// chain knocks it down (<see cref="Clothesline"/>).
     /// </summary>
-    internal class GauntletChains : MonoBehaviour
+    internal partial class GauntletChains : MonoBehaviour
     {
         public const string ChainsRpc = "ValhallaGauntlet_Chains";
 
@@ -39,6 +40,13 @@ namespace ValhallaGauntlet.Run
             public ZDOID A;
             public ZDOID B;
             public LineRenderer Line;
+
+            // Each end's last place and smoothed speed, for the clothesline.
+            public bool Tracked;
+            public Vector3 LastA;
+            public Vector3 LastB;
+            public Vector3 VelA;
+            public Vector3 VelB;
         }
 
         private static readonly List<Link> links = new List<Link>();
@@ -85,6 +93,7 @@ namespace ValhallaGauntlet.Run
             {
                 if (RunSnapshot.FromHost(sender)) Receive(pkg);
             });
+            RegisterClotheslineRpc();
         }
 
         private static void Receive(ZPackage pkg)
@@ -131,9 +140,11 @@ namespace ValhallaGauntlet.Run
                 if (!show)
                 {
                     if (link.Line) link.Line.enabled = false;
+                    link.Tracked = false;
                     continue;
                 }
 
+                Clothesline(link, a, b);
                 if (!link.Line) link.Line = MakeLine();
                 if (!link.Line) continue;
                 link.Line.enabled = true;
@@ -144,8 +155,7 @@ namespace ValhallaGauntlet.Run
         /// <summary>A chain hanging between two points: a sagging curve while slack, straight when taut.</summary>
         private static void Draw(LineRenderer line, Vector3 from, Vector3 to)
         {
-            float d = Vector3.Distance(from, to);
-            float sag = d < length ? Mathf.Min(Mathf.Sqrt(3f * d * (length - d) / 8f), 1.1f) : 0f;
+            float sag = Sag(Vector3.Distance(from, to));
             for (int i = 0; i < LinePoints; i++)
             {
                 float t = i / (LinePoints - 1f);
@@ -156,6 +166,9 @@ namespace ValhallaGauntlet.Run
 
             line.SetPositions(points);
         }
+
+        /// <summary>How far the middle of a chain hangs below its ends, with them this far apart.</summary>
+        private static float Sag(float d) => d < length ? Mathf.Min(Mathf.Sqrt(3f * d * (length - d) / 8f), 1.1f) : 0f;
 
         private static LineRenderer MakeLine()
         {
@@ -205,6 +218,25 @@ namespace ValhallaGauntlet.Run
 
             Jotunn.Logger.LogInfo(material ? $"Chains are drawn with the line of {from} ({material.name})." : "No line material found: chains won't be drawn.");
             return material;
+        }
+
+        /// <summary>Whether this game knows of any chain right now.</summary>
+        public static bool Any => links.Count > 0;
+
+        /// <summary>The names of whoever <paramref name="who"/> is chained to, for the HUD.</summary>
+        public static List<string> PartnerNames(ZDOID who)
+        {
+            var names = new List<string>();
+            if (who.IsNone()) return names;
+            foreach (Link link in links)
+            {
+                ZDOID other = link.A == who ? link.B : link.B == who ? link.A : ZDOID.None;
+                if (other.IsNone()) continue;
+                Character partner = Find(other);
+                names.Add(partner ? GauntletPlayers.Localize(partner.GetHoverName()) : "a fighter");
+            }
+
+            return names;
         }
 
         private static Character Find(ZDOID id)

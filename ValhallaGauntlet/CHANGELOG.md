@@ -1,5 +1,131 @@
 # Changelog
 
+## 0.6.0 (Harpoons, curses, Easy and the break room)
+
+- **Harpooned waves:** chained waves are now called harpooned waves.
+  - From wave 2, a wave is harpooned 33% of the time. Before, it was 25%.
+  - The harpoon has its own dice, apart from the curses, so a wave can be both harpooned and
+    cursed.
+  - `arena chain` harpoons the next wave whatever the odds, and `arena chain none` takes it off.
+- **Clothesline:** a chain swept into a monster knocks it down.
+  - Run with the chain spread out between you and your partner, and sweep it into a monster.
+  - The monster staggers, which means it takes double damage until it recovers. It's also
+    pushed back and takes a little damage, credited to the nearer fighter.
+  - Each part of the chain moves as fast as the partners either side of it. When you both run
+    the same way, the whole chain sweeps; when only one of you runs, the half nearest them does.
+  - The chain and the monster have to meet at 2 m/s or more, so jogging is enough. A monster
+    running at the chain counts too, but a chain held still knocks nothing down.
+  - Everyone sees a "CLOTHESLINE!" line in the corner.
+  - The same monster can't be knocked down again for 2.5 seconds, or 8 seconds for a boss.
+  - Settings: `Clothesline`, `ClotheslineSpeed` and `ClotheslineDamage` in `7 - Harpooned`.
+- **Easy difficulty:** Easy waves have 60% of Normal's monsters, in smaller groups.
+  - Start one with `arena start easy`, or make it the default with `arena difficulty easy`.
+  - The new setting `2 - Waves / EasyWaveSize` sets the share.
+  - Easy keeps its own arena record.
+- **Curses:** a wave can now come with one of eleven curses.
+  - From wave 2, a wave is cursed 66% of the time. You're told at the start of the
+    intermission before it, and a cursed wave has a second curse 20% of the time.
+  - The curses:
+    - **Blizzard:** a snowstorm over the arena. Huddle by the braziers.
+    - **Rain:** a thunderstorm that soaks everyone.
+    - **Hiccups:** players and bots jump every few seconds, whatever they're doing.
+    - **Drunk:** your walk wobbles from side to side.
+    - **Butterfingers:** every 12 to 25 seconds you drop the weapon in your hands.
+    - **Ice Rink:** everyone slides: slow to get going, slow to stop.
+    - **Moon Gravity:** slow falls and high jumps, with no fall damage.
+    - **Yeet:** every hit pushes four times as hard and lifts its target off the ground.
+    - **Delicious:** every monster goes for one fighter, and for another one when they fall.
+    - **Musical Chairs:** every 30 seconds the fighters in the arena swap places, with a
+      5-second warning.
+    - **Gale:** a howling wind pushes everything in the arena along, monsters too. It comes
+      slowly round the compass, in gusts, and the game's own wind blows with it.
+  - Delicious and Musical Chairs only come up with two fighters or more. Bots count.
+  - The weather curses only change the weather near the arena, and only one of them goes on a
+    wave.
+  - The HUD shows whether the wave is harpooned and who you're chained to. It also shows the
+    curse, who smells delicious and when the next swap is. The "fighters standing" count now has
+    its own line below that.
+  - `arena curse <name>` curses the next wave whatever the odds. Use it twice for two curses.
+    `arena curse random` picks one, `arena curse none` takes them off, and `arena curse` alone
+    lists the curses and the odds.
+- **Settings:**
+  - `7 - Harpooned` replaces `7 - Chains`. It holds `HarpoonedChance`, `FirstHarpoonedWave`,
+    `ChainLength` and the clothesline settings. `ChainedWaveChance` and `FirstChainedWave` are
+    gone.
+  - The new section `8 - Curses` holds `CurseChance`, `FirstCursedWave`, `DoubleCurseChance`
+    and `MusicalChairsSeconds`.
+  - The new section `9 - Curse list` turns each curse on or off.
+- **The break room:** you can get Rested between waves.
+  - The armory now has a hearth, two rugs, a throne, a chair, a bench, two banners, a maypole
+    and a jack-o-turnip.
+  - The armory counts as a warm shelter even with no roof. Stay in it between waves and you get
+    Resting, then Rested. The comfort pieces make Rested last longer.
+  - Rain doesn't reach the armory, and the arena's fires no longer go out in rain or wind.
+  - An arena built with an older version gets the new pieces with `arena rebuild`.
+- **Longer breaks:** every intermission is now 90 seconds. Before, it was 60 seconds before
+  wave 1 and 45 after that.
+- **Fixes:**
+  - Wild creatures no longer spawn in an arena or within 20 m of its walls.
+  - Only creatures inside the walls join a wave. Before, wild ones that spawned just outside
+    joined it, and the wave couldn't end until they wandered off.
+
+## 0.5.0 (HUD, score screen, difficulty and magic)
+
+- **Waves come out gradually:** a wave now leaves the pens in four groups, one after another,
+  instead of four creatures every 3 seconds until it's all out.
+  - The next group comes once the arena is down to a quarter of a group, or after 20 seconds,
+    whichever is first.
+  - Big groups come out of more than one pen.
+  - The HUD shows when more are coming, and `arena plan` shows how many groups a wave comes in.
+  - Settings `3 - Timing / GroupsPerWave`, `GroupInterval` and `NextGroupWhenLeft` replace
+    `SpawnInterval` and `BatchSize`.
+- **Difficulty:** runs are Normal or Hard.
+  - Hard waves have 1.5 times as many creatures (`2 - Waves / HardWaveSize`, and its creature
+    cap grows to match), in bigger groups.
+  - Pick it with `arena start hard` (or `arena start 4 hard`), or set what runs start on with
+    `arena difficulty hard` or `2 - Waves / Difficulty`.
+  - The HUD and the score screen say when a run is on Hard.
+  - Each arena keeps a separate record for each difficulty.
+
+- **On-screen wave display:** during a run, a box at the top of the screen shows the wave and
+  its biome (and the boss on boss waves). Below that it shows one of these:
+  - the countdown to the next wave during an intermission
+  - monsters left and kills during a wave
+  - "Paused" when the host is too far from the arena to spawn the wave
+
+  The last line shows who you're chained to, a warning that the next wave is chained, or how
+  many fighters are still standing. Everyone near the arena sees it, not just the fighters.
+- **Score screen:** when a run ends, a panel shows how it ended, the waves beaten, the kills and
+  the time. It also has a table with each fighter's kills, damage dealt and deaths, bots
+  included. It stays up for 30 seconds, steps aside while the menu, inventory or map is open,
+  and `arena score` shows it again. Its lines are also printed in the console.
+- **Arena record:** each arena remembers its best wave and who reached it, and the score
+  screen says when a run beats it. The record is kept through `arena rebuild`. Only a run that
+  started at wave 1 and skipped no wave can set it; the score screen says so for any other run.
+- **Rejoining:** a fighter who drops out mid-run (a crash or a lost connection) and comes back
+  into the world is taken back in. They return to the same station, with their own gear put aside
+  again, and are sent to the armory. Gear they had from the run is lost, but their station
+  restocks every round.
+- **Magic from the Mistlands on:** the armory hands out a new staff in each gear step from the
+  first Mistlands wave. In the Mistlands that's the Staff of Embers, then Frost, Protection and
+  the Dead. The Ashlands and the Deep North have their own staves.
+  - Each biome's mage armor comes with them: eitr-weave, Embla and the Deep North mage set with
+    its cape.
+  - The table adds two eitr foods per player on top of the usual food
+    (`4 - Armory / EitrFoodsPerPlayer`), and eitr meads join the bonus meads and the spoils.
+  - The food lists were checked against the game's own numbers: eitr foods that had been in
+    the ordinary lists moved to the eitr list.
+- **Late starts:** `arena start <wave>` hands out only the newest piece for each slot (the
+  latest chest, the latest bow, the latest one-handed axe and so on) rather than every item
+  since wave 1. Starting at wave 16 now gives about 16 pieces instead of about 70.
+- Bots keep the armor piece with the most armor in each slot, so they leave mage robes on the
+  rack. After a late start they carry their newest weapons, not their oldest.
+- Creatures that get inside the walls during a wave without being spawned by it, such as a
+  Gjall's ticks, now join the wave. They're counted, drop nothing and are removed when the run
+  ends.
+- Debug builds have a `gauntlethit [damage]` command that hits the nearest arena creature as if
+  you'd struck it.
+
 ## 0.4.0 (run rules, chained waves and Bukeperries)
 
 - **Your gear and skills are put aside for the run.** When a run starts, each player's

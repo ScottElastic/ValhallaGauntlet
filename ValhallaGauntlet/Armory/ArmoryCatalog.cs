@@ -54,26 +54,30 @@ namespace ValhallaGauntlet.Armory
                 new[] { "AxeBlackMetal", "AtgeirBlackmetal", "ShieldBlackmetal", "KnifeBlackMetal" },
                 new[] { "MaceNeedle", "BattleaxeBlackmetal", "CapeLox", "ShieldBlackmetalTower" },
             },
-            // 5 Mistlands
+            // 5 Mistlands: magic from here on. A staff with the first wave (and eitr food on the
+            // table, see EitrFood), the biome's mage armor with the second.
             new[]
             {
-                new[] { "ArmorCarapaceChest", "ArmorCarapaceLegs", "HelmetCarapace", "CapeFeather", "SwordMistwalker" },
-                new[] { "BowSpineSnap", "ShieldCarapace", "SpearCarapace", "KnifeSkollAndHati" },
-                new[] { "THSwordKrom", "AxeJotunBane", "AtgeirHimminAfl", "SledgeDemolisher" },
+                new[] { "ArmorCarapaceChest", "ArmorCarapaceLegs", "HelmetCarapace", "CapeFeather", "SwordMistwalker", "StaffFireball" },
+                new[] { "BowSpineSnap", "ShieldCarapace", "SpearCarapace", "KnifeSkollAndHati", "StaffIceShards",
+                        "ArmorMageChest", "ArmorMageLegs", "HelmetMage" },
+                new[] { "THSwordKrom", "AxeJotunBane", "AtgeirHimminAfl", "SledgeDemolisher", "StaffShield", "StaffSkeleton" },
             },
             // 6 Ashlands
             new[]
             {
-                new[] { "ArmorFlametalChest", "ArmorFlametalLegs", "HelmetFlametal", "CapeAsh", "SwordNiedhogg" },
-                new[] { "BowAshlands", "ShieldFlametal", "MaceEldner", "SpearSplitner" },
-                new[] { "THSwordSlayer", "AxeBerzerkr", "BattleaxeSkullSplittur", "ShieldFlametalTower" },
+                new[] { "ArmorFlametalChest", "ArmorFlametalLegs", "HelmetFlametal", "CapeAsh", "SwordNiedhogg", "StaffClusterbomb" },
+                new[] { "BowAshlands", "ShieldFlametal", "MaceEldner", "SpearSplitner", "StaffLightning",
+                        "ArmorMageChest_Ashlands", "ArmorMageLegs_Ashlands", "HelmetMage_Ashlands" },
+                new[] { "THSwordSlayer", "AxeBerzerkr", "BattleaxeSkullSplittur", "ShieldFlametalTower", "StaffGreenRoots", "StaffRedTroll" },
             },
             // 7 Deep North
             new[]
             {
-                new[] { "ArmorDeepNorthHeavyChest", "ArmorDeepNorthHeavylegs", "HelmetDNHeavy", "CapeDeepNorth", "SwordGold" },
-                new[] { "BowGold", "ShieldGold", "MaceGold", "SpearGold" },
-                new[] { "THSwordGold", "AxeGold", "AtgeirGold", "BattleaxeGold" },
+                new[] { "ArmorDeepNorthHeavyChest", "ArmorDeepNorthHeavylegs", "HelmetDNHeavy", "CapeDeepNorth", "SwordGold", "StaffOrbofAhri" },
+                new[] { "BowGold", "ShieldGold", "MaceGold", "SpearGold", "StaffFrostOrbs",
+                        "ArmorDeepNorthMageChest", "ArmorDeepNorthMagelegs", "HelmetDNMage", "CapeDeepNorthMage" },
+                new[] { "THSwordGold", "AxeGold", "AtgeirGold", "BattleaxeGold", "StaffSpiritCaller" },
             },
         };
 
@@ -114,25 +118,24 @@ namespace ValhallaGauntlet.Armory
                 ("ArmorLoxChest", 1), ("ArmorLoxLegs", 1), ("HelmetLox", 1), ("BeltStrength", 1), ("FistBjornUndeadClaw", 1),
                 ("ArrowNeedle", 20), ("ArrowObsidian", 20), ("MeadStaminaMedium", 1),
             },
-            // 5 Mistlands: eitr-weave.
+            // 5 Mistlands (eitr-weave is gear now).
             new[]
             {
-                ("ArmorMageChest", 1), ("ArmorMageLegs", 1), ("HelmetMage", 1), ("ShieldCarapaceBuckler", 1),
-                ("BombBile", 3), ("ArrowCarapace", 20), ("MeadHealthMedium", 1), ("MeadLightfoot", 1),
+                ("ShieldCarapaceBuckler", 1), ("BombBile", 3), ("ArrowCarapace", 20), ("MeadHealthMedium", 1),
+                ("MeadLightfoot", 1), ("MeadEitrMinor", 1), ("MeadEitrMinor", 1),
             },
-            // 6 Ashlands: ask and embla.
+            // 6 Ashlands: ask armor and the asksvin cape (embla is gear now).
             new[]
             {
                 ("ArmorAshlandsMediumChest", 1), ("ArmorAshlandsMediumlegs", 1), ("HelmetAshlandsMediumHood", 1),
-                ("ArmorMageChest_Ashlands", 1), ("ArmorMageLegs_Ashlands", 1), ("HelmetMage_Ashlands", 1),
-                ("BombLava", 3), ("ArrowCharred", 20),
+                ("CapeAsksvin", 1), ("BombLava", 3), ("ArrowCharred", 20), ("MeadEitrLingering", 1),
             },
             // 7 Deep North: the medium set and golden odds and ends.
             new[]
             {
                 ("ArmorDeepNorthMediumChest", 1), ("ArmorDeepNorthMediumlegs", 1), ("HelmetDNMediumHood", 1),
                 ("ShieldGoldBuckler", 1), ("ShieldGoldTower", 1), ("KnifeGold", 1), ("SledgeGold", 1), ("FistGold", 1),
-                ("ArrowBloodGold", 20), ("MeadHealthMajor", 1),
+                ("ArrowBloodGold", 20), ("MeadHealthMajor", 1), ("MeadEitrLingering", 1),
             },
         };
 
@@ -153,9 +156,27 @@ namespace ValhallaGauntlet.Armory
             new[] { "Sausages", "TurnipStew", "BlackSoup", "ShocklateSmoothie" },
             new[] { "OnionSoup", "WolfMeatSkewer", "Eyescream", "WolfJerky", "SerpentStew" },
             new[] { "LoxPie", "FishWraps", "BloodPudding", "Bread" },
-            new[] { "MeatPlatter", "HoneyGlazedChicken", "MisthareSupreme", "Salad", "MushroomOmelette" },
-            new[] { "ScorchingMedley", "SizzlingBerryBroth", "SpicyMarmalade", "MarinatedGreens", "PiquantPie", "RoastedCrustPie" },
-            new[] { "FishSoup", "MeatballsMashedPoteitr", "MooseKebab", "SealSoup", "SmokedFish", "SmokedMooseMeat" },
+            // From here on the eitr foods have a list of their own (EitrFood).
+            new[] { "MeatPlatter", "HoneyGlazedChicken", "MisthareSupreme", "Salad", "MushroomOmelette", "FishAndBread" },
+            new[] { "FierySvinstew", "MashedMeat", "PiquantPie", "RoastedCrustPie", "ScorchingMedley", "SpicyMarmalade" },
+            new[] { "MooseKebab", "SealSoup", "SmokedMooseMeat", "KaleChips", "Lingondricka", "Pancakes" },
+        };
+
+        /// <summary>
+        /// Food with eitr, for the staves: none before the Mistlands. From then on every fighter
+        /// gets a few different ones on top of their usual food (<see cref="GauntletConfig.EitrFoodsPerPlayer"/>),
+        /// so whoever wants to cast can eat for it.
+        /// </summary>
+        public static readonly string[][] EitrFood =
+        {
+            new string[0],
+            new string[0],
+            new string[0],
+            new string[0],
+            new string[0],
+            new[] { "YggdrasilPorridge", "SeekerAspic", "MagicallyStuffedShroom" },
+            new[] { "SparklingShroomshake", "MarinatedGreens", "SizzlingBerryBroth" },
+            new[] { "MeatballsMashedPoteitr", "BakedPoteitr", "FishSoup", "SmokedFish", "OvenPancake" },
         };
 
         /// <summary>One per player every intermission.</summary>
@@ -181,7 +202,9 @@ namespace ValhallaGauntlet.Armory
             ("MeadHasty", 5),
             ("MeadHealthLingering", 5),
             ("MeadStaminaLingering", 5),
+            ("MeadEitrMinor", 5),
             ("MeadBzerker", 6),
+            ("MeadEitrLingering", 6),
         };
 
         public static int MaxTier => Gear.Length - 1;
@@ -224,6 +247,7 @@ namespace ValhallaGauntlet.Armory
                 .Concat(Spoils.SelectMany(tier => tier.Select(s => s.Prefab)))
                 .Concat(Arrows)
                 .Concat(Food.SelectMany(f => f))
+                .Concat(EitrFood.SelectMany(f => f))
                 .Concat(new[] { HealthMead(0), HealthMead(3), HealthMead(6) })
                 .Concat(ExtraMeads.Select(m => m.Prefab))
                 .Concat(new[] { FoodClearer })

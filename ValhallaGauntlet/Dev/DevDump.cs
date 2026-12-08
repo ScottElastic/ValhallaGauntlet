@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text;
 using Jotunn.Managers;
 using UnityEngine;
+using ValhallaGauntlet.Arena;
 
 namespace ValhallaGauntlet
 {
@@ -33,6 +34,17 @@ namespace ValhallaGauntlet
                                   $"{(r && r.m_repairStation ? r.m_repairStation.name : "-")}");
                 }
 
+                sb.AppendLine("# food: prefab | health | stamina | eitr | seconds | station level");
+                foreach (ItemDrop drop in PrefabManager.Cache.GetPrefabs(typeof(ItemDrop)).Values.OfType<ItemDrop>()
+                             .OrderBy(d => d.name))
+                {
+                    ItemDrop.ItemData.SharedData s = drop.m_itemData.m_shared;
+                    if (s.m_food <= 0f && s.m_foodStamina <= 0f && s.m_foodEitr <= 0f) continue;
+                    recipes.TryGetValue(drop.name, out Recipe r);
+                    sb.AppendLine($"{drop.name} | {s.m_food:0} | {s.m_foodStamina:0} | {s.m_foodEitr:0} | {s.m_foodBurnTime:0} | " +
+                                  $"{(r && r.m_craftingStation ? r.m_craftingStation.name + " " + r.m_minStationLevel : "-")}");
+                }
+
                 sb.AppendLine("# pieces");
                 foreach (string name in new[] { "piece_workbench", "forge", "blackforge", "piece_magetable", "piece_artisanstation",
                              "piece_chest", "piece_chest_wood", "piece_chest_blackmetal", "piece_chest_private", "piece_table_oak", "ArmorStand" })
@@ -48,6 +60,41 @@ namespace ValhallaGauntlet
                     sb.AppendLine($"{name}: {ArenaCommand.DescribeBounds(prefab)}" +
                                   (station ? $" station '{station.m_name}' roof={station.m_craftRequireRoof} fire={station.m_craftRequireFire} range={station.m_rangeBuild}" : ""));
                 }
+
+                sb.AppendLine("# break room pieces: prefab | comfort | group | collider bounds");
+                foreach (string name in new[]
+                         {
+                             ArenaLayout.Hearth, ArenaLayout.LoxRug, ArenaLayout.WolfRug, ArenaLayout.Throne, ArenaLayout.Bench,
+                             ArenaLayout.Chair, ArenaLayout.Banner, ArenaLayout.Banner2, ArenaLayout.Maypole, ArenaLayout.JackOTurnip,
+                             ArenaLayout.Table, ArenaLayout.Brazier, ArenaLayout.Torch,
+                         })
+                {
+                    GameObject prefab = PrefabManager.Instance.GetPrefab(name);
+                    Piece piece = prefab ? prefab.GetComponent<Piece>() : null;
+                    sb.AppendLine(piece
+                        ? $"{name} | {piece.m_comfort} | {piece.m_comfortGroup} | {ArenaCommand.DescribeBounds(prefab)}"
+                        : $"{name}: missing");
+                }
+
+                sb.AppendLine("# every comfort piece: prefab | comfort | group");
+                foreach (Piece piece in PrefabManager.Cache.GetPrefabs(typeof(Piece)).Values.OfType<Piece>()
+                             .Where(p => p.m_comfort > 0).OrderBy(p => p.m_comfortGroup).ThenBy(p => p.name))
+                {
+                    sb.AppendLine($"{piece.name} | {piece.m_comfort} | {piece.m_comfortGroup}");
+                }
+
+                sb.AppendLine("# rest");
+                foreach (StatusEffect se in PrefabManager.Cache.GetPrefabs(typeof(StatusEffect)).Values.OfType<StatusEffect>())
+                {
+                    if (se is SE_Cozy cozy) sb.AppendLine($"{se.name}: resting for {cozy.m_delay} s gives {(cozy.m_statusEffect ?? "-")}");
+                    if (se is SE_Rested rested) sb.AppendLine($"{se.name}: lasts {rested.m_baseTTL} s + {rested.m_TTLPerComfortLevel} s per comfort level, radius {SE_Rested.c_ComfortRadius}");
+                }
+
+                sb.AppendLine("# environments (for the Blizzard and Rain curses)");
+                EnvMan env = EnvMan.instance ? EnvMan.instance : PrefabManager.Cache.GetPrefabs(typeof(EnvMan)).Values.OfType<EnvMan>().FirstOrDefault();
+                sb.AppendLine(env
+                    ? string.Join(", ", env.m_environments.Select(e => $"{e.m_name}{(e.m_isFreezing ? " (freezing)" : e.m_isCold ? " (cold)" : "")}{(e.m_isWet ? " (wet)" : "")}"))
+                    : "EnvMan not found at the main menu");
 
                 sb.AppendLine("# Player prefab");
                 GameObject player = PrefabManager.Instance.GetPrefab("Player");

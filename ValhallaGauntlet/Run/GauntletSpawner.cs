@@ -64,6 +64,22 @@ namespace ValhallaGauntlet.Run
             return character;
         }
 
+        /// <summary>
+        /// Makes a creature that turned up in the arena during a wave one of the run's: the ticks a
+        /// Gjall spits out, or anything else hostile that got in. It follows the arena rules from
+        /// then on and is cleared with the rest at the end. Only the host does this.
+        /// </summary>
+        public static void Adopt(Character character, int runId)
+        {
+            ZNetView nview = character ? character.m_nview : null;
+            if (!nview || !nview.IsValid()) return;
+            if (!nview.IsOwner()) nview.ClaimOwnership();
+            if (character.GetBaseAI() is MonsterAI monster) monster.SetDespawnInDay(false);
+            nview.GetZDO().Set(RunKey, runId);
+            ApplyArenaRules(character);
+            MakeHostile(character);
+        }
+
         /// <summary>A point in a pen, scattered a little so a group doesn't spawn inside itself.</summary>
         public static Vector3 PenPoint(ArenaSite site, int pen)
         {

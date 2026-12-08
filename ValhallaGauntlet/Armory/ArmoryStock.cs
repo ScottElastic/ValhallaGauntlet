@@ -59,8 +59,8 @@ namespace ValhallaGauntlet.Armory
         /// Restocks for <paramref name="wave"/>: that wave's gear (or, with <paramref name="cumulative"/>,
         /// all gear up to it) on each of <paramref name="stations"/>, food and meads on the table
         /// for <paramref name="people"/>, and with <paramref name="spoils"/> random extras in the
-        /// spoils chest. <paramref name="gearNames"/> gets the gear handed out, for the bots, who
-        /// take theirs straight off the rack. Returns a short description for the log.
+        /// spoils chest. <paramref name="gearNames"/> gets the gear handed out, oldest first, for
+        /// the bots, who take theirs straight off the rack. Returns a short description for the log.
         /// </summary>
         public static string Restock(ArenaSite site, int wave, ICollection<int> stations, int people, bool cumulative,
             bool spoils, ref bool bowGiven, System.Random rng, out List<string> gearNames)
@@ -73,8 +73,12 @@ namespace ValhallaGauntlet.Armory
             var names = new List<string>();
             for (int w = cumulative ? 1 : wave; w <= wave; w++) names.AddRange(ArmoryCatalog.GearFor(w, per));
             List<ItemDrop.ItemData> gear = names.Select(n => MakeItem(n, 1)).Where(i => i != null).ToList();
+            if (cumulative) gear = NewestPerSlot(gear);
             gearNames = gear.Select(i => i.m_dropPrefab.name).ToList();
             if (gear.Any(i => i.m_shared.m_itemType == ItemDrop.ItemData.ItemType.Bow)) bowGiven = true;
+
+            // Newest first on the stations, so the latest gear gets the stands and the rest the floor.
+            if (cumulative) gear.Reverse();
 
             ItemDrop.ItemData arrows = null;
             if (bowGiven && GauntletConfig.Arrows.Value > 0)
@@ -103,6 +107,45 @@ namespace ValhallaGauntlet.Armory
                    $". First station: {placement}. Table: {string.Join(", ", table)}." +
                    (spoils ? $" Spoils: {(extras.Count > 0 ? string.Join(", ", extras) : "none")}." : "") +
                    $" Berry barrel: {berries}.";
+        }
+
+        /// <summary>
+        /// For a run started past wave 1: of all the gear up to that wave, only the newest for each
+        /// slot (each armor piece, and the mage set's apart; a shield; a bow; a weapon per skill
+        /// and grip), rather than every piece since the Meadows. Staves are all kept, as each is a
+        /// different spell. Still oldest first.
+        /// </summary>
+        private static List<ItemDrop.ItemData> NewestPerSlot(List<ItemDrop.ItemData> gear)
+        {
+            var last = new Dictionary<string, int>();
+            for (int i = 0; i < gear.Count; i++) last[SlotOf(gear[i])] = i;
+            return gear.Where((item, i) => last[SlotOf(item)] == i).ToList();
+        }
+
+        private static string SlotOf(ItemDrop.ItemData item)
+        {
+            ItemDrop.ItemData.SharedData shared = item.m_shared;
+            string name = item.m_dropPrefab.name;
+            switch (shared.m_itemType)
+            {
+                case ItemDrop.ItemData.ItemType.Helmet:
+                case ItemDrop.ItemData.ItemType.Chest:
+                case ItemDrop.ItemData.ItemType.Legs:
+                case ItemDrop.ItemData.ItemType.Shoulder:
+                case ItemDrop.ItemData.ItemType.Utility:
+                    bool mage = name.IndexOf("Mage", System.StringComparison.OrdinalIgnoreCase) >= 0;
+                    return (mage ? "mage " : "") + shared.m_itemType;
+                case ItemDrop.ItemData.ItemType.Shield:
+                case ItemDrop.ItemData.ItemType.Bow:
+                    return shared.m_itemType.ToString();
+                case ItemDrop.ItemData.ItemType.OneHandedWeapon:
+                case ItemDrop.ItemData.ItemType.TwoHandedWeapon:
+                case ItemDrop.ItemData.ItemType.TwoHandedWeaponLeft:
+                    bool magic = shared.m_skillType == Skills.SkillType.ElementalMagic || shared.m_skillType == Skills.SkillType.BloodMagic;
+                    return magic ? name : $"{shared.m_itemType} {shared.m_skillType}";
+                default:
+                    return name;
+            }
         }
 
         /// <summary>
@@ -267,6 +310,7 @@ namespace ValhallaGauntlet.Armory
                 ? armor.transform.position + armor.transform.forward * 1.1f
                 : site.ToWorld(site.Layout.ArmoryCenter);
             Vector3 along = armor ? armor.transform.right : site.Facing * Vector3.right;
+            Vector3 outward = armor ? armor.transform.forward : site.Facing * Vector3.forward;
 
             var usedSlots = new HashSet<int>();
             int nextWall = 0;
@@ -300,7 +344,11 @@ namespace ValhallaGauntlet.Armory
 
                 if (!placed)
                 {
-                    DropAt(item, floor + along * (0.5f * dropped++ - 0.5f));
+                    // Rows of four in front of the station, so a big hand-out stays at its own station.
+                    int column = dropped % 4;
+                    int row = dropped / 4;
+                    dropped++;
+                    DropAt(item, floor + along * (0.5f * column - 0.75f) + outward * (0.45f * row));
                     onFloor.Add(name);
                 }
             }
@@ -322,9 +370,12 @@ namespace ValhallaGauntlet.Armory
             var items = new List<ItemDrop.ItemData>();
 
             int perPlayer = Mathf.Clamp(GauntletConfig.FoodsPerPlayer.Value, 0, 3);
+            int eitrPerPlayer = Mathf.Clamp(GauntletConfig.EitrFoodsPerPlayer.Value, 0, 3);
             for (int p = 0; p < players; p++)
             {
-                foreach (string food in PickFoods(tier, perPlayer, rng))
+                IEnumerable<string> foods = PickFoods(ArmoryCatalog.Food, tier, perPlayer, rng)
+                    .Concat(PickFoods(ArmoryCatalog.EitrFood, tier, eitrPerPlayer, rng));
+                foreach (string food in foods)
                 {
                     ItemDrop.ItemData item = MakeItem(food, 1);
                     if (item != null) items.Add(item);
@@ -362,13 +413,13 @@ namespace ValhallaGauntlet.Armory
             return items.GroupBy(i => i.m_dropPrefab.name).Select(g => $"{g.Count()}x {g.Key}").ToList();
         }
 
-        /// <summary>Different foods from the tier, topped up from lower tiers when it has too few.</summary>
-        private static IEnumerable<string> PickFoods(int tier, int count, System.Random rng)
+        /// <summary>Different foods from the tier's list, topped up from lower tiers when it has too few.</summary>
+        private static IEnumerable<string> PickFoods(string[][] lists, int tier, int count, System.Random rng)
         {
             var picks = new List<string>();
-            for (int t = Mathf.Min(tier, ArmoryCatalog.Food.Length - 1); t >= 0 && picks.Count < count; t--)
+            for (int t = Mathf.Min(tier, lists.Length - 1); t >= 0 && picks.Count < count; t--)
             {
-                List<string> pool = ArmoryCatalog.Food[t]
+                List<string> pool = lists[t]
                     .Where(f => !picks.Contains(f) && ObjectDB.instance.GetItemPrefab(f))
                     .OrderBy(_ => rng.Next())
                     .ToList();

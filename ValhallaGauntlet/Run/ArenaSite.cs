@@ -25,12 +25,15 @@ namespace ValhallaGauntlet.Run
         }
 
         /// <summary>The arena whose table is within <see cref="ArenaBuilder.SearchRadius"/> of a point, or null.</summary>
-        public static ArenaSite Find(Vector3 near)
+        public static ArenaSite Find(Vector3 near) => FromTable(ArenaBuilder.FindTable(near, out _));
+
+        /// <summary>The arena an arena table belongs to, from the settings stored on it, or null.</summary>
+        public static ArenaSite FromTable(ZNetView table)
         {
-            ZNetView table = ArenaBuilder.FindTable(near, out _);
-            if (!table) return null;
+            if (!table || !table.IsValid()) return null;
 
             ZDO zdo = table.GetZDO();
+            if (zdo.GetInt(ArenaPieces.SegmentsKey) == 0) return null; // still being built
             var layout = new ArenaLayout(zdo.GetInt(ArenaPieces.SegmentsKey), zdo.GetInt(ArenaPieces.RowsKey),
                 zdo.GetInt(ArenaPieces.StationsKey));
             return new ArenaSite(layout, zdo.GetVec3(ArenaPieces.CenterKey, table.transform.position),

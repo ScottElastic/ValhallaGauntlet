@@ -1,0 +1,371 @@
+using System.Collections.Generic;
+using Jotunn.Managers;
+using UnityEngine;
+using UnityEngine.UI;
+using ValhallaGauntlet.Run;
+
+namespace ValhallaGauntlet.Ui
+{
+    /// <summary>
+    /// On every game: the run's HUD at the top of the screen (the wave and its biome, the
+    /// countdown or the monsters left, the chains) and the score panel when a run ends. The host
+    /// sends both. A HUD that hears nothing for a few seconds hides itself, so leaving the arena's
+    /// range or a lost connection doesn't leave it hanging.
+    /// </summary>
+    internal class GauntletHud : MonoBehaviour
+    {
+        public const string HudRpc = "ValhallaGauntlet_Hud";
+        public const string ScoreRpc = "ValhallaGauntlet_Score";
+
+        private const float StaleSeconds = 4f;
+        private const float ScoreSeconds = 30f;
+
+        /// <summary>Gap above the HUD, below the top of the screen.</summary>
+        private const float Top = 10f;
+
+        private const float HudWidth = 520f;
+        private const float ScoreWidth = 660f;
+
+        private static readonly Color Chain = new Color(1f, 0.5f, 0.32f);
+        private static readonly Color Faint = new Color(0.75f, 0.72f, 0.66f);
+
+        private static GauntletHud instance;
+        private static HudState state;
+        private static float stateTime;
+        private static RunScore lastScore;
+        private static float scoreUntil;
+        private static bool scoreDirty;
+
+        private GameObject hudRoot;
+        private RectTransform hudRect;
+        private Text title;
+        private Text line;
+
+        /// <summary>The curses, in orange.</summary>
+        private Text extra;
+
+        /// <summary>Fighters standing, when some are down.</summary>
+        private Text standing;
+        private GameObject scoreRoot;
+
+        private void Awake()
+        {
+            instance = this;
+        }
+
+        /// <summary>A new world session: nothing to show yet, and the host's messages are listened for.</summary>
+        public static void RegisterRpc()
+        {
+            state = null;
+            lastScore = null;
+            scoreUntil = 0f;
+            ZRoutedRpc.instance.Register<ZPackage>(HudRpc, (sender, pkg) =>
+            {
+                if (RunSnapshot.FromHost(sender)) Show(HudState.Read(pkg));
+            });
+            ZRoutedRpc.instance.Register<ZPackage>(ScoreRpc, (sender, pkg) =>
+            {
+                if (RunSnapshot.FromHost(sender)) ShowScore(RunScore.Read(pkg));
+            });
+        }
+
+        public static void Show(HudState hud)
+        {
+            state = hud;
+            stateTime = Time.time;
+        }
+
+        public static void ShowScore(RunScore score)
+        {
+            lastScore = score;
+            scoreUntil = Time.time + ScoreSeconds;
+            scoreDirty = true;
+            foreach (string text in score.Lines()) ArenaCommand.Print(text);
+        }
+
+        /// <summary><c>arena score</c>: shows the last run's score again, or hides it.</summary>
+        public static string ToggleScore()
+        {
+            if (lastScore == null) return "No run has ended since you came into this world.";
+            if (Time.time < scoreUntil)
+            {
+                scoreUntil = 0f;
+                return "Score hidden.";
+            }
+
+            scoreUntil = Time.time + ScoreSeconds;
+            scoreDirty = true;
+            return string.Join("\n", lastScore.Lines());
+        }
+
+        private void Update()
+        {
+            UpdateHud();
+            UpdateScore();
+        }
+
+        // ---- The HUD
+
+        private void UpdateHud()
+        {
+            bool show = state != null && state.Active && Time.time - stateTime < StaleSeconds && Player.m_localPlayer;
+            if (!show)
+            {
+                if (hudRoot) hudRoot.SetActive(false);
+                return;
+            }
+
+            if (!BuildHud()) return;
+            hudRoot.SetActive(true);
+
+            title.text = $"Wave {state.Wave}  ·  {state.Biome}" + (state.Boss ? "  ·  Boss" : "") +
+                         (state.Difficulty != Difficulty.Normal ? $"  ·  {state.Difficulty}" : "");
+
+            bool intermission = state.Phase == RunPhase.Intermission;
+            if (intermission)
+            {
+                float left = Mathf.Max(0f, state.SecondsLeft - (Time.time - stateTime));
+                line.text = $"Gear up! The wave starts in {RunScore.Clock(Mathf.Ceil(left))}";
+            }
+            else if (state.Paused)
+            {
+                line.text = "Paused: waiting for the host to come back";
+            }
+            else
+            {
+                // The next group may come sooner, once the arena thins out.
+                string next = "";
+                if (state.NextGroupSeconds >= 0f)
+                {
+                    float due = Mathf.Max(0f, state.NextGroupSeconds - (Time.time - stateTime));
+                    next = $"   ·   More in {RunScore.Clock(Mathf.Ceil(due))}";
+                }
+
+                line.text = $"Monsters left {state.MonstersLeft} of {state.MonstersTotal}{next}   ·   Kills {state.Kills}";
+            }
+
+            extra.text = CurseLine(intermission);
+            standing.text = !intermission && state.InFight < state.Fighters ? $"{state.InFight} of {state.Fighters} fighters standing" : "";
+
+            // The lines below the first two stack up, with no gap for an empty one.
+            float y = -60f;
+            foreach (Text text in new[] { extra, standing })
+            {
+                if (text.text.Length == 0) continue;
+                ((RectTransform)text.transform).anchoredPosition = new Vector2(0f, y);
+                y -= 24f;
+            }
+
+            hudRect.sizeDelta = new Vector2(HudWidth, -y + 2f);
+        }
+
+        /// <summary>
+        /// The chains and curses: the coming wave's in an intermission. During a wave, this wave's,
+        /// with who you're chained to, who smells delicious, and when the next Musical Chairs swap is.
+        /// </summary>
+        private static string CurseLine(bool intermission)
+        {
+            bool cursed = !string.IsNullOrEmpty(state.Curses);
+            var parts = new List<string>();
+            if (intermission)
+            {
+                if (state.HarpoonNext) parts.Add("Next wave HARPOONED");
+                if (cursed) parts.Add(state.HarpoonNext ? $"CURSED: {state.Curses}" : $"Next wave CURSED: {state.Curses}");
+                return string.Join("   ·   ", parts.ToArray());
+            }
+
+            if (state.Chained && GauntletChains.Any)
+            {
+                List<string> partners = GauntletChains.PartnerNames(Player.m_localPlayer.GetZDOID());
+                parts.Add(partners.Count > 0 ? $"HARPOONED to {string.Join(" and ", partners.ToArray())}" : "HARPOONED");
+            }
+
+            if (cursed) parts.Add($"CURSED: {state.Curses}");
+            if (CurseEffects.LocalIsBait) parts.Add("YOU smell delicious");
+            else if (!string.IsNullOrEmpty(state.Bait)) parts.Add($"{state.Bait} smells delicious");
+
+            if (state.SwapSeconds >= 0f)
+            {
+                float due = Mathf.Max(0f, state.SwapSeconds - (Time.time - stateTime));
+                parts.Add($"swap in {RunScore.Clock(Mathf.Ceil(due))}");
+            }
+
+            return string.Join("   ·   ", parts.ToArray());
+        }
+
+        private bool BuildHud()
+        {
+            if (hudRoot) return true;
+            if (!Hud.instance || !Hud.instance.m_rootObject) return false;
+            Font font = GUIManager.Instance.AveriaSerifBold;
+            if (!font) return false;
+
+            // Under the game's own HUD, so it hides with it.
+            hudRoot = new GameObject("ValhallaGauntletHud", typeof(RectTransform));
+            hudRect = (RectTransform)hudRoot.transform;
+            hudRect.SetParent(Hud.instance.m_rootObject.transform, false);
+            hudRect.anchorMin = hudRect.anchorMax = new Vector2(0.5f, 1f);
+            hudRect.pivot = new Vector2(0.5f, 1f);
+            hudRect.anchoredPosition = new Vector2(0f, -Top);
+            hudRect.sizeDelta = new Vector2(HudWidth, 86f);
+            Image background = hudRoot.AddComponent<Image>();
+            background.color = new Color(0f, 0f, 0f, 0.5f);
+            background.raycastTarget = false;
+
+            title = AddText(hudRect, font, 24, GUIManager.Instance.ValheimOrange, new Vector2(0f, -6f), new Vector2(-16f, 30f), TextAnchor.MiddleCenter);
+            line = AddText(hudRect, font, 18, GUIManager.Instance.ValheimBeige, new Vector2(0f, -36f), new Vector2(-16f, 24f), TextAnchor.MiddleCenter);
+            extra = AddText(hudRect, font, 18, Chain, new Vector2(0f, -60f), new Vector2(-16f, 24f), TextAnchor.MiddleCenter);
+            standing = AddText(hudRect, font, 18, Faint, new Vector2(0f, -84f), new Vector2(-16f, 24f), TextAnchor.MiddleCenter);
+            ShrinkToFit(title);
+            ShrinkToFit(line);
+            ShrinkToFit(extra);
+            ShrinkToFit(standing);
+            hudRoot.SetActive(false);
+            return true;
+        }
+
+        // ---- The score panel
+
+        private void UpdateScore()
+        {
+            bool show = lastScore != null && Time.time < scoreUntil && Player.m_localPlayer;
+            if (!show)
+            {
+                if (scoreRoot) Destroy(scoreRoot);
+                scoreRoot = null;
+                return;
+            }
+
+            if (!scoreRoot || scoreDirty)
+            {
+                scoreDirty = false;
+                if (scoreRoot) Destroy(scoreRoot);
+                scoreRoot = BuildScore(lastScore);
+                if (!scoreRoot) return;
+            }
+
+            // It sits above the game's own windows, so it steps aside for them.
+            bool covered = Menu.IsVisible() || InventoryGui.IsVisible() || Minimap.IsOpen();
+            if (scoreRoot.activeSelf == covered) scoreRoot.SetActive(!covered);
+        }
+
+        private static GameObject BuildScore(RunScore score)
+        {
+            Transform parent = GUIManager.CustomGUIFront ? GUIManager.CustomGUIFront.transform : null;
+            if (!parent && Hud.instance) parent = Hud.instance.m_rootObject.transform;
+            Font font = GUIManager.Instance.AveriaSerifBold;
+            Font titleFont = GUIManager.Instance.NorseBold ? GUIManager.Instance.NorseBold : font;
+            if (!parent || !font) return null;
+
+            bool record = score.BestWave > 0;
+            bool note = !string.IsNullOrEmpty(score.Note);
+            float height = 234f + (!record ? 0f : score.NewBest ? 30f : 54f) + (note ? 24f : 0f) + 28f * score.Fighters.Count;
+            GameObject panel = GUIManager.Instance.CreateWoodpanel(parent, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(0f, -70f), ScoreWidth, height, false);
+            panel.name = "ValhallaGauntletScore";
+            var rect = (RectTransform)panel.transform;
+            foreach (Graphic g in panel.GetComponentsInChildren<Graphic>()) g.raycastTarget = false;
+
+            float y = -18f;
+            bool normal = score.Difficulty == Difficulty.Normal;
+            string mode = normal ? "" : $" on {score.Difficulty}";
+            Row(rect, titleFont, 40, GUIManager.Instance.ValheimOrange, ref y, 48f, normal ? "The Gauntlet" : $"The Gauntlet: {score.Difficulty}", fit: false);
+            Row(rect, font, 20, GUIManager.Instance.ValheimBeige, ref y, 30f, GauntletPlayers.Localize(score.Headline));
+            Row(rect, font, 20, GUIManager.Instance.ValheimBeige, ref y, 30f,
+                $"Waves beaten {score.WavesBeaten}   ·   Kills {score.Kills}   ·   Time {RunScore.Clock(score.Seconds)}");
+            if (record && score.NewBest)
+            {
+                Row(rect, font, 20, GUIManager.Instance.ValheimYellow, ref y, 30f, $"A new best for this arena{mode}: wave {score.BestWave}!");
+            }
+            else if (record)
+            {
+                Row(rect, font, 20, GUIManager.Instance.ValheimYellow, ref y, 30f, $"This arena's best{mode}: wave {score.BestWave}");
+                Row(rect, font, 16, Faint, ref y, 24f, $"by {score.BestBy}");
+            }
+
+            if (note) Row(rect, font, 16, Faint, ref y, 24f, score.Note);
+
+            y -= 12f;
+            Columns(rect, font, 18, GUIManager.Instance.ValheimOrange, ref y, "Fighter", "Kills", "Damage", "Deaths");
+            foreach (FighterScore f in score.Fighters)
+            {
+                Columns(rect, font, 18, GUIManager.Instance.ValheimBeige, ref y, f.Name, f.Kills.ToString(), f.Damage.ToString("0"),
+                    f.Deaths.ToString());
+            }
+
+            y -= 8f;
+            Row(rect, font, 15, Faint, ref y, 24f, "Type 'arena score' in the console to see this again, or to close it.");
+            return panel;
+        }
+
+        /// <summary>A centred line across the panel. With <paramref name="fit"/>, a line too long for it shrinks to fit.</summary>
+        private static void Row(RectTransform parent, Font font, int size, Color color, ref float y, float height, string text,
+            bool fit = true)
+        {
+            Text line = AddText(parent, font, size, color, new Vector2(0f, y), new Vector2(-40f, height), TextAnchor.MiddleCenter);
+            line.text = text;
+            if (fit) ShrinkToFit(line);
+            y -= height;
+        }
+
+        private static void ShrinkToFit(Text text)
+        {
+            text.horizontalOverflow = HorizontalWrapMode.Wrap;
+            text.verticalOverflow = VerticalWrapMode.Truncate;
+            text.resizeTextForBestFit = true;
+            text.resizeTextMinSize = 10;
+            text.resizeTextMaxSize = text.fontSize;
+        }
+
+        /// <summary>A line of the fighters' table: name on the left, the numbers in columns.</summary>
+        private static void Columns(RectTransform parent, Font font, int size, Color color, ref float y, string name,
+            string kills, string damage, string deaths)
+        {
+            const float height = 28f;
+            Cell(parent, font, size, color, y, -300f, 300f, height, name, TextAnchor.MiddleLeft);
+            Cell(parent, font, size, color, y, 20f, 100f, height, kills, TextAnchor.MiddleCenter);
+            Cell(parent, font, size, color, y, 120f, 100f, height, damage, TextAnchor.MiddleCenter);
+            Cell(parent, font, size, color, y, 220f, 90f, height, deaths, TextAnchor.MiddleCenter);
+            y -= height;
+        }
+
+        private static void Cell(RectTransform parent, Font font, int size, Color color, float y, float left, float width,
+            float height, string text, TextAnchor anchor)
+        {
+            Text cell = AddText(parent, font, size, color, new Vector2(left + width / 2f, y), new Vector2(width, height), anchor, stretch: false);
+            cell.text = text;
+            ShrinkToFit(cell);
+        }
+
+        /// <summary>
+        /// A line of text hung from the top of <paramref name="parent"/>, at <paramref name="position"/>
+        /// from its top centre. With <paramref name="stretch"/> it spans the parent's width, less size.x.
+        /// </summary>
+        private static Text AddText(RectTransform parent, Font font, int size, Color color, Vector2 position, Vector2 sizeDelta,
+            TextAnchor anchor, bool stretch = true)
+        {
+            var go = new GameObject("Text", typeof(RectTransform));
+            var rect = (RectTransform)go.transform;
+            rect.SetParent(parent, false);
+            rect.anchorMin = new Vector2(stretch ? 0f : 0.5f, 1f);
+            rect.anchorMax = new Vector2(stretch ? 1f : 0.5f, 1f);
+            rect.pivot = new Vector2(0.5f, 1f);
+            rect.anchoredPosition = position;
+            rect.sizeDelta = sizeDelta;
+
+            Text text = go.AddComponent<Text>();
+            text.font = font;
+            text.fontSize = size;
+            text.color = color;
+            text.alignment = anchor;
+            text.horizontalOverflow = HorizontalWrapMode.Overflow;
+            text.verticalOverflow = VerticalWrapMode.Overflow;
+            text.raycastTarget = false;
+
+            Outline outline = go.AddComponent<Outline>();
+            outline.effectColor = new Color(0f, 0f, 0f, 0.9f);
+            outline.effectDistance = new Vector2(1f, -1f);
+            return text;
+        }
+    }
+}

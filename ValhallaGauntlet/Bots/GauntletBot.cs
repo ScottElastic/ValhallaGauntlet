@@ -284,8 +284,9 @@ namespace ValhallaGauntlet.Bots
         }
 
         /// <summary>
-        /// Adds armory gear to a bot's list. A bot keeps the newest armor piece of each kind and its
-        /// newest few melee weapons; bows, staffs and the like stay on the rack.
+        /// Adds armory gear (oldest first) to a bot's list. A bot keeps its newest few melee
+        /// weapons, its newest shield, and the best armor piece of each kind: a bot can't cast, so
+        /// a mage robe with less armor than what it wears stays on the rack, as do bows and staves.
         /// </summary>
         public static void AddGear(List<string> gear, IEnumerable<string> names)
         {
@@ -301,7 +302,11 @@ namespace ValhallaGauntlet.Bots
                 }
                 else if (IsWorn(shared.m_itemType))
                 {
-                    gear.RemoveAll(g => Shared(g)?.m_itemType == shared.m_itemType);
+                    ItemDrop.ItemData.ItemType type = shared.m_itemType;
+                    bool better = type == ItemDrop.ItemData.ItemType.Shield ||
+                                  gear.All(g => Shared(g)?.m_itemType != type || Shared(g).m_armor <= shared.m_armor);
+                    if (!better) continue;
+                    gear.RemoveAll(g => Shared(g)?.m_itemType == type);
                     gear.Add(name);
                 }
             }
