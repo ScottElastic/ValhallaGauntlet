@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.12.0 (Ragnarök waves)
+
+- Every fifth wave mixes up to three unlocked biomes. The newest available biome joins
+  randomly selected older ones, each guaranteed a monster before the rest of the budget is
+  balanced between them. Monsters keep the arena's shared faction.
+- Boss waves take precedence. The usual budget, stars, difficulty scaling, spawn cap,
+  gear progression and rewards still apply. Tiny budgets/caps fall back to ordinary waves.
+- Synced `RagnarokEvery` (5; 0 disables) and `RagnarokBiomes` (3; range 2–8) settings.
+- The HUD and announcements flag Ragnarök; wave previews and start announcements list its
+  actual biomes. No rebuild or network-message format change is required.
+
 ## 0.11.0 (Fallen fighters' gallery)
 
 - Fallen fighters watch the rest of the wave from an overlook above the armory, a bounded

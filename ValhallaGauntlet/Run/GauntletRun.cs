@@ -715,7 +715,7 @@ namespace ValhallaGauntlet.Run
         {
             if (!IsActive) return "No run is on. Stand in the arena with everyone who's playing and type: arena start";
             string plan = CurrentPlan != null && Phase != RunPhase.Intermission
-                ? $" [{CurrentPlan.Kind}, {CreatureCatalog.TierNames[CurrentPlan.Tier]}]"
+                ? $" [{WavePlanner.KindName(CurrentPlan.Kind)}, {WavePlanner.Biomes(CurrentPlan)}]"
                 : "";
             string timer = Phase == RunPhase.Intermission ? $" {Mathf.CeilToInt(PhaseTimer)}s" : "";
             if (Chained) timer += " | HARPOONED";
@@ -876,6 +876,10 @@ namespace ValhallaGauntlet.Run
             {
                 SpawnOrder boss = CurrentPlan.Orders.FirstOrDefault(o => o.Boss);
                 Announce($"Wave {Wave}: {DisplayName(boss)} leads the {biome} horde!{cursed}");
+            }
+            else if (CurrentPlan.Kind == WaveKind.Ragnarok)
+            {
+                Announce($"Wave {Wave}: RAGNARÖK! {WavePlanner.Biomes(CurrentPlan)} fight together.{cursed}");
             }
             else
             {
@@ -1253,6 +1257,8 @@ namespace ValhallaGauntlet.Run
         /// <summary>The coming wave's chains and curses, as announced.</summary>
         private void AnnounceNextWave()
         {
+            if (WavePlanner.KindFor(Wave, GauntletConfig.ToWaveSettings(Difficulty)) == WaveKind.Ragnarok)
+                Announce($"Wave {Wave} is scheduled for RAGNARÖK: a horde from up to {GauntletConfig.RagnarokBiomes.Value} unlocked biomes!");
             if (harpoonNext) Announce(HarpoonAnnouncement());
             AnnounceTraps();
             AnnounceCurses();
@@ -2170,7 +2176,8 @@ namespace ValhallaGauntlet.Run
             {
                 Active = true,
                 Wave = Wave,
-                Biome = CreatureCatalog.TierNames[tier],
+                Biome = ((waveOn && CurrentPlan != null ? CurrentPlan.Kind : WavePlanner.KindFor(Wave, settings)) == WaveKind.Ragnarok
+                    ? "Ragnarök · " : "") + CreatureCatalog.TierNames[tier],
                 Phase = Phase,
                 SecondsLeft = PhaseTimer,
                 MonstersLeft = AliveCount + queue.Count,

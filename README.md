@@ -67,9 +67,10 @@ ValhallaGauntlet/              the BepInEx plugin
   Waves/
     CreatureCatalog.cs         creature roster and bosses per tier (shared with HordeMode)
     WavePlanner.cs             wave number -> spawn list; pure, no Unity
+    RagnarokWave.cs            a Ragnarök wave's mix of unlocked biomes; pure, no Unity
   Package/                     Thunderstore manifest + icon
 scripts/publish.ps1            post-build: deploy (Debug) or package (Release)
-tests/                         console test programs that need no game (CurseBallot.Tests, PerkSheet.Tests, TrapPlan.Tests, GalleryLease.Tests)
+tests/                         console test programs that need no game (CurseBallot.Tests, PerkSheet.Tests, TrapPlan.Tests, GalleryLease.Tests, RagnarokWave.Tests)
 ```
 
 ## Setup
@@ -286,6 +287,7 @@ to `ValhallaGauntlet/bin/Release/`.
 9. Perks between waves, and perk picks for curses (0.9.0).
 10. Arena traps: spike strips, fire vents and sweeping logs (0.10.0).
 11. The fallen fighters' gallery: watch the rest of the wave when you fall (0.11.0).
+12. Ragnarök waves: every fifth wave mixes unlocked biomes (0.12.0).
 
 See [ROADMAP.md](ROADMAP.md) for the next features in priority order and the deferred ideas.
 

@@ -5,7 +5,7 @@ after wave of monsters pours through the gates. Some waves chain you all togethe
 cursed: drunk, on ice, swapping places. Between waves, the armory restocks with better gear,
 the dining table fills with food and meads, and the break room's hearth gets you Rested.
 
-**Status: 0.11.0, early development.** You can build the arena and run the gauntlet: waves,
+**Status: 0.12.0, early development.** You can build the arena and run the gauntlet: waves,
 bosses, an armory that restocks gear, staves and food, a spoils chest, stations to repair your
 gear, a break room to rest in, bots to fill out your team, harpooned waves, sixteen curses and
 traps that hurt monsters as well as you. Fall in a wave and you watch the rest from the gallery.
@@ -65,6 +65,20 @@ Every three waves the monsters move up a biome: waves 1-3 are the Meadows, 4-6 t
 Forest, 7-9 the Swamp, and so on. The third wave of each biome is led by its boss. Eikthyr and
 the Elder arrive with half health, and every boss from Bonemass on with a quarter. Waves get
 bigger every round and with every extra player.
+
+**Ragnarök waves.** Every fifth wave mixes monsters from up to three unlocked biomes, starting
+once the Black Forest tier is available. Boss waves keep their slots: with default settings,
+waves 5 and 10 are Ragnarök, wave 15 remains a boss wave, and waves 20 and 25 are Ragnarök.
+The newest available biome always takes part, joined by randomly chosen older biomes. Each
+selected biome gets at least one monster, then the wave balances its spawn budget between them.
+The monsters fight together against you.
+
+Ragnarök uses the wave's usual budget, stars, difficulty scaling and spawn cap. Gear, spoils,
+perks and music follow the normal biome progression. The HUD and break announcement flag the
+coming Ragnarök; its starting announcement and `arena plan 10` list the actual biome mixture.
+Use `2 - Waves / RagnarokEvery` to change the interval (0 disables it), and `RagnarokBiomes`
+to choose between two and eight biomes. If the budget or cap cannot fit two biomes, the planner
+falls back to an ordinary wave. No arena rebuild is needed.
 
 Some monsters bring company: the Elder raises roots, and a Gjall spits out ticks. They fight
 for the wave, but they aren't counted: not in the monsters left, and not as kills. The wave is
@@ -323,6 +337,8 @@ the exception: each player chooses their own, and they are not synced from the h
 | `1 - Arena / Stations` | 4 | Gear stations in the armory, so the most players a run supports. |
 | `2 - Waves / WavesPerTier` | 3 | Waves in each biome before the next biome's monsters and gear. |
 | `2 - Waves / BossWaves` | true | The last wave of each biome is led by its boss. |
+| `2 - Waves / RagnarokEvery` | 5 | Every Nth wave mixes unlocked biomes once the Black Forest tier is available; boss waves take precedence. 0 disables it. |
+| `2 - Waves / RagnarokBiomes` | 3 | Maximum biomes in a Ragnarök wave (2–8), limited by unlocked creatures, budget and spawn cap. |
 | `2 - Waves / BossHealth` | 0.5 | Share of their health Eikthyr and the Elder arrive with. |
 | `2 - Waves / LateBossHealth` | 0.25 | Share of its health a boss arrives with from Bonemass on. |
 | `2 - Waves / BaseBudget` | 20 | Size of wave 1 for one player (a Greyling costs 1, a Troll 18). |
