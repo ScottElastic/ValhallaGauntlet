@@ -1,30 +1,10 @@
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using ValhallaGauntlet.Waves;
 
 namespace ValhallaGauntlet.Run
 {
-    /// <summary>Something that makes a wave harder, or sillier. A cursed wave has one or two.</summary>
-    public enum Curse
-    {
-        Blizzard,
-        Rain,
-        Hiccups,
-        Drunk,
-        Butterfingers,
-        IceRink,
-        MoonGravity,
-        Yeet,
-        Delicious,
-        MusicalChairs,
-        Gale,
-        GlassCannon,
-        Blackout,
-        Mirror,
-        Vampire,
-        FloorIsLava,
-    }
-
     /// <summary>
     /// Cursed waves. Now and then a wave comes with a curse or two: weather, or something
     /// silly. The host rolls them at the start of the intermission before
@@ -53,6 +33,10 @@ namespace ValhallaGauntlet.Run
             Curse.MusicalChairs => "Musical Chairs",
             Curse.GlassCannon => "Glass Cannon",
             Curse.FloorIsLava => "Floor is Lava",
+            Curse.FastHorde => "Fast Horde",
+            Curse.ArmoredHorde => "Armored Horde",
+            Curse.ExplosiveHorde => "Explosive Horde",
+            Curse.VampiricHorde => "Vampiric Horde",
             _ => curse.ToString(),
         };
 
@@ -75,6 +59,10 @@ namespace ValhallaGauntlet.Run
             Curse.Mirror => "the world is mirrored, so left is right",
             Curse.Vampire => "your health drains away, and every hit you land heals you",
             Curse.FloorIsLava => "now and then the floor turns to lava, so jump, and watch the monsters burn",
+            Curse.FastHorde => "wave monsters move 30% faster; bosses and summons are exempt",
+            Curse.ArmoredHorde => "wave monsters take 30% less damage; bosses and summons are exempt",
+            Curse.ExplosiveHorde => "wave monsters leave a warning ring when killed, then blast nearby fighters; bosses and summons are exempt",
+            Curse.VampiricHorde => "wave monsters heal for a quarter of direct health damage dealt to fighters; bosses and summons are exempt",
             _ => "",
         };
 
@@ -109,6 +97,12 @@ namespace ValhallaGauntlet.Run
             ["vampiric"] = Curse.Vampire,
             ["lava"] = Curse.FloorIsLava,
             ["floor"] = Curse.FloorIsLava,
+            ["fast"] = Curse.FastHorde,
+            ["haste"] = Curse.FastHorde,
+            ["armored"] = Curse.ArmoredHorde,
+            ["armoured"] = Curse.ArmoredHorde,
+            ["explosive"] = Curse.ExplosiveHorde,
+            ["leech"] = Curse.VampiricHorde,
         };
 
         /// <summary>A curse by name as typed: "ice", "ice rink", "IceRink", "moon", "chairs", "wind"...</summary>
@@ -143,6 +137,8 @@ namespace ValhallaGauntlet.Run
 
         /// <summary>Every curse's name as typed in the console.</summary>
         public static string Names() => string.Join(", ", All.Select(c => Simplify(c.ToString())).ToArray());
+
+        public static MonsterTrait Traits(IEnumerable<Curse> curses) => CurseTraits.From(curses);
 
         private static string Simplify(string text) =>
             new string((text ?? "").Where(char.IsLetter).Select(char.ToLowerInvariant).ToArray());

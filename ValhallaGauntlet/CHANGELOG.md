@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.16.0 (Monster traits and Horde curses)
+
+- **Monster traits.** From wave 4, each non-boss wave monster has a 20% chance of a trait: Fast
+  (moves 30% faster), Armored (takes 30% less damage, damage over time and traps too), Explosive
+  (dies with an orange 4 m warning ring, then a burst 1.25 s later that goes through armor:
+  20 damage in the Meadows, +10 a biome) or Vampiric (heals by a quarter of the health it takes
+  off a fighter). The trait shows beside its name, and the wave's announcement counts them.
+- **Four Horde curses:** Fast, Armored, Explosive and Vampiric Horde give every non-boss monster
+  of the wave that trait. They're rolled, voted on and rewarded like any other curse, and
+  `arena curse fast`, `armored`, `explosive` or `leech` forces one (`vampire` is still the
+  player curse).
+- A curse's trait and a random one can come together, never the same one twice. Bosses, twins,
+  summons, bots and the Golden Fuling never get traits. Bursts hurt only fighters: not
+  monsters, buildings, bystanders or anyone in the armory, and walls block them. A wave's last
+  bursts are called off when it ends, and clearing the arena sets none off.
+- A monster Loki's Trick has turned to your side doesn't explode if it dies while it's yours.
+- Config: `14 - Monster traits / Chance` (0 turns random traits off; the Horde curses still
+  work) and `FirstWave`. The Horde curses have their switches in `9 - Curse list`.
+
 ## 0.15.0 (Perk tiers: sixteen new perks)
 
 - **Perks come in tiers now:** Common (the ten there were, grey), Rare (blue), Epic (purple) and

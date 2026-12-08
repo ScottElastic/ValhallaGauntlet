@@ -7,6 +7,7 @@
   <ItemGroup>
     <Compile Include="../../ValhallaGauntlet/Waves/CreatureCatalog.cs" Link="CreatureCatalog.cs" />
     <Compile Include="../../ValhallaGauntlet/Waves/WavePlanner.cs" Link="WavePlanner.cs" />
+    <Compile Include="../../ValhallaGauntlet/Waves/MonsterTraits.cs" Link="MonsterTraits.cs" />
     <Compile Include="../../ValhallaGauntlet/Waves/RagnarokWave.cs" Link="RagnarokWave.cs" />
   </ItemGroup>
 </Project>

@@ -742,6 +742,8 @@ namespace ValhallaGauntlet.Run
         public static string Preview(int wave, int playerCount, Difficulty difficulty)
         {
             WaveSettings settings = GauntletConfig.ToWaveSettings(difficulty);
+            if (Instance && Instance.IsActive && Instance.Wave == wave && Instance.Phase == RunPhase.Intermission)
+                settings.ForcedTraits = GauntletCurses.Traits(Instance.NextCurses);
             WavePlan plan = WavePlanner.Plan(wave, Mathf.Max(1, playerCount), CreatureCatalog.Default.ToList(),
                 CreatureCatalog.Bosses.ToList(), settings, new System.Random(wave));
             int group = GroupSizeFor(plan.Orders.Count);
@@ -857,8 +859,11 @@ namespace ValhallaGauntlet.Run
             foreach (Fighter bot in fighters.Where(f => f.IsBot)) GauntletBot.SetFighting(bot.Body, true);
 
             int count = Mathf.Max(1, fighters.Count(f => f.InFight));
+            WaveSettings waveSettings = GauntletConfig.ToWaveSettings(Difficulty);
+            waveSettings.ForcedTraits = GauntletCurses.Traits(nextCurses); // Includes the just-resolved curse vote.
             CurrentPlan = WavePlanner.Plan(Wave, count, CreatureCatalog.Default.ToList(), CreatureCatalog.Bosses.ToList(),
-                GauntletConfig.ToWaveSettings(Difficulty), rng);
+                waveSettings, rng);
+            explosiveSources.Clear();
             queue.Clear();
             foreach (SpawnOrder order in CurrentPlan.Orders) queue.Enqueue(order);
 
@@ -877,6 +882,8 @@ namespace ValhallaGauntlet.Run
             ArmTraps();
             SpawnWolves();
             string cursed = StartHarpoon() + StartCurses();
+            string traits = MonsterTraits.Summary(CurrentPlan.Orders);
+            if (traits.Length > 0) Announce($"Monster traits: {traits}. Look for the tags on their names.");
             challengeTaken = acceptedCurse.HasValue && activeCurses.Contains(acceptedCurse.Value);
             if (!challengeTaken) curseReward = 0;
             string biome = CreatureCatalog.TierNames[CurrentPlan.Tier];
@@ -1730,6 +1737,8 @@ namespace ValhallaGauntlet.Run
                 if (!character) continue;
 
                 mobs.Add(new Mob { Id = character.m_nview.GetZDO().m_uid, Order = order });
+                if ((order.Traits & MonsterTrait.Explosive) != 0)
+                    explosiveSources[character.GetZDOID()] = order;
                 if (order.Boss && announcedBosses.Add(order.BossIndex))
                 {
                     string twin = order.BossCount == 2 ? $" (twin {order.BossIndex + 1} of 2)" : "";
@@ -1963,6 +1972,7 @@ namespace ValhallaGauntlet.Run
                 if (mob.OutsideSeconds >= OutsideSeconds || mob.OwnerlessSeconds >= StuckSeconds)
                 {
                     mobs.RemoveAt(i);
+                    explosiveSources.Remove(mob.Id);
                     GauntletSpawner.Destroy(zdo);
                     if (!mob.Joined) queue.Enqueue(mob.Order);
                     continue;
@@ -2305,6 +2315,7 @@ namespace ValhallaGauntlet.Run
 
         private void ResetState()
         {
+            explosiveSources.Clear();
             curseBallot.Clear();
             offeredCurse = acceptedCurse = null;
             curseReward = 0;
@@ -2342,6 +2353,7 @@ namespace ValhallaGauntlet.Run
 
         private void DespawnAll()
         {
+            explosiveSources.Clear();
             if (ZDOMan.instance != null)
             {
                 foreach (Mob mob in mobs) GauntletSpawner.Destroy(ZDOMan.instance.GetZDO(mob.Id));

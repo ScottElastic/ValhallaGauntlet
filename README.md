@@ -4,13 +4,15 @@ An open-source Valheim mod: an arena survival mode. Players fight wave after wav
 in a walled octagon, sometimes chained together and sometimes under random curses (drunk, on
 ice...), restocking gear and food and getting Rested in the armory between waves.
 
-**Status: 0.9.0** (waves, bosses, armory restocks with staves and eitr food, bots, spoils chest,
+**Status: 0.16.0** (waves, bosses, armory restocks with staves and eitr food, bots, spoils chest,
 repair stations, gear and skills put aside for the run, death rules, harpooned waves whose chains
-knock monsters down, sixteen wave curses, a break room to rest in, waves that come out in groups,
+knock monsters down, twenty wave curses, a break room to rest in, waves that come out in groups,
 Easy, Normal and Hard difficulty, an on-screen wave display and a score screen). A rune stone
 starts runs without the console, a ready bell shortens breaks, horns and biome music follow the
 action, a fleeing Golden Fuling offers bonus treasure, each break the players can vote to take
-on an extra curse for more, and every beaten wave earns a perk pick.
+on an extra curse for more, and every beaten wave earns a pick of tiered perks. Traps, the
+fallen fighters' gallery, Ragnarök waves, twin bosses, the arena portal and monster traits (Fast,
+Armored, Explosive and Vampiric, with a Horde curse for each) round it out.
 Everyone who plays needs the mod. The player-facing
 description lives in [ValhallaGauntlet/README.md](ValhallaGauntlet/README.md) (it doubles as
 the Thunderstore page).
@@ -35,18 +37,22 @@ ValhallaGauntlet/              the BepInEx plugin
     GauntletRun.cs             the round loop, run by the host: intermission, wave, restock, end
     GauntletRun.Gallery.cs     the host's side of the gallery: who may watch, from where, and whom they can follow
     GauntletRun.Perks.cs       the host's side of the rarer perks: Wolf Pack's wolves, Loki's Trick, Corpse Blast, Battle Cry
+    GauntletRun.MonsterTraits.cs the host's side of Explosive monsters: checks each death report once, then sends the burst to everyone
     ArenaSite.cs               a built arena found in the world: layout, transforms, gate and stations
     ArenaGate.cs               opens, shuts and locks the armory gate (lock patch on Door.Interact)
     GauntletSpawner.cs         spawns wave creatures in the pens and keeps them arena creatures
     GauntletPlayers.cs         players as the host sees them; message, move and join/leave run RPCs; instant moves, stuck-teleport fix
     RunSnapshot.cs             every player's side of a run: puts gear and skills aside, gives them back, tags tombstones and drops
+    Curse.cs                   the curse list as numbers sent over the network (append only)
     GauntletCurses.cs          the curse list: names, announcements, parsing `arena curse`, the curses RPC
+    CurseTraits.cs             which curses give a wave's monsters a trait (the Horde curses)
     CurseBallot.cs             the curse challenge's vote: who may vote, who's for, majority; pure, no Unity
     CurseEffects.cs            every game's side of the curses: weather, movement, damage, lifesteal, camera mirroring and timed lava
     GauntletPerks.cs           the perks: names, tiers, steps and caps, the tier odds, and each player's picks and offer (PerkSheet); pure, no Unity
     PerkEffects.cs             every game's side of its player's perks: pools, stamina, speed, healing, damage taken, thorns, parries, Undying, air jumps, size
     PerkStrikes.cs             what perks add to a player's hits: harder hits, frost, poison and fire, chain lightning, launches, Loki's Trick, split arrows
     PerkFx.cs                  what the rarer perks look like, on every game: borrowed game effects, drawn arcs and rings
+    MonsterTraitEffects.cs     every game's side of monster traits: name tags, Fast, Armored, Vampiric, Explosive's warning ring and burst
     TrapPlan.cs                the traps: spots, what each wave gets, damage, the vents' and logs' clocks, words; pure, no Unity
     GauntletTraps.cs           the traps RPC: the host sends where they are and whether they're armed
     TrapEffects.cs             every game's side of the traps: draws and moves them, hurts what it owns that's in them
@@ -73,9 +79,10 @@ ValhallaGauntlet/              the BepInEx plugin
     CreatureCatalog.cs         creature roster and bosses per tier (shared with HordeMode)
     WavePlanner.cs             wave number -> spawn list; pure, no Unity
     RagnarokWave.cs            a Ragnarök wave's mix of unlocked biomes; pure, no Unity
+    MonsterTraits.cs           monster traits: the dice, the numbers, names and summaries; pure, no Unity
   Package/                     Thunderstore manifest + icon
 scripts/publish.ps1            post-build: deploy (Debug) or package (Release)
-tests/                         console test programs that need no game (CurseBallot.Tests, PerkSheet.Tests, TrapPlan.Tests, GalleryLease.Tests, RagnarokWave.Tests, TwinBoss.Tests)
+tests/                         console test programs that need no game (CurseBallot.Tests, PerkSheet.Tests, TrapPlan.Tests, GalleryLease.Tests, RagnarokWave.Tests, TwinBoss.Tests, MonsterTraits.Tests)
 ```
 
 ## Setup
@@ -306,6 +313,7 @@ to `ValhallaGauntlet/bin/Release/`.
 14. Playtest fixes: the arena portal, a roomier armory with a spoils wardrobe, a curse on every
     wave, and traps and lava that hurt through armor (0.14.0).
 15. Perk tiers: sixteen Rare, Epic and Legendary perks that change how you fight (0.15.0).
+16. Monster traits: Fast, Armored, Explosive and Vampiric monsters, and a Horde curse for each (0.16.0).
 
 See [ROADMAP.md](ROADMAP.md) for the next features in priority order and the deferred ideas.
 

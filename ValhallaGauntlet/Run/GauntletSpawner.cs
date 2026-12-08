@@ -63,6 +63,7 @@ namespace ValhallaGauntlet.Run
             if (character.GetBaseAI() is MonsterAI monster) monster.SetDespawnInDay(false);
 
             nview.GetZDO().Set(RunKey, runId);
+            nview.GetZDO().Set(MonsterTraitEffects.TraitsKey, (int)order.Traits);
             ApplyArenaRules(character);
             MakeHostile(character);
             return character;
