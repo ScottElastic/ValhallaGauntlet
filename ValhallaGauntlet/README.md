@@ -144,7 +144,7 @@ when the wave ends. Players outside the run are unaffected by bursts.
 sets when random traits begin. Horde curses work even with random traits off or before that wave.
 Their four switches in `9 - Curse list` control random curse/vote eligibility as usual.
 `arena plan` shows sample trait tags, including guaranteed traits already set for the current
-intermission. No arena rebuild is needed. Everyone needs 0.16.0 or newer for these effects.
+intermission. No arena rebuild is needed.
 
 Some monsters bring company: the Elder raises roots, and a Gjall spits out ticks. They fight
 for the wave, but they aren't counted: not in the monsters left, and not as kills. The wave is
@@ -239,11 +239,16 @@ wave is beaten.
 | Mirror | The world is mirrored left to right, so turning and strafing feel reversed. The HUD stays readable. |
 | Vampire | Fighters lose 1.5% of maximum health per second, down to a quarter of it. Hits on arena creatures heal the attacker by 33% of the damage dealt. |
 | Floor is Lava | Every 18 seconds, the ground burns for four seconds after a three-second warning. Fighters and monsters on the ground take fire damage, which armor doesn't soften; jump or get onto cover to avoid it. |
+| Fast Horde | Every monster in the wave is Fast (see Monster traits above). Bosses aren't. |
+| Armored Horde | Every monster in the wave is Armored. Bosses aren't. |
+| Explosive Horde | Every monster in the wave is Explosive. Bosses aren't. |
+| Vampiric Horde | Every monster in the wave is Vampiric. Bosses aren't. |
 
 Delicious and Musical Chairs only come up with at least two fighters, and bots count.
 `9 - Curse list` in the config turns any curse off, and the host can curse the next wave with
-`arena curse <name>`. For the new curses, the short names are `glass`, `dark`, `mirror`,
-`vampire` and `lava`. Blizzard, Rain and Blackout cannot share the same wave.
+`arena curse <name>`. Short names work too: `ice`, `moon`, `chairs`, `glass`, `dark`, `lava`
+and `vampire`, and `fast`, `armored`, `explosive` and `leech` for the Horde curses.
+Blizzard, Rain and Blackout cannot share the same wave.
 
 **The curse challenge.** From wave 2 on, every break also offers one extra curse on top of the
 coming wave's own, announced with the rest of the wave and shown on the HUD. Want it? Use the
@@ -481,7 +486,7 @@ the exception: each player chooses their own, and they are not synced from the h
 | `8 - Curses / CurseVoteTreasure` | 1 | Treasures per fighter (bots count) for beating a wave with its curse challenge on. |
 | `8 - Curses / MusicalChairsSeconds` | 30 | Musical Chairs: seconds between swaps. |
 | `8 - Curses / IceSlide` | 1.8 | Ice Rink: seconds to get two thirds of the way to full speed, or to a stop. Higher is slipperier. From a jog you glide about 4 m per second of it. |
-| `9 - Curse list / <curse>` | true | One setting per curse (`Blizzard`, `Rain`, `Hiccups`, `Drunk`, `Butterfingers`, `IceRink`, `MoonGravity`, `Yeet`, `Delicious`, `MusicalChairs`, `Gale`, `GlassCannon`, `Blackout`, `Mirror`, `Vampire`, `FloorIsLava`): false keeps it from coming up. `arena curse` can still force it. |
+| `9 - Curse list / <curse>` | true | One setting per curse (`Blizzard`, `Rain`, `Hiccups`, `Drunk`, `Butterfingers`, `IceRink`, `MoonGravity`, `Yeet`, `Delicious`, `MusicalChairs`, `Gale`, `GlassCannon`, `Blackout`, `Mirror`, `Vampire`, `FloorIsLava`, `FastHorde`, `ArmoredHorde`, `ExplosiveHorde`, `VampiricHorde`): false keeps it from coming up. `arena curse` can still force it. |
 | `10 - Golden Fuling / Chance` | 0.25 | Chance of a treasure runner partway through a wave. 0 disables it. |
 | `10 - Golden Fuling / FirstWave` | 2 | First wave that can have a Golden Fuling. |
 | `10 - Golden Fuling / Seconds` | 30 | Time to kill it before it escapes. |
@@ -501,6 +506,8 @@ the exception: each player chooses their own, and they are not synced from the h
 | `13 - Traps / MaxTraps` | 4 | Most fire vents and sweeping logs on a wave (0 to 8). 0 leaves only the spike strips. |
 | `13 - Traps / MoreTrapsEvery` | 3 | Waves between one more fire vent or sweeping log and the next. |
 | `13 - Traps / TrapDamage` | 1 | Multiplies trap damage, which grows with the wave's biome (0 to 5). 0 makes the traps harmless. |
+| `14 - Monster traits / Chance` | 0.2 | Chance that a non-boss wave monster gets a random trait (Fast, Armored, Explosive or Vampiric). 0 turns random traits off; the Horde curses still work. |
+| `14 - Monster traits / FirstWave` | 4 | The first wave with random traits. The Horde curses can bring traits earlier. |
 
 ## License
 
