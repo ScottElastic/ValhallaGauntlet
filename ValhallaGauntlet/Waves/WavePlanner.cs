@@ -26,6 +26,13 @@ namespace ValhallaGauntlet.Waves
         /// <summary>A boss leading a boss wave. Arrives with reduced health.</summary>
         public bool Boss;
 
+        /// <summary>Starting share of full health, frozen when this wave is planned.</summary>
+        public float BossHealthFraction = 1f;
+
+        /// <summary>Zero-based identity within this wave's boss pair; retained when a runaway is requeued.</summary>
+        public int BossIndex;
+        public int BossCount = 1;
+
         public int Stars => Level - 1;
     }
 
@@ -71,6 +78,9 @@ namespace ValhallaGauntlet.Waves
         /// <summary>The last wave of each tier is led by that biome's boss.</summary>
         public bool BossWaves = true;
         public float BossBudgetShare = 0.4f;
+        public float TwinBossChance = 0.25f;
+        public float BossHealth = 0.5f;
+        public float LateBossHealth = 0.25f;
 
         /// <summary>Waves spent in each biome tier before the next biome's creatures arrive.</summary>
         public int WavesPerTier = 3;
@@ -157,7 +167,7 @@ namespace ValhallaGauntlet.Waves
             plan.StarChance = StarChanceFor(wave, plan.Kind, s);
 
             List<WaveCreature> candidates = roster.Where(c => c.Tier >= 0 && c.Tier <= plan.Tier).ToList();
-            if (candidates.Count == 0)
+            if (candidates.Count == 0 && boss == null)
             {
                 if (plan.Kind == WaveKind.Ragnarok) plan.Kind = WaveKind.Normal;
                 return plan;
@@ -171,13 +181,20 @@ namespace ValhallaGauntlet.Waves
                 else candidates = mixed;
             }
 
-            // A wave has at most one leader, who arrives mid-wave: a boss or a champion.
-            SpawnOrder leader = null;
+            // One champion, or one/two copies of a boss sharing the original health and budget.
+            var leaders = new List<SpawnOrder>();
             if (boss != null)
             {
-                // The boss takes a fixed share of the budget; its escort gets the rest. It comes
-                // without stars: the boss itself is the threat.
-                leader = new SpawnOrder { Creature = boss.Creature, Level = 1, Boss = true };
+                int count = SpawnCap(s) >= 2 && s.TwinBossChance > 0f &&
+                    (s.TwinBossChance >= 1f || rng.NextDouble() < s.TwinBossChance) ? 2 : 1;
+                float health = BossHealthFor(boss.Tier, s) / count;
+                for (int i = 0; i < count; i++)
+                    leaders.Add(new SpawnOrder
+                    {
+                        Creature = boss.Creature, Level = 1, Boss = true,
+                        BossIndex = i, BossCount = count, BossHealthFraction = health,
+                    });
+                // Charge the boss budget only once, regardless of the number of bodies.
                 remaining -= plan.Budget * Math.Max(0f, Math.Min(1f, s.BossBudgetShare));
             }
             else if (plan.Kind == WaveKind.Champion)
@@ -197,14 +214,14 @@ namespace ValhallaGauntlet.Waves
                     pick = candidates.OrderByDescending(c => c.Cost).First();
                 }
 
-                leader = new SpawnOrder { Creature = pick, Level = maxLevel + Math.Max(0, s.ChampionBonusLevels), Champion = true };
+                leaders.Add(new SpawnOrder { Creature = pick, Level = maxLevel + Math.Max(0, s.ChampionBonusLevels), Champion = true });
                 remaining -= pick.Cost;
             }
 
             // Fill the budget with weighted picks. Lower tiers fade out as new ones unlock,
             // so late waves aren't padded with Greylings.
-            float cheapest = candidates.Min(c => c.Cost);
-            int cap = SpawnCap(s) - (leader != null ? 1 : 0);
+            float cheapest = candidates.Count > 0 ? candidates.Min(c => c.Cost) : float.PositiveInfinity;
+            int cap = SpawnCap(s) - leaders.Count;
             while (remaining >= cheapest && plan.Orders.Count < cap)
             {
                 WaveCreature pick = plan.Kind == WaveKind.Ragnarok
@@ -240,10 +257,10 @@ namespace ValhallaGauntlet.Waves
             }
 
             Shuffle(plan.Orders, rng);
-            if (leader != null)
+            if (leaders.Count > 0)
             {
-                // The leader arrives once the first groups are already in the fight.
-                plan.Orders.Insert(plan.Orders.Count / 2, leader);
+                // Adjacent leaders arrive mid-wave through the normal group/MaxAlive limits.
+                plan.Orders.InsertRange(plan.Orders.Count / 2, leaders);
             }
 
             plan.Spent = plan.Budget - remaining;
@@ -316,7 +333,8 @@ namespace ValhallaGauntlet.Waves
         {
             var groups = plan.Orders
                 .GroupBy(o => o.Creature.Prefab + (o.Stars > 0 ? " " + new string('*', o.Stars) : "") +
-                              (o.Champion ? " (champion)" : "") + (o.Boss ? " (boss)" : ""))
+                              (o.Champion ? " (champion)" : "") +
+                              (o.Boss ? $" (boss, {o.BossHealthFraction * 100f:0.#}% health)" : ""))
                 .OrderByDescending(g => g.Count())
                 .Select(g => g.Count() + "x " + g.Key);
             return string.Format(
@@ -347,6 +365,10 @@ namespace ValhallaGauntlet.Waves
 
         private static bool IsEliteKind(WaveKind kind) =>
             kind == WaveKind.Elite || kind == WaveKind.Champion || kind == WaveKind.Boss;
+
+        /// <summary>Clamp the configured single-boss share before dividing it between twins.</summary>
+        public static float BossHealthFor(int tier, WaveSettings settings) =>
+            Math.Max(0.05f, Math.Min(1f, tier >= 2 ? settings.LateBossHealth : settings.BossHealth));
 
         public static string KindName(WaveKind kind) => kind == WaveKind.Ragnarok ? "Ragnarök" : kind.ToString();
 
