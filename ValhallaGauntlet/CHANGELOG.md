@@ -9,6 +9,26 @@
 - Works with existing arenas without rebuilding. Keyboard/mouse controls appear while watching.
 - Implementation builds successfully; in-game and multiplayer validation is still pending.
 
+## 0.10.0 (Arena traps)
+
+- **Traps:** the arena now has traps, and they hurt monsters and fighters alike. From wave 2,
+  every wave has spike strips across the paths from the pens to the middle. On top of those,
+  each wave gets fire vents and sweeping logs: one at first, and one more every three waves, up
+  to four.
+  - **Spike strips** stab whatever stands on them, once a second. Jump over them, or lead
+    monsters across.
+  - **Fire vents** smoulder for two seconds, then flare for two. Anything in the flames burns.
+  - **Sweeping logs** turn on a post at knee height and knock down whatever they hit. Jump them,
+    or roll through.
+- A wave's traps appear, harmless, at the start of the break before it, so you can see where
+  they are. They switch on three seconds after the wave starts. The break announces the coming
+  wave's traps when they differ from the last wave's, and `arena status` lists them.
+- Bosses take half damage from traps and aren't knocked down. The Golden Fuling is never hurt.
+- `arena trap <spikes|vent|log|random|none>` adds a trap to the next wave, or keeps the dice's
+  traps off it. On its own it lists the traps and how many come.
+- New settings in `13 - Traps`: `Traps` (on), `FirstTrapWave` (2), `SpikeStrips` (2),
+  `MaxTraps` (4), `MoreTrapsEvery` (3) and `TrapDamage` (1).
+
 ## 0.9.0 (Perks between waves)
 
 - **Perks:** every wave you beat earns each player a perk pick. Between waves, press P to open

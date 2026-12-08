@@ -12,8 +12,10 @@ empty-arena warning, war horns and biome/boss music, the Golden Fuling, and five
 2. ~~**Pick a perk each break.**~~ Done in 0.9.0: every beaten wave earns each player a pick of
    one of three perks (ten perks, each takeable a few times). Beating the curse challenge earns
    an extra pick, and every curse on a beaten wave has a 25% chance of paying off with one more.
-3. **Arena traps.** Things in the arena that hurt monsters and fighters alike, such as spike
-   strips, fire jets and swinging logs. Some are always there; others turn up as the waves go on.
+3. ~~**Arena traps.**~~ Done in 0.10.0: spike strips on every wave from wave 2, plus fire vents
+   and sweeping logs that grow in number as the waves go on. They hurt monsters and fighters
+   alike, show harmless through the break before their wave, and the host can add or clear
+   them with `arena trap`.
 4. **Gallery for fallen fighters.** Implemented on `feature/fallen-fighter-gallery`, awaiting
    playtesting: an arena overlook, bounded free camera, and living teammate/bot follow camera.
    Fallen fighters stay out of combat until respawning resumes at the next break.
