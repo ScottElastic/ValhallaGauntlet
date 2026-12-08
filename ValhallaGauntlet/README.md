@@ -15,6 +15,26 @@ for bonus treasure. Horns and biome music follow the waves. An on-screen display
 wave, and a score screen sums up the run. Your own gear and skills are put aside for the run,
 every skill is 100 while it lasts, and you get it all back when it ends.
 
+**Early playtest release.** Intended for player-hosted co-op. Multiplayer reconnects,
+ownership changes and the newest perks and monster traits still need testing with real players.
+Use a test world and test characters for your first session. Dedicated servers are not supported yet.
+
+## Quick start with friends
+
+1. Everyone installs Valhalla Gauntlet in a fresh r2modman or Thunderstore Mod Manager profile.
+   Accept its BepInEx and Jotunn dependencies, use matching mod versions, and choose **Start modded**.
+2. The host enables the console with the `-console` launch argument, selects a test world,
+   checks **Start Server** and sets a password. Friends join the host's game.
+3. The host finds open ground away from the world spawn and types `arena build` in F5.
+   For an existing arena, use `arena rebuild` once to add the current layout.
+4. Gather everyone in the arena or armory, then press E at the rune stone to start.
+   Take your gear and food during the break; each living fighter rings the ready bell when ready.
+
+The host's gameplay settings synchronize automatically. Friends don't need a copy of the world.
+For a bug report, include the mod version, wave, active curses/perks, whether you were the host
+or a guest, and `BepInEx/LogOutput.log` from the affected player's profile. Report problems on
+[GitHub Issues](https://github.com/ScottElastic/ValhallaGauntlet/issues).
+
 ## The arena
 
 Stand where you want the middle of the arena, face where the armory should go, open the

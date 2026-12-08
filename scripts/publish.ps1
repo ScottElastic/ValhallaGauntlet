@@ -47,6 +47,7 @@ if ($Target -eq 'Release') {
         'icon.png' = (Join-Path $ProjectPath 'Package\icon.png')
         'README.md' = (Join-Path $ProjectPath 'README.md')
         'CHANGELOG.md' = (Join-Path $ProjectPath 'CHANGELOG.md')
+        'LICENSE' = (Join-Path $ProjectPath '..\LICENSE')
         "plugins/$TargetAssembly" = (Join-Path $TargetPath $TargetAssembly)
     }
 
