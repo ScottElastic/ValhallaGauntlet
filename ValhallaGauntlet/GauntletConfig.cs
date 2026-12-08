@@ -30,6 +30,8 @@ namespace ValhallaGauntlet
         // 2 - Waves
         public static ConfigEntry<int> WavesPerTier;
         public static ConfigEntry<bool> BossWaves;
+        public static ConfigEntry<int> RagnarokEvery;
+        public static ConfigEntry<int> RagnarokBiomes;
         public static ConfigEntry<float> BossHealth;
         public static ConfigEntry<float> LateBossHealth;
         public static ConfigEntry<float> BaseBudget;
@@ -126,6 +128,12 @@ namespace ValhallaGauntlet
                 "Waves in each biome before the next biome's creatures (and gear) arrive. 3 means waves 1-3 are the Meadows, 4-6 the Black Forest, and so on.");
             BossWaves = Synced(cfg, waves, "BossWaves", true, null,
                 "The last wave of each biome is led by that biome's boss.");
+            RagnarokEvery = Synced(cfg, waves, "RagnarokEvery", 5, new AcceptableValueRange<int>(0, 100),
+                "Every Nth wave is Ragnarok: a deliberate mix of unlocked biomes using the normal budget and stars. " +
+                "Starts only once at least the Black Forest tier is unlocked. Boss waves take precedence. 0 disables it.");
+            RagnarokBiomes = Synced(cfg, waves, "RagnarokBiomes", 3, new AcceptableValueRange<int>(2, 8),
+                "Most biomes in a Ragnarok wave: the newest available biome plus random older ones. Each gets a creature " +
+                "before the remaining budget is balanced between them. Limited by affordable creatures and the spawn cap.");
             BossHealth = Synced(cfg, waves, "BossHealth", 0.5f, new AcceptableValueRange<float>(0.05f, 1f),
                 "Share of its full health Eikthyr and the Elder arrive with. The bosses after them use LateBossHealth.");
             LateBossHealth = Synced(cfg, waves, "LateBossHealth", 0.25f, new AcceptableValueRange<float>(0.05f, 1f),
@@ -331,6 +339,8 @@ namespace ValhallaGauntlet
                 StarChancePerWave = StarChancePerWave.Value,
                 MaxLevel = MaxStars.Value + 1,
                 BossWaves = BossWaves.Value,
+                RagnarokEvery = RagnarokEvery.Value,
+                RagnarokBiomes = RagnarokBiomes.Value,
                 WavesPerTier = WavesPerTier.Value,
             };
         }

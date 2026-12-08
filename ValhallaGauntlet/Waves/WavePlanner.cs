@@ -10,6 +10,7 @@ namespace ValhallaGauntlet.Waves
         Elite,
         Champion,
         Boss,
+        Ragnarok,
     }
 
     /// <summary>One creature to spawn.</summary>
@@ -74,6 +75,10 @@ namespace ValhallaGauntlet.Waves
         /// <summary>Waves spent in each biome tier before the next biome's creatures arrive.</summary>
         public int WavesPerTier = 3;
         public float TierFalloff = 0.45f;
+
+        /// <summary>Every Nth wave mixes unlocked biomes; 0 disables it. Boss waves take precedence.</summary>
+        public int RagnarokEvery = 5;
+        public int RagnarokBiomes = 3;
     }
 
     /// <summary>
@@ -84,6 +89,8 @@ namespace ValhallaGauntlet.Waves
         public static WaveKind KindFor(int wave, WaveSettings s)
         {
             if (s.BossWaves && s.WavesPerTier > 0 && wave % s.WavesPerTier == 0) return WaveKind.Boss;
+            if (s.RagnarokEvery > 0 && wave > 0 && wave % s.RagnarokEvery == 0 && TierFor(wave, s) > 0)
+                return WaveKind.Ragnarok;
             if (s.ChampionWaveEvery > 0 && wave % s.ChampionWaveEvery == 0) return WaveKind.Champion;
             if (s.EliteWaveEvery > 0 && wave % s.EliteWaveEvery == 0) return WaveKind.Elite;
             return WaveKind.Normal;
@@ -100,7 +107,7 @@ namespace ValhallaGauntlet.Waves
         {
             float budget = s.BaseBudget * (float)Math.Pow(s.BudgetGrowth, Math.Max(0, wave - 1));
             budget *= 1f + s.PerExtraPlayer * Math.Max(0, players - 1);
-            if (kind != WaveKind.Normal) budget *= s.EliteBudgetMultiplier;
+            if (IsEliteKind(kind)) budget *= s.EliteBudgetMultiplier;
             return budget * Math.Max(0.1f, s.SizeMultiplier);
         }
 
@@ -111,7 +118,7 @@ namespace ValhallaGauntlet.Waves
         public static float StarChanceFor(int wave, WaveKind kind, WaveSettings s)
         {
             float chance = Math.Min(s.MaxStarChance, s.StarChancePerWave * wave);
-            if (kind != WaveKind.Normal) chance = Math.Min(0.95f, chance + s.EliteStarBonus);
+            if (IsEliteKind(kind)) chance = Math.Min(0.95f, chance + s.EliteStarBonus);
             return Math.Max(0f, chance);
         }
 
@@ -149,10 +156,20 @@ namespace ValhallaGauntlet.Waves
             plan.Budget = BudgetFor(wave, players, plan.Kind, s);
             plan.StarChance = StarChanceFor(wave, plan.Kind, s);
 
-            List<WaveCreature> candidates = roster.Where(c => c.Tier <= plan.Tier).ToList();
-            if (candidates.Count == 0) return plan;
+            List<WaveCreature> candidates = roster.Where(c => c.Tier >= 0 && c.Tier <= plan.Tier).ToList();
+            if (candidates.Count == 0)
+            {
+                if (plan.Kind == WaveKind.Ragnarok) plan.Kind = WaveKind.Normal;
+                return plan;
+            }
 
             float remaining = plan.Budget;
+            if (plan.Kind == WaveKind.Ragnarok)
+            {
+                List<WaveCreature> mixed = RagnarokWave.Begin(plan, candidates, s, rng, ref remaining);
+                if (mixed == null) plan.Kind = WaveKind.Normal; // Cannot afford two biomes or two bodies.
+                else candidates = mixed;
+            }
 
             // A wave has at most one leader, who arrives mid-wave: a boss or a champion.
             SpawnOrder leader = null;
@@ -190,7 +207,9 @@ namespace ValhallaGauntlet.Waves
             int cap = SpawnCap(s) - (leader != null ? 1 : 0);
             while (remaining >= cheapest && plan.Orders.Count < cap)
             {
-                WaveCreature pick = PickWeighted(candidates, plan, remaining, s, rng);
+                WaveCreature pick = plan.Kind == WaveKind.Ragnarok
+                    ? RagnarokWave.Pick(candidates, plan, remaining, s, rng)
+                    : PickWeighted(candidates, plan, remaining, s, rng);
                 if (pick == null) break;
 
                 int level = RollLevel(plan.StarChance, maxLevel, rng);
@@ -263,7 +282,7 @@ namespace ValhallaGauntlet.Waves
                 WaveCreature c = candidates[i];
                 if (c.Cost > remaining) continue;
                 float w = c.Weight * (float)Math.Pow(s.TierFalloff, plan.Tier - c.Tier);
-                if (plan.Kind != WaveKind.Normal && c.Elite) w *= 3f;
+                if (IsEliteKind(plan.Kind) && c.Elite) w *= 3f;
                 weights[i] = w;
                 total += w;
             }
@@ -303,9 +322,9 @@ namespace ValhallaGauntlet.Waves
             return string.Format(
                 "Wave {0} [{1}] tier {2} ({3}) | budget {4:0} spent {5:0} | star chance {6:P0} | {7} spawns: {8}",
                 plan.Wave,
-                plan.Kind,
+                KindName(plan.Kind),
                 plan.Tier,
-                plan.Tier < CreatureCatalog.TierNames.Length ? CreatureCatalog.TierNames[plan.Tier] : "?",
+                plan.Kind == WaveKind.Ragnarok ? Biomes(plan) : CreatureCatalog.TierNames[plan.Tier],
                 plan.Budget,
                 plan.Spent,
                 plan.StarChance,
@@ -325,5 +344,15 @@ namespace ValhallaGauntlet.Waves
         }
 
         private static int Clamp(int v, int min, int max) => v < min ? min : (v > max ? max : v);
+
+        private static bool IsEliteKind(WaveKind kind) =>
+            kind == WaveKind.Elite || kind == WaveKind.Champion || kind == WaveKind.Boss;
+
+        public static string KindName(WaveKind kind) => kind == WaveKind.Ragnarok ? "Ragnarök" : kind.ToString();
+
+        /// <summary>Biomes actually fielded, newest first (not every biome eligible to be picked).</summary>
+        public static string Biomes(WavePlan plan) => string.Join(" + ", plan.Orders
+            .Select(o => o.Creature.Tier).Distinct().OrderByDescending(t => t)
+            .Select(t => CreatureCatalog.TierNames[t]).ToArray());
     }
 }

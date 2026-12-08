@@ -17,7 +17,9 @@ empty-arena warning, war horns and biome/boss music, the Golden Fuling, and five
 4. **Gallery for fallen fighters.** Implemented on `feature/fallen-fighter-gallery`, awaiting
    playtesting: an arena overlook, bounded free camera, and living teammate/bot follow camera.
    Fallen fighters stay out of combat until respawning resumes at the next break.
-5. **Ragnarök waves.** Mixed-biome waves that bring monsters from several biomes at once.
+5. **Ragnarök waves.** Implemented on `feature/ragnarok-waves`, awaiting playtesting: every fifth
+   wave mixes up to three unlocked biomes, with boss waves taking precedence. Frequency and
+   biome count are configurable; ordinary progression, budgets and spawn caps still apply.
 6. **More than one boss.** Instead of Boss Rush: a chance that a boss wave brings two of the
    boss, splitting its health between them. For example, two Eikthyrs at 25% each instead of
    one at 50%, or two Bonemasses at 12.5% each.
