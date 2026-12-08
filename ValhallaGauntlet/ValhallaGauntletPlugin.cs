@@ -26,6 +26,7 @@ namespace ValhallaGauntlet
             gameObject.AddComponent<GauntletChains>();
             gameObject.AddComponent<CurseEffects>();
             gameObject.AddComponent<PerkEffects>();
+            gameObject.AddComponent<FallenGallery>();
             gameObject.AddComponent<Ui.GauntletHud>();
             gameObject.AddComponent<Ui.PerkPanel>();
             Bots.BotPrefab.Register();

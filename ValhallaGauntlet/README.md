@@ -103,10 +103,22 @@ were. That happens even if you quit or lose your connection mid-run: you get the
 time you play that character. If something ever goes wrong, `arena restore` gives back what a run put aside.
 
 **Dying.** You drop a tombstone where you fall, like anywhere else, with the run's gear in it.
-You respawn back in the armory. During a wave the gate stays locked, so you wait there until
-your friends beat it; between waves, gear up again or go and fetch your tombstone. If nobody is
-left fighting in the arena, the run ends. Tombstones and anything dropped during the run are
-cleared away when it ends.
+During a wave you watch from the **fallen fighters' gallery**, an overlook above the armory:
+
+- **1:** return to the gallery seat.
+- **2:** free camera. Mouse to look, WASD to fly, Q/E down/up, Shift to move faster.
+- **3 or Tab:** follow the next living teammate, including bots. Mouse to orbit them.
+
+The free camera stays near the arena and stops at walls. If a followed fighter dies, disconnects
+or leaves the loaded area, the camera switches to another teammate, or returns to the seat.
+Camera keys pause while menus, chat or the console are open. These are keyboard/mouse controls.
+The gallery is a camera view, so existing arenas do not need a rebuild.
+
+You stay dead while watching. At the next break, normal respawning resumes and you return to
+the armory to gear up or fetch your tombstone. Deaths between waves respawn normally. If nobody
+is left fighting, the run ends and everyone respawns normally; watching cannot keep a run alive.
+Stopping or skipping the wave also releases the gallery. Tombstones and anything dropped during
+the run are cleared away when it ends.
 
 **Harpooned waves.** From wave 2 on, a wave can be harpooned (a 33% chance by default). You're
 told at the start of the intermission before it. When the wave starts, every fighter is chained

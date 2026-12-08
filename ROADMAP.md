@@ -14,8 +14,9 @@ empty-arena warning, war horns and biome/boss music, the Golden Fuling, and five
    an extra pick, and every curse on a beaten wave has a 25% chance of paying off with one more.
 3. **Arena traps.** Things in the arena that hurt monsters and fighters alike, such as spike
    strips, fire jets and swinging logs. Some are always there; others turn up as the waves go on.
-4. **Gallery for fallen fighters.** A fighter who goes down watches the rest of the wave from a
-   spectator's seat (a free camera, or following a teammate) until the next break.
+4. **Gallery for fallen fighters.** Implemented on `feature/fallen-fighter-gallery`, awaiting
+   playtesting: an arena overlook, bounded free camera, and living teammate/bot follow camera.
+   Fallen fighters stay out of combat until respawning resumes at the next break.
 5. **Ragnarök waves.** Mixed-biome waves that bring monsters from several biomes at once.
 6. **More than one boss.** Instead of Boss Rush: a chance that a boss wave brings two of the
    boss, splitting its health between them. For example, two Eikthyrs at 25% each instead of

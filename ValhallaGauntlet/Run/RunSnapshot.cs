@@ -67,6 +67,7 @@ namespace ValhallaGauntlet.Run
         public static void Leave(int runId)
         {
             if (ActiveRun != 0 && runId != 0 && runId != ActiveRun) return;
+            FallenGallery.Clear();
             ActiveRun = 0;
             GearPutAside = false;
 
@@ -228,6 +229,7 @@ namespace ValhallaGauntlet.Run
                 GauntletSounds.RegisterRpc();
                 Ui.PerkPanel.RegisterRpc();
                 PerkEffects.Reset();
+                FallenGallery.RegisterRpc();
             }
         }
 
