@@ -162,6 +162,13 @@ namespace ValhallaGauntlet.Armory
         public static string HealthMead(int tier) =>
             tier <= 2 ? "MeadHealthMinor" : tier <= 5 ? "MeadHealthMedium" : "MeadHealthMajor";
 
+        /// <summary>
+        /// Bukeperries: eating one throws up every food you've eaten, so you can eat others. The
+        /// armory's barrel is topped up to this many per fighter every intermission.
+        /// </summary>
+        public const string FoodClearer = "Pukeberries";
+        public const int FoodClearersPerFighter = 3;
+
         /// <summary>Meads that can turn up as a bonus, from the tier they become useful.</summary>
         public static readonly (string Prefab, int Tier)[] ExtraMeads =
         {
@@ -219,6 +226,7 @@ namespace ValhallaGauntlet.Armory
                 .Concat(Food.SelectMany(f => f))
                 .Concat(new[] { HealthMead(0), HealthMead(3), HealthMead(6) })
                 .Concat(ExtraMeads.Select(m => m.Prefab))
+                .Concat(new[] { FoodClearer })
                 .Distinct();
         }
 

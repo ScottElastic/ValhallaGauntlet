@@ -15,7 +15,7 @@ namespace ValhallaGauntlet
     {
         public const string PluginGUID = "com.valhallagauntlet.valheim";
         public const string PluginName = "ValhallaGauntlet";
-        public const string PluginVersion = "0.3.0";
+        public const string PluginVersion = "0.4.0";
 
         private void Awake()
         {
@@ -23,10 +23,13 @@ namespace ValhallaGauntlet
             CommandManager.Instance.AddConsoleCommand(new ArenaCommand());
             new Harmony(PluginGUID).PatchAll();
             gameObject.AddComponent<GauntletRun>();
+            gameObject.AddComponent<GauntletChains>();
             Bots.BotPrefab.Register();
 #if DEBUG
             DevDump.Hook();
             DevWearCommand.Register();
+            DevDieCommand.Register();
+            DevTurnCommand.Register();
 #endif
 
             Jotunn.Logger.LogInfo($"{PluginName} {PluginVersion} loaded. Open the console (F5) and type: arena build, then arena start");
