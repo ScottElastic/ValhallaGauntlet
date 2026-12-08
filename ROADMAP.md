@@ -8,10 +8,10 @@ empty-arena warning, war horns and biome/boss music, the Golden Fuling, and five
 
 1. ~~**Vote on a curse for a reward.**~~ Done in 0.8.0 as the curse challenge: each break offers
    an extra curse, the players vote at the rune stone, and a majority takes it on for one extra
-   treasure per fighter if they beat the wave. Perks (next) can become a second reward for it.
-2. **Pick a perk each break.** Each fighter picks one of three perks between waves (more
-   damage, faster stamina, a bigger health pool and so on). It ties into the curse vote: taking
-   on curses earns extra perk picks.
+   treasure per fighter if they beat the wave. In 0.9.0 it also pays an extra perk pick.
+2. ~~**Pick a perk each break.**~~ Done in 0.9.0: every beaten wave earns each player a pick of
+   one of three perks (ten perks, each takeable a few times). Beating the curse challenge earns
+   an extra pick, and every curse on a beaten wave has a 25% chance of paying off with one more.
 3. **Arena traps.** Things in the arena that hurt monsters and fighters alike, such as spike
    strips, fire jets and swinging logs. Some are always there; others turn up as the waves go on.
 4. **Gallery for fallen fighters.** A fighter who goes down watches the rest of the wave from a

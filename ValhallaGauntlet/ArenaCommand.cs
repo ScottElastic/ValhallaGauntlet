@@ -16,11 +16,12 @@ namespace ValhallaGauntlet
         public override string Help =>
             "Valhalla Gauntlet: build (arena around you, armory the way you face) | rebuild (in place, with the current layout) | clear | info | " +
             "start [wave] [easy|normal|hard] | stop | skip | status | score (the last run's score) | difficulty [easy|normal|hard] (for runs started without one) | " +
+            "perks (yours, and what's on offer) | perk <1-3|name> (pick one, between waves) | " +
             "bots [count] (stand-in fighters for the next run) | chain [none] (harpoon the next wave together) | curse [name|random|none] (curse the next wave, or list the curses) | " +
             "restore (get back gear a run put aside, if it didn't come back) | plan [wave] [easy|normal|hard] | items [filter] | pieces [filter]";
 
         public override List<string> CommandOptionList() =>
-            new List<string> { "build", "rebuild", "clear", "info", "start", "stop", "skip", "status", "score", "difficulty", "bots", "curse", "chain", "restore", "plan", "items", "pieces" };
+            new List<string> { "build", "rebuild", "clear", "info", "start", "stop", "skip", "status", "score", "difficulty", "perks", "perk", "bots", "curse", "chain", "restore", "plan", "items", "pieces" };
 
         public override void Run(string[] args)
         {
@@ -68,6 +69,12 @@ namespace ValhallaGauntlet
                     break;
                 case "score":
                     Print(Ui.GauntletHud.ToggleScore());
+                    break;
+                case "perks":
+                    Print(Ui.PerkPanel.Command(null));
+                    break;
+                case "perk":
+                    Print(Ui.PerkPanel.Command(args.Length > 1 ? string.Join(" ", args.Skip(1).ToArray()) : null));
                     break;
                 case "difficulty":
                     Print(SetDifficulty(ParseDifficulty(args)));

@@ -47,6 +47,9 @@ namespace ValhallaGauntlet.Ui
         /// <summary>Fighters standing, when some are down.</summary>
         private Text standing;
         private Text vote;
+
+        /// <summary>Between waves: perk picks to spend, and the key for the panel.</summary>
+        private Text perks;
         private GameObject scoreRoot;
 
         private void Awake()
@@ -74,6 +77,7 @@ namespace ValhallaGauntlet.Ui
         {
             state = hud;
             stateTime = Time.time;
+            PerkEffects.Heard(hud);
         }
 
         /// <summary>The run as the host last described it, while it's on and the host is still being heard; otherwise null.</summary>
@@ -207,15 +211,19 @@ namespace ValhallaGauntlet.Ui
 
             extra.text = CurseLine(intermission);
             standing.text = !intermission && state.InFight < state.Fighters ? $"{state.InFight} of {state.Fighters} fighters standing" : "";
+            string reward = ChallengeReward(state);
             vote.text = intermission && state.VoteId != 0
-                ? $"Curse challenge: {state.VoteCurse} for {GauntletCurses.Treasures(state.ChallengeReward)}   ·   " +
-                  $"{state.VoteYes} of {state.VoteEligible} for" + (state.CanVote && state.MyVote ? ", you too" : "") +
-                  "\nVote at the rune stone by the gate"
-                : state.ChallengeReward > 0 ? $"Curse challenge on: beat the wave for {GauntletCurses.Treasures(state.ChallengeReward)}" : "";
+                ? $"Curse challenge: {state.VoteCurse}   ·   {state.VoteYes} of {state.VoteEligible} for" +
+                  (state.CanVote && state.MyVote ? ", you too" : "") +
+                  $"\nWin {reward}: vote at the rune stone"
+                : state.ChallengeReward > 0 ? $"Curse challenge on: beat the wave for {reward}" : "";
+            perks.text = intermission && PerkPanel.CanPick(state, out _)
+                ? $"{GauntletPerks.Picks(state.PerkPicks)} to spend: press [{PerkPanel.KeyName}]"
+                : "";
 
             // The lines below the first two stack up, with no gap for an empty one.
             float y = -60f;
-            foreach (Text text in new[] { extra, vote, standing })
+            foreach (Text text in new[] { extra, vote, perks, standing })
             {
                 if (text.text.Length == 0) continue;
                 ((RectTransform)text.transform).anchoredPosition = new Vector2(0f, y);
@@ -223,6 +231,13 @@ namespace ValhallaGauntlet.Ui
             }
 
             hudRect.sizeDelta = new Vector2(HudWidth, -y + 2f);
+        }
+
+        /// <summary>What the curse challenge pays: "1 extra treasure", "+ 1 perk pick" each when perks are on.</summary>
+        public static string ChallengeReward(HudState hud)
+        {
+            string treasure = GauntletCurses.Treasures(hud.ChallengeReward);
+            return hud.ChallengePicks > 0 ? $"{treasure} + {GauntletPerks.Picks(hud.ChallengePicks)} each" : treasure;
         }
 
         /// <summary>
@@ -283,7 +298,9 @@ namespace ValhallaGauntlet.Ui
             extra = AddText(hudRect, font, 18, Chain, new Vector2(0f, -60f), new Vector2(-16f, 24f), TextAnchor.MiddleCenter);
             standing = AddText(hudRect, font, 18, Faint, new Vector2(0f, -84f), new Vector2(-16f, 24f), TextAnchor.MiddleCenter);
             vote = AddText(hudRect, font, 16, Chain, new Vector2(0f, -108f), new Vector2(-16f, 48f), TextAnchor.UpperCenter);
+            perks = AddText(hudRect, font, 17, GUIManager.Instance.ValheimYellow, new Vector2(0f, -156f), new Vector2(-16f, 24f), TextAnchor.MiddleCenter);
             ShrinkToFit(vote);
+            ShrinkToFit(perks);
             ShrinkToFit(title);
             ShrinkToFit(line);
             ShrinkToFit(extra);

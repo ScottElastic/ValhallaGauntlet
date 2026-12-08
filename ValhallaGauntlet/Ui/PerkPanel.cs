@@ -1,0 +1,337 @@
+using System.Collections.Generic;
+using System.Linq;
+using BepInEx.Configuration;
+using HarmonyLib;
+using Jotunn.Managers;
+using UnityEngine;
+using UnityEngine.UI;
+using ValhallaGauntlet.Arena;
+using ValhallaGauntlet.Run;
+
+namespace ValhallaGauntlet.Ui
+{
+    /// <summary>
+    /// On every game: the perk panel. Between waves, a player with a perk pick opens it with
+    /// <c>PerkKey</c> (P) and picks one of the three perks on offer; the pick goes to the host,
+    /// which sends the next offer back with the HUD. The panel frees the mouse and holds the
+    /// player still while it's open, and closes when the wave starts or the picks run out.
+    /// </summary>
+    internal class PerkPanel : MonoBehaviour
+    {
+        public const string PerkRpc = "ValhallaGauntlet_Perk";
+
+        private const float Width = 980f;
+        private const float Height = 490f;
+        private const float CardWidth = 295f;
+        private const float CardHeight = 260f;
+
+        /// <summary>How long a pick waits for the host's answer before the buttons work again.</summary>
+        private const float PendingSeconds = 3f;
+
+        private static readonly Color Faint = new Color(0.75f, 0.72f, 0.66f);
+        private static readonly Color CardColor = new Color(0f, 0f, 0f, 0.35f);
+
+        private static PerkPanel instance;
+
+        private GameObject root;
+        private readonly List<Button> buttons = new List<Button>();
+        private int shownOffer = -1;
+        private int shownPicks = -1;
+        private float pendingUntil;
+        private bool blocking;
+
+        public static bool IsOpen => instance && instance.root;
+
+        private void Awake()
+        {
+            instance = this;
+        }
+
+        public static void RegisterRpc()
+        {
+            ZRoutedRpc.instance.Register<int, int>(PerkRpc, (sender, offer, slot) =>
+            {
+                if (ZNet.instance && ZNet.instance.IsServer() && GauntletRun.Instance) GauntletRun.Instance.OnPerkPick(sender, offer, slot);
+            });
+        }
+
+        /// <summary>Asks the host for the perk in <paramref name="slot"/> of offer <paramref name="offerId"/>.</summary>
+        public static void Ask(int offerId, int slot) => ArenaProps.ToHost(PerkRpc, offerId, slot);
+
+        /// <summary>
+        /// <c>arena perks</c> lists this player's perks and what's on offer; <c>arena perk 2</c> or
+        /// <c>arena perk berserker</c> picks from the offer, like the panel does.
+        /// </summary>
+        public static string Command(string arg)
+        {
+            HudState hud = GauntletHud.Current;
+            if (hud == null) return "No run is on near you.";
+            if (hud.PerkSteps.Length == 0) return "You're not fighting in this run, so you have no perks.";
+
+            var offer = hud.PerkOffer.Select(p => (Perk)p).ToList();
+            if (string.IsNullOrWhiteSpace(arg))
+            {
+                string text = $"Your perks: {GauntletPerks.List(hud.PerkSteps)}. {GauntletPerks.Picks(hud.PerkPicks)} to spend.";
+                Player player = Player.m_localPlayer;
+                if (player)
+                {
+                    text += $" Most health {player.GetMaxHealth():0}, stamina {player.GetMaxStamina():0}, eitr {player.GetMaxEitr():0}.";
+                }
+
+                if (offer.Count == 0) return text;
+                IEnumerable<string> choices = offer.Select((p, i) =>
+                    $"{i + 1}) {GauntletPerks.Title(p, hud.Steps(p) + 1)}: {GauntletPerks.Effect(p, hud.Steps(p) + 1)}");
+                return $"{text} On offer: {string.Join("; ", choices.ToArray())}. Pick with 'arena perk <1-{offer.Count}>' or [{KeyName}] between waves.";
+            }
+
+            if (!CanPick(hud, out string why)) return why ?? "You can't pick a perk now.";
+            int slot = int.TryParse(arg.Trim(), out int n) ? n - 1 : -1;
+            if (slot < 0 && GauntletPerks.TryParse(arg, out Perk named)) slot = offer.IndexOf(named);
+            if (slot < 0 || slot >= offer.Count)
+                return $"Pick 1 to {offer.Count}, or one of: {string.Join(", ", offer.Select(GauntletPerks.Name).ToArray())}.";
+
+            Ask(hud.PerkOfferId, slot);
+            return $"Asked for {GauntletPerks.Title(offer[slot], hud.Steps(offer[slot]) + 1)}.";
+        }
+
+        /// <summary>The key's name, as the config has it: "P".</summary>
+        public static string KeyName => GauntletConfig.PerkKey.Value.ToString();
+
+        /// <summary>
+        /// Whether this player can pick a perk now. If not, <paramref name="why"/> says why, or is
+        /// null when there's nothing to say (no run, or not in it).
+        /// </summary>
+        public static bool CanPick(HudState hud, out string why)
+        {
+            why = null;
+            Player player = Player.m_localPlayer;
+            if (hud == null || !player || hud.PerkSteps.Length == 0) return false;
+            if (hud.PerkPicks <= 0)
+            {
+                why = "No perk picks to spend. Every wave you beat earns one.";
+                return false;
+            }
+
+            if (hud.Phase != RunPhase.Intermission)
+            {
+                why = $"{GauntletPerks.Picks(hud.PerkPicks)} to spend between waves.";
+                return false;
+            }
+
+            if (hud.PerkOfferId == 0 || hud.PerkOffer.Length == 0)
+            {
+                why = "You have every perk you can take.";
+                return false;
+            }
+
+            if (player.IsDead())
+            {
+                why = null;
+                return false;
+            }
+
+            return true;
+        }
+
+        private void Update()
+        {
+            HudState hud = GauntletHud.Current;
+            bool can = CanPick(hud, out string why);
+            if (IsOpen && !can)
+            {
+                Close();
+                return;
+            }
+
+            if (KeyPressed())
+            {
+                if (IsOpen) Close();
+                else if (can) Open(hud);
+                else if (why != null && Player.m_localPlayer) Player.m_localPlayer.Message(MessageHud.MessageType.Center, why);
+                return;
+            }
+
+            if (!IsOpen) return;
+            if (hud.PerkOfferId != shownOffer || hud.PerkPicks != shownPicks) Build(hud);
+            else if (pendingUntil > 0f && Time.time >= pendingUntil) SetPending(false);
+        }
+
+        private void OnDestroy()
+        {
+            Close();
+        }
+
+        /// <summary>The perk key, unless the player is typing or another window is up.</summary>
+        private static bool KeyPressed()
+        {
+            KeyboardShortcut key = GauntletConfig.PerkKey.Value;
+            if (key.MainKey == KeyCode.None || Typing()) return false;
+            if (!ZInput.GetKeyDown(key.MainKey, false)) return false;
+            return key.Modifiers.All(m => ZInput.GetKey(m, false));
+        }
+
+        private static bool Typing() =>
+            Console.IsVisible() || (Chat.instance && Chat.instance.HasFocus()) || TextInput.IsVisible() ||
+            (!IsOpen && (Menu.IsVisible() || InventoryGui.IsVisible() || Minimap.IsOpen() || StoreGui.IsVisible()));
+
+        private void Open(HudState hud)
+        {
+            Build(hud);
+            if (!root) return;
+            if (!blocking)
+            {
+                GUIManager.BlockInput(true);
+                blocking = true;
+            }
+        }
+
+        public static void CloseNow()
+        {
+            if (instance) instance.Close();
+        }
+
+        private void Close()
+        {
+            if (root) Destroy(root);
+            root = null;
+            buttons.Clear();
+            shownOffer = shownPicks = -1;
+            pendingUntil = 0f;
+            if (blocking)
+            {
+                GUIManager.BlockInput(false);
+                blocking = false;
+            }
+        }
+
+        /// <summary>The panel for the offer the HUD has now: three cards, what you have, and how to close it.</summary>
+        private void Build(HudState hud)
+        {
+            if (root) Destroy(root);
+            root = null;
+            buttons.Clear();
+            pendingUntil = 0f;
+
+            Transform parent = GUIManager.CustomGUIFront ? GUIManager.CustomGUIFront.transform : null;
+            Font font = GUIManager.Instance.AveriaSerifBold;
+            Font titleFont = GUIManager.Instance.NorseBold ? GUIManager.Instance.NorseBold : font;
+            if (!parent || !font) return;
+
+            root = GUIManager.Instance.CreateWoodpanel(parent, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(0f, 20f), Width, Height, false);
+            root.name = "ValhallaGauntletPerks";
+            var rect = (RectTransform)root.transform;
+            shownOffer = hud.PerkOfferId;
+            shownPicks = hud.PerkPicks;
+
+            Label(rect, titleFont, 42, GUIManager.Instance.ValheimOrange, new Vector2(0f, -16f), new Vector2(-40f, 46f), "Choose a perk");
+            Label(rect, font, 20, GUIManager.Instance.ValheimBeige, new Vector2(0f, -66f), new Vector2(-40f, 28f),
+                $"{GauntletPerks.Picks(hud.PerkPicks)} to spend. Perks last the rest of the run.");
+
+            for (int slot = 0; slot < hud.PerkOffer.Length && slot < GauntletPerks.OfferSize; slot++)
+            {
+                float x = (slot - (hud.PerkOffer.Length - 1) / 2f) * (CardWidth + 20f);
+                Card(rect, font, (Perk)hud.PerkOffer[slot], hud, slot, x);
+            }
+
+            Label(rect, font, 18, Faint, new Vector2(0f, -378f), new Vector2(-60f, 48f),
+                $"Your perks: {GauntletPerks.List(hud.PerkSteps)}", wrap: true);
+            Label(rect, font, 16, Faint, new Vector2(0f, -436f), new Vector2(-40f, 24f), $"[{KeyName}] or [Esc] to close");
+        }
+
+        /// <summary>A perk on offer: its name at the next step, what that step adds up to, where you are with it, and the button.</summary>
+        private void Card(RectTransform panel, Font font, Perk perk, HudState hud, int slot, float x)
+        {
+            var go = new GameObject("Perk", typeof(RectTransform));
+            var card = (RectTransform)go.transform;
+            card.SetParent(panel, false);
+            card.anchorMin = card.anchorMax = new Vector2(0.5f, 1f);
+            card.pivot = new Vector2(0.5f, 1f);
+            card.anchoredPosition = new Vector2(x, -106f);
+            card.sizeDelta = new Vector2(CardWidth, CardHeight);
+            Image background = go.AddComponent<Image>();
+            background.color = CardColor;
+
+            int have = hud.Steps(perk);
+            int next = have + 1;
+            int cap = GauntletPerks.Cap(perk);
+            Label(card, font, 25, GUIManager.Instance.ValheimOrange, new Vector2(0f, -12f), new Vector2(-16f, 34f),
+                GauntletPerks.Title(perk, next));
+            Label(card, font, 19, GUIManager.Instance.ValheimBeige, new Vector2(0f, -52f), new Vector2(-24f, 104f),
+                Capitalize(GauntletPerks.Effect(perk, next)) + ".", wrap: true);
+            Label(card, font, 16, Faint, new Vector2(0f, -164f), new Vector2(-16f, 24f),
+                have > 0 ? $"You have {GauntletPerks.Roman(have)} of {GauntletPerks.Roman(cap)}" : $"New · up to {GauntletPerks.Roman(cap)}");
+
+            GameObject button = GUIManager.Instance.CreateButton("Take it", card, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(0f, 34f), 190f, 44f);
+            Button b = button.GetComponent<Button>();
+            if (!b) return;
+            int offer = hud.PerkOfferId;
+            b.onClick.AddListener(() => Pick(offer, slot));
+            buttons.Add(b);
+        }
+
+        private void Pick(int offer, int slot)
+        {
+            if (pendingUntil > 0f) return;
+            SetPending(true);
+            Ask(offer, slot);
+        }
+
+        /// <summary>While a pick is on its way to the host, the buttons wait, so one click can't become two picks.</summary>
+        private void SetPending(bool pending)
+        {
+            pendingUntil = pending ? Time.time + PendingSeconds : 0f;
+            foreach (Button b in buttons)
+            {
+                if (b) b.interactable = !pending;
+            }
+        }
+
+        private static string Capitalize(string text) =>
+            string.IsNullOrEmpty(text) ? text : char.ToUpperInvariant(text[0]) + text.Substring(1);
+
+        private static Text Label(RectTransform parent, Font font, int size, Color color, Vector2 position, Vector2 sizeDelta,
+            string content, bool wrap = false)
+        {
+            var go = new GameObject("Text", typeof(RectTransform));
+            var rect = (RectTransform)go.transform;
+            rect.SetParent(parent, false);
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(1f, 1f);
+            rect.pivot = new Vector2(0.5f, 1f);
+            rect.anchoredPosition = position;
+            rect.sizeDelta = sizeDelta;
+
+            Text text = go.AddComponent<Text>();
+            text.font = font;
+            text.fontSize = size;
+            text.color = color;
+            text.alignment = wrap ? TextAnchor.UpperCenter : TextAnchor.MiddleCenter;
+            text.horizontalOverflow = HorizontalWrapMode.Wrap;
+            text.verticalOverflow = VerticalWrapMode.Truncate;
+            text.resizeTextForBestFit = true;
+            text.resizeTextMinSize = 10;
+            text.resizeTextMaxSize = size;
+            text.raycastTarget = false;
+            text.text = content;
+
+            Outline outline = go.AddComponent<Outline>();
+            outline.effectColor = new Color(0f, 0f, 0f, 0.9f);
+            outline.effectDistance = new Vector2(1f, -1f);
+            return text;
+        }
+
+        /// <summary>Esc closes the panel instead of opening the game's menu.</summary>
+        [HarmonyPatch(typeof(Menu), nameof(Menu.Update))]
+        private static class EscapeCloses
+        {
+            private static bool Prefix()
+            {
+                if (!IsOpen || !ZInput.GetKeyDown(KeyCode.Escape, false)) return true;
+                CloseNow();
+                return false;
+            }
+        }
+    }
+}

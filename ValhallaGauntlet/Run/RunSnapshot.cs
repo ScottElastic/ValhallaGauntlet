@@ -226,6 +226,8 @@ namespace ValhallaGauntlet.Run
                 Ui.GauntletHud.RegisterRpc();
                 Arena.ArenaProps.RegisterRpc();
                 GauntletSounds.RegisterRpc();
+                Ui.PerkPanel.RegisterRpc();
+                PerkEffects.Reset();
             }
         }
 

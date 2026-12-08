@@ -102,6 +102,15 @@ namespace ValhallaGauntlet
         public static ConfigEntry<bool> Horns;
         public static ConfigEntry<float> HornVolume;
 
+        // 12 - Perks
+        public static ConfigEntry<bool> Perks;
+        public static ConfigEntry<int> PicksPerWave;
+        public static ConfigEntry<int> ChallengePerkPicks;
+        public static ConfigEntry<float> CursePerkChance;
+
+        /// <summary>Each player's own key for the perk panel; not synced.</summary>
+        public static ConfigEntry<KeyboardShortcut> PerkKey;
+
         public static void Bind(ConfigFile cfg)
         {
             const string arena = "1 - Arena";
@@ -269,6 +278,23 @@ namespace ValhallaGauntlet
                 "A war horn when a wave starts and a victory call when it's beaten. Only your own game.");
             HornVolume = cfg.Bind(sound, "HornVolume", 0.8f, new ConfigDescription(
                 "Volume of the horns, on top of the game's sound effects volume.", new AcceptableValueRange<float>(0f, 1f)));
+
+            const string perks = "12 - Perks";
+            Perks = Synced(cfg, perks, "Perks", true, null,
+                "Perks between waves: every beaten wave earns each player a perk pick. Between waves, open the perk panel " +
+                "(PerkKey) and pick one of three: more damage, less damage taken, more health or stamina, and so on. " +
+                "Each can be taken a few times, and they last the rest of the run. Bots don't take perks. A run started " +
+                "past wave 1 begins with the picks the waves before it would have earned.");
+            PicksPerWave = Synced(cfg, perks, "PicksPerWave", 1, new AcceptableValueRange<int>(0, 3),
+                "Perk picks each player earns for every wave beaten.");
+            ChallengePerkPicks = Synced(cfg, perks, "ChallengePerkPicks", 1, new AcceptableValueRange<int>(0, 3),
+                "Extra perk picks each player earns for beating a wave with its curse challenge on ('8 - Curses / CurseVote'), " +
+                "on top of the challenge's treasure.");
+            CursePerkChance = Synced(cfg, perks, "CursePerkChance", 0.25f, new AcceptableValueRange<float>(0f, 1f),
+                "For each curse on a beaten wave (Harpooned counts), the chance that it pays off with one more perk pick " +
+                "for everyone. 0 turns it off.");
+            PerkKey = cfg.Bind(perks, "PerkKey", new KeyboardShortcut(UnityEngine.KeyCode.P),
+                "Opens and closes the perk panel between waves. Only your own game.");
         }
 
         /// <summary>What a curse does, for its line in the config file.</summary>

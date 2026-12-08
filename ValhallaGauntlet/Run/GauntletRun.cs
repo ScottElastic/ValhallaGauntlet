@@ -118,6 +118,9 @@ namespace ValhallaGauntlet.Run
             /// <summary>What the bot has taken from the armory so far.</summary>
             public readonly List<string> Gear = new List<string>();
 
+            /// <summary>A player's perks, picks and offer (<see cref="GauntletPerks"/>). Bots don't take perks.</summary>
+            public readonly PerkSheet Perks = new PerkSheet();
+
             // For the score at the end.
             public int Kills;
             public float Damage;
@@ -215,6 +218,15 @@ namespace ValhallaGauntlet.Run
         private Curse? acceptedCurse;
         private int curseReward;
         private int ballotSequence;
+
+        /// <summary>This wave was fought with its curse challenge on.</summary>
+        private bool challengeTaken;
+
+        /// <summary>This wave's fighters were chained when it started (the chains may have broken since).</summary>
+        private bool waveHarpooned;
+
+        /// <summary>The last perk offer's id; each new offer, any fighter's, gets the next.</summary>
+        private int perkSequence;
 
         // The Golden Fuling: when in the wave it turns up (below 0, it doesn't), the creature, how
         // long it has left, where it was last seen, and who landed the killing blow.
@@ -330,8 +342,13 @@ namespace ValhallaGauntlet.Run
             BeginIntermission(GauntletConfig.FirstIntermission.Value);
             RollNextWave();
 
+            // A late start catches up on the picks the waves before it would have earned.
+            int catchUp = PerksOn ? (Wave - 1) * Mathf.Max(0, GauntletConfig.PicksPerWave.Value) : 0;
+            GrantPerks(catchUp);
+
             string mode = Difficulty == Difficulty.Normal ? "" : $" on {Difficulty.ToString().ToUpperInvariant()}";
-            Announce($"The gauntlet begins{mode}! Gear up in the armory, and ring the bell by the gate when you're ready. " +
+            string perks = catchUp > 0 ? $" You start with {Picks(catchUp)} each." : "";
+            Announce($"The gauntlet begins{mode}! Gear up in the armory, and ring the bell by the gate when you're ready.{perks} " +
                      $"Wave {Wave} in {Mathf.CeilToInt(PhaseTimer)}s.");
             AnnounceNextWave();
             AnnounceBossMead(bossMead);
@@ -614,7 +631,8 @@ namespace ValhallaGauntlet.Run
             string fighting = string.Join(", ", fighters.Select(f => f.Name + (f.InFight ? "" : " (out)")).ToArray());
             int joinedAlive = mobs.Count - AliveCount;
             string alive = joinedAlive > 0 ? $"{AliveCount} (+{joinedAlive} joined)" : $"{AliveCount}";
-            return $"Wave {Wave} ({Difficulty}){plan} | {Phase}{timer}{paused} | alive {alive} | queued {queue.Count} | kills {Kills} | fighters: {fighting}";
+            string perks = PerksOn ? $" | perks: {PerkSummary()}" : "";
+            return $"Wave {Wave} ({Difficulty}){plan} | {Phase}{timer}{paused} | alive {alive} | queued {queue.Count} | kills {Kills} | fighters: {fighting}{perks}";
         }
 
         /// <summary>What a wave would bring, for <c>arena plan</c>.</summary>
@@ -751,7 +769,8 @@ namespace ValhallaGauntlet.Run
                                   $"groups of {groupSize}, the next when {nextGroupWhenLeft} or fewer are left; run: {FighterNames()})");
 
             string cursed = StartHarpoon() + StartCurses();
-            if (acceptedCurse.HasValue && !activeCurses.Contains(acceptedCurse.Value)) curseReward = 0;
+            challengeTaken = acceptedCurse.HasValue && activeCurses.Contains(acceptedCurse.Value);
+            if (!challengeTaken) curseReward = 0;
             string biome = CreatureCatalog.TierNames[CurrentPlan.Tier];
             if (CurrentPlan.Kind == WaveKind.Boss)
             {
@@ -832,7 +851,7 @@ namespace ValhallaGauntlet.Run
             if (!curseBallot.Open || !offeredCurse.HasValue) return;
             Curse curse = offeredCurse.Value;
             Announce($"CURSE CHALLENGE: take on {GauntletCurses.Name(curse).ToUpperInvariant()} as well ({GauntletCurses.Blurb(curse)}), " +
-                     $"and beating the wave puts {GauntletCurses.Treasures(ChallengeTreasure())} in the spoils chest. " +
+                     $"and beating the wave puts {GauntletCurses.Treasures(ChallengeTreasure())} in the spoils chest{ChallengePerkText()}. " +
                      "Vote at the rune stone: more than half of you must agree before the wave starts.");
         }
 
@@ -894,7 +913,7 @@ namespace ValhallaGauntlet.Run
                 acceptedCurse = curse;
                 nextCurses.Add(curse);
                 curseReward = ChallengeTreasure();
-                Announce($"Challenge accepted: {GauntletCurses.Name(curse)}! Beat this wave for {GauntletCurses.Treasures(curseReward)}.");
+                Announce($"Challenge accepted: {GauntletCurses.Name(curse)}! Beat this wave for {GauntletCurses.Treasures(curseReward)}{ChallengePerkText()}.");
             }
             else if (votes > 0)
             {
@@ -916,6 +935,122 @@ namespace ValhallaGauntlet.Run
             Jotunn.Logger.LogInfo($"Curse challenge beaten on wave {beatenWave}: {string.Join(", ", added.ToArray())}");
             return added.Count > 0 ? $" Curse challenge beaten: {GauntletCurses.Treasures(added.Count)} in the spoils chest!" : "";
         }
+
+        // ---- Perks: picked between waves, earned by beating waves (more for curses)
+
+        private static bool PerksOn => GauntletConfig.Perks.Value;
+
+        /// <summary>Extra perk picks each the curse challenge is worth.</summary>
+        private static int ChallengePicks() => PerksOn ? Mathf.Max(0, GauntletConfig.ChallengePerkPicks.Value) : 0;
+
+        /// <summary>" and an extra perk pick each", for the challenge's announcements.</summary>
+        private static string ChallengePerkText()
+        {
+            int picks = ChallengePicks();
+            if (picks <= 0) return "";
+            return picks == 1 ? " and an extra perk pick each" : $" and {picks} extra perk picks each";
+        }
+
+        private static string Picks(int count) => GauntletPerks.Picks(count);
+
+        /// <summary>The tier a perk offer is made for: the coming wave's.</summary>
+        private int PerkTier() => WavePlanner.TierFor(Wave, GauntletConfig.ToWaveSettings());
+
+        private int NextPerkOffer() => ++perkSequence;
+
+        /// <summary>Every player in the run gets <paramref name="picks"/> more; bots don't take perks.</summary>
+        private void GrantPerks(int picks)
+        {
+            if (picks <= 0) return;
+            int tier = PerkTier();
+            foreach (Fighter f in fighters.Where(f => !f.IsBot)) f.Perks.Grant(picks, tier, rng, NextPerkOffer);
+        }
+
+        /// <summary>
+        /// A beaten wave's perk picks: <c>PicksPerWave</c>, the curse challenge's if it was on, and
+        /// for each of the wave's curses (Harpooned too) a <c>CursePerkChance</c> of one more.
+        /// Counted before the curses lift. Returns the picks, and the part of the announcement that
+        /// says what they were for.
+        /// </summary>
+        private int BeatenWavePicks(out string text)
+        {
+            text = "";
+            if (!PerksOn) return 0;
+            int perWave = Mathf.Max(0, GauntletConfig.PicksPerWave.Value);
+            int challenge = challengeTaken ? ChallengePicks() : 0;
+            int curses = activeCurses.Count + (waveHarpooned ? 1 : 0);
+            int lucky = 0;
+            float chance = GauntletConfig.CursePerkChance.Value;
+            for (int i = 0; i < curses; i++)
+            {
+                if (rng.NextDouble() < chance) lucky++;
+            }
+
+            int total = perWave + challenge + lucky;
+            if (total <= 0) return 0;
+
+            var why = new List<string>();
+            if (challenge > 0) why.Add($"+{challenge} for the curse challenge");
+            if (lucky > 0) why.Add($"+{lucky} because the {(curses == 1 ? "curse" : "curses")} paid off");
+            text = $" {Picks(total)} each" + (why.Count > 0 ? $" ({string.Join(", ", why.ToArray())})!" : ".");
+            if (lucky > 0) Jotunn.Logger.LogInfo($"Wave {Wave}'s {curses} curse(s) paid off with {lucky} extra perk pick(s).");
+            return total;
+        }
+
+        /// <summary>
+        /// A player picked a perk from the panel (<see cref="Ui.PerkPanel"/>), between waves. A
+        /// pick from an offer that has changed since, or with none left, is turned down; the HUD
+        /// then brings the current offer.
+        /// </summary>
+        public void OnPerkPick(long sender, int offerId, int slot)
+        {
+            if (!IsActive || ZRoutedRpc.instance == null) return;
+            long peer = sender == ZRoutedRpc.instance.m_id ? 0L : sender;
+            Fighter f = fighters.FirstOrDefault(x => !x.IsBot && x.PeerId == peer);
+            if (f == null) return;
+
+            var who = new GauntletPlayer { PeerId = f.PeerId, Name = f.Name };
+            if (Phase != RunPhase.Intermission)
+            {
+                GauntletPlayers.Message(who, MessageHud.MessageType.Center, "Perks are picked between waves.");
+                return;
+            }
+
+            if (f.Perks.Take(offerId, slot, PerkTier(), rng, NextPerkOffer, out Perk perk))
+            {
+                int steps = f.Perks.Steps(perk);
+                string more = f.Perks.Picks > 0 ? $" {Picks(f.Perks.Picks)} left." : "";
+                GauntletPlayers.Message(who, MessageHud.MessageType.Center,
+                    $"{GauntletPerks.Title(perk, steps)}: {GauntletPerks.Effect(perk, steps)}.{more}");
+                Jotunn.Logger.LogInfo($"{f.Name} took {GauntletPerks.Title(perk, steps)}; perks: {GauntletPerks.List(f.Perks.AllSteps)}.");
+            }
+
+            SendHud();
+        }
+
+        /// <summary>This player's own perks, for their copy of the HUD; nothing for anyone who isn't fighting.</summary>
+        private void FillPerks(HudState hud, long peer)
+        {
+            Fighter f = fighters.FirstOrDefault(x => !x.IsBot && x.PeerId == peer);
+            if (f == null)
+            {
+                hud.PerkPicks = hud.PerkOfferId = 0;
+                hud.PerkOffer = new int[0];
+                hud.PerkSteps = new int[0];
+                return;
+            }
+
+            hud.PerkPicks = f.Perks.Picks;
+            hud.PerkOfferId = f.Perks.OfferId;
+            hud.PerkOffer = f.Perks.Offer.Select(p => (int)p).ToArray();
+            hud.PerkSteps = f.Perks.AllSteps;
+        }
+
+        /// <summary>Each player's perks, for <c>arena status</c> and the log.</summary>
+        private string PerkSummary() =>
+            string.Join("; ", fighters.Where(f => !f.IsBot)
+                .Select(f => $"{f.Name}: {GauntletPerks.List(f.Perks.AllSteps)}" + (f.Perks.Picks > 0 ? $" ({Picks(f.Perks.Picks)} to spend)" : ""))
+                .ToArray());
 
         // ---- The Golden Fuling
 
@@ -1095,6 +1230,7 @@ namespace ValhallaGauntlet.Run
             bool on = harpoonNext && StartChains();
             if (harpoonNext && !on) Jotunn.Logger.LogInfo("Not enough fighters for the chains.");
             harpoonNext = false;
+            waveHarpooned = on;
             return on ? " HARPOONED!" : "";
         }
 
@@ -1370,6 +1506,10 @@ namespace ValhallaGauntlet.Run
         private void NextRound(string headline, bool beaten = false)
         {
             FulingEscapes("The Golden Fuling slipped away with the end of the wave.");
+            // Before the curses lift: they count towards the picks.
+            string perks = "";
+            int picks = beaten ? BeatenWavePicks(out perks) : 0;
+            challengeTaken = waveHarpooned = false;
             Wave++;
             LiftCurses();
             ArenaGate.Set(site.FindGate(), open: true, locked: false);
@@ -1377,10 +1517,11 @@ namespace ValhallaGauntlet.Run
             // After the restock, which clears the floor, so treasure that didn't fit in the chest stays.
             string challenge = beaten ? PayCurseReward(Wave - 1) : "";
             curseReward = 0;
+            GrantPerks(picks); // offers for the coming wave's tier
             ReadyBots();
             BeginIntermission(GauntletConfig.Intermission.Value);
             RollNextWave();
-            Announce($"{headline}{challenge} The armory is open and restocked, with spoils in the chest. Wave {Wave} in {Mathf.CeilToInt(PhaseTimer)}s.");
+            Announce($"{headline}{challenge}{perks} The armory is open and restocked, with spoils in the chest. Wave {Wave} in {Mathf.CeilToInt(PhaseTimer)}s.");
             AnnounceNextWave();
             AnnounceBossMead(bossMead);
             SendHud();
@@ -1759,6 +1900,7 @@ namespace ValhallaGauntlet.Run
             ReleaseFromRun();
             Announce(message);
             Jotunn.Logger.LogInfo($"Run ended at wave {Wave} with {Kills} kills.");
+            if (PerksOn && fighters.Any(f => !f.IsBot)) Jotunn.Logger.LogInfo($"Perks: {PerkSummary()}");
 
             // The HUD goes and the score comes up, for everyone who was in the run or watching.
             RunScore score = Score(message);
@@ -1889,14 +2031,17 @@ namespace ValhallaGauntlet.Run
 
             // During a vote, what the challenge would pay; during its wave, what it will.
             hud.ChallengeReward = curseBallot.Open ? ChallengeTreasure() : curseReward;
+            hud.ChallengePicks = curseBallot.Open || (waveOn && challengeTaken) ? ChallengePicks() : 0;
             foreach (long peer in Audience())
             {
                 hud.CanVote = curseBallot.CanVote(peer);
                 hud.MyVote = curseBallot.IsYes(peer);
+                FillPerks(hud, peer);
                 ZRoutedRpc.instance.InvokeRoutedRPC(peer, Ui.GauntletHud.HudRpc, hud.Write());
             }
             hud.CanVote = curseBallot.CanVote(0L);
             hud.MyVote = curseBallot.IsYes(0L);
+            FillPerks(hud, 0L);
             Ui.GauntletHud.Show(hud);
         }
 
@@ -1905,6 +2050,7 @@ namespace ValhallaGauntlet.Run
             curseBallot.Clear();
             offeredCurse = acceptedCurse = null;
             curseReward = 0;
+            challengeTaken = waveHarpooned = false; // perkSequence carries on, so a late pick from this run can't match the next's offers
             Phase = RunPhase.Idle;
             CurrentPlan = null;
             Paused = false;

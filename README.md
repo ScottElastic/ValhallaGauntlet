@@ -4,13 +4,13 @@ An open-source Valheim mod: an arena survival mode. Players fight wave after wav
 in a walled octagon, sometimes chained together and sometimes under random curses (drunk, on
 ice...), restocking gear and food and getting Rested in the armory between waves.
 
-**Status: 0.8.0** (waves, bosses, armory restocks with staves and eitr food, bots, spoils chest,
+**Status: 0.9.0** (waves, bosses, armory restocks with staves and eitr food, bots, spoils chest,
 repair stations, gear and skills put aside for the run, death rules, harpooned waves whose chains
 knock monsters down, sixteen wave curses, a break room to rest in, waves that come out in groups,
 Easy, Normal and Hard difficulty, an on-screen wave display and a score screen). A rune stone
 starts runs without the console, a ready bell shortens breaks, horns and biome music follow the
-action, a fleeing Golden Fuling offers bonus treasure, and each break the players can vote to
-take on an extra curse for more.
+action, a fleeing Golden Fuling offers bonus treasure, each break the players can vote to take
+on an extra curse for more, and every beaten wave earns a perk pick.
 Everyone who plays needs the mod. The player-facing
 description lives in [ValhallaGauntlet/README.md](ValhallaGauntlet/README.md) (it doubles as
 the Thunderstore page).
@@ -40,6 +40,8 @@ ValhallaGauntlet/              the BepInEx plugin
     GauntletCurses.cs          the curse list: names, announcements, parsing `arena curse`, the curses RPC
     CurseBallot.cs             the curse challenge's vote: who may vote, who's for, majority; pure, no Unity
     CurseEffects.cs            every game's side of the curses: weather, movement, damage, lifesteal, camera mirroring and timed lava
+    GauntletPerks.cs           the perks: names, steps and caps, and each player's picks and offer (PerkSheet); pure, no Unity
+    PerkEffects.cs             every game's side of its player's perks: pools, stamina, speed, healing, damage dealt and taken
     GoldenFuling.cs            the treasure runner: fleeing AI, gold appearance and network tags
     GauntletSounds.cs          generated horns, bell and treasure effects, biome and boss music
     GauntletChains.cs          harpooned waves: the host's chain list, the pull on each game's own characters, the drawn line
@@ -47,6 +49,7 @@ ValhallaGauntlet/              the BepInEx plugin
     GauntletScore.cs           HUD and score data sent to players; counts damage and kills (patch on Character.RPC_Damage)
   Ui/
     GauntletHud.cs             the wave display at the top of the screen and the score panel at the end of a run
+    PerkPanel.cs               the perk panel (P), `arena perks` / `arena perk`, and the pick RPC to the host
   Armory/
     ArmoryCatalog.cs           gear, spoils, arrows, food and meads per biome tier
     ArmoryStock.cs             puts it on the stations, the table, in the spoils chest and the Bukeperry barrel
@@ -59,6 +62,7 @@ ValhallaGauntlet/              the BepInEx plugin
     WavePlanner.cs             wave number -> spawn list; pure, no Unity
   Package/                     Thunderstore manifest + icon
 scripts/publish.ps1            post-build: deploy (Debug) or package (Release)
+tests/                         console test programs that need no game (CurseBallot.Tests, PerkSheet.Tests)
 ```
 
 ## Setup
@@ -147,6 +151,21 @@ For 0.8.0's curse challenge:
 - With a second player: one vote of two isn't enough; leaving the arena or disconnecting
   drops a vote.
 
+For 0.9.0's perks:
+
+- The picks and offers (caps, tiers, stale offers, carrying picks over) have tests that need no
+  game: `dotnet build tests/PerkSheet.Tests`, then
+  `dotnet tests/PerkSheet.Tests/bin/Debug/net10.0/PerkSheet.Tests.dll`.
+- `arena start 10 easy` begins with nine picks. P opens the panel between waves and says why
+  not during one; Esc closes it without opening the menu. `arena perks` shows the pools, so
+  Hearty, Deep Lungs and Eitr Well can be read off it.
+- A Debug build logs Berserker and Thick Skin hits (before and after) and Bloodthirst's
+  healing: `gauntlethit 50` with Berserker I should log 50 -> 55.
+- Temporarily set `12 - Perks / CursePerkChance = 1` to see a curse pay off at the end of a
+  cursed or harpooned wave, then put it back.
+- With a second player: each player has their own offer and picks, and a pick from one doesn't
+  touch the other's.
+
 A Release build (`dotnet build ValhallaGauntlet.sln -c Release`) writes a Thunderstore zip
 to `ValhallaGauntlet/bin/Release/`.
 
@@ -182,6 +201,14 @@ to `ValhallaGauntlet/bin/Release/`.
     a vote from an earlier break or one that arrives after the wave starts is ignored. Who may
     vote is worked out again whenever the HUD goes out, so players who leave, die or disconnect
     drop out of the count along with their votes. The vote closes when the wave starts.
+- **Perks** are the host's to grant: it keeps each player's picks, offer and perks, rolls the
+  offers, and checks each pick (the offer's number, the slot, a pick to spend, a break and not
+  a wave) before taking it. Each player's own HUD message carries their perks, so every game
+  applies its own player's perks where the game works them out: pools and stamina and speed on
+  the player's game, damage dealt on the attacker's game before the hit is sent, damage taken on
+  the game that owns the player. Berserker, Thick Skin and Bloodthirst only count hits between
+  players and the run's monsters. A game keeps its perks through 30 seconds without word from
+  the host, so a lag spike doesn't shrink a health pool, and drops them when the run ends.
 - **No wild spawns near an arena:** every game knows the arena tables it has loaded, and the
   game's spawner (`SpawnSystem.IsSpawnPointGood`) passes over any spot inside an arena or within
   20 m of its walls. Only creatures inside the walls join a wave.
@@ -224,6 +251,7 @@ to `ValhallaGauntlet/bin/Release/`.
 7. Rune stone, ready bell, empty-arena warning, horns and biome music, Golden Fuling and five
    more curses (0.7.0).
 8. The curse challenge: vote to take on an extra curse for treasure (0.8.0).
+9. Perks between waves, and perk picks for curses (0.9.0).
 
 See [ROADMAP.md](ROADMAP.md) for the next features in priority order and the deferred ideas.
 
