@@ -32,6 +32,7 @@ ValhallaGauntlet/              the BepInEx plugin
     Breakroom.cs               the armory as a warm shelter, so players get Rested between waves (patches on Player cover and rest)
   Run/
     GauntletRun.cs             the round loop, run by the host: intermission, wave, restock, end
+    GauntletRun.Gallery.cs     the host's side of the gallery: who may watch, from where, and whom they can follow
     ArenaSite.cs               a built arena found in the world: layout, transforms, gate and stations
     ArenaGate.cs               opens, shuts and locks the armory gate (lock patch on Door.Interact)
     GauntletSpawner.cs         spawns wave creatures in the pens and keeps them arena creatures
@@ -42,6 +43,12 @@ ValhallaGauntlet/              the BepInEx plugin
     CurseEffects.cs            every game's side of the curses: weather, movement, damage, lifesteal, camera mirroring and timed lava
     GauntletPerks.cs           the perks: names, steps and caps, and each player's picks and offer (PerkSheet); pure, no Unity
     PerkEffects.cs             every game's side of its player's perks: pools, stamina, speed, healing, damage dealt and taken
+    TrapPlan.cs                the traps: spots, what each wave gets, damage, the vents' and logs' clocks, words; pure, no Unity
+    GauntletTraps.cs           the traps RPC: the host sends where they are and whether they're armed
+    TrapEffects.cs             every game's side of the traps: draws and moves them, hurts what it owns that's in them
+    TrapModels.cs              the traps' looks: the game's stakes, fire pit and logs, stripped to their looks
+    FallenGallery.cs           every game's side of the gallery: holds the respawn, the overlook, free and follow cameras
+    GalleryLease.cs            the host's short, ordered permission to watch; pure, no Unity
     GoldenFuling.cs            the treasure runner: fleeing AI, gold appearance and network tags
     GauntletSounds.cs          generated horns, bell and treasure effects, biome and boss music
     GauntletChains.cs          harpooned waves: the host's chain list, the pull on each game's own characters, the drawn line
@@ -60,9 +67,10 @@ ValhallaGauntlet/              the BepInEx plugin
   Waves/
     CreatureCatalog.cs         creature roster and bosses per tier (shared with HordeMode)
     WavePlanner.cs             wave number -> spawn list; pure, no Unity
+    RagnarokWave.cs            a Ragnarök wave's mix of unlocked biomes; pure, no Unity
   Package/                     Thunderstore manifest + icon
 scripts/publish.ps1            post-build: deploy (Debug) or package (Release)
-tests/                         console test programs that need no game (CurseBallot.Tests, PerkSheet.Tests)
+tests/                         console test programs that need no game (CurseBallot.Tests, PerkSheet.Tests, TrapPlan.Tests, GalleryLease.Tests, RagnarokWave.Tests)
 ```
 
 ## Setup
@@ -166,6 +174,21 @@ For 0.9.0's perks:
 - With a second player: each player has their own offer and picks, and a pick from one doesn't
   touch the other's.
 
+For 0.10.0's traps:
+
+- What each wave gets, and where the traps go, have tests that need no game. The tests check
+  that the traps stay clear of each other and of the walls, columns, braziers and gate for
+  every arena size. To run them: `dotnet build tests/TrapPlan.Tests`, then
+  `dotnet tests/TrapPlan.Tests/bin/Debug/net10.0/TrapPlan.Tests.dll`.
+- `arena start 2` shows two spike strips and one vent or log through the break. `arena trap log`
+  and `arena trap vent` add more in the break; `arena trap none` clears them. The game log says
+  whether any trap had to fall back to plain shapes.
+- In the wave: the log turns and the vents smoulder, then flare. A Debug build logs each trap's
+  first few hits. Monsters led over the spikes take damage. Jumping the log or the spikes
+  avoids them; rolling through the log does too.
+- With a second player: both see the same log angle and the same flares, and each takes damage
+  on their own game.
+
 A Release build (`dotnet build ValhallaGauntlet.sln -c Release`) writes a Thunderstore zip
 to `ValhallaGauntlet/bin/Release/`.
 
@@ -232,6 +255,16 @@ to `ValhallaGauntlet/bin/Release/`.
   - The hit has a stagger multiplier of 100. The game's own `RPC_Damage` staggers anything hit
     with 100 or more, whatever its stagger bar says.
   - So the owner's game handles the stagger, push, damage and score credit like any other hit.
+- **Traps** are rolled by the host at the start of each break, alongside the curses.
+  - The host sends every game where they are, how hard they hit, and when the wave started,
+    and says it again every second.
+  - Every game builds its own models, which aren't networked and have no colliders. They are
+    copies of the game's stakes, fire pit and logs, stripped to their looks.
+  - The logs and vents run on the network clock from the wave's start, so every game shows
+    them in the same place at the same moment.
+  - Each game hurts only the characters it owns, with an ordinary hit through
+    `Character.Damage`. The log's hit uses a stagger multiplier of 100, like the clothesline.
+  - A game that hears nothing for 8 seconds takes the traps away.
 - **The break room** works through the game's own rest rules. Every game counts its own player
   in the armory as under a full roof and next to a fire, so the usual Resting and then Rested
   apply. The comfort pieces around them set how long Rested lasts, as they would at home.
@@ -252,6 +285,9 @@ to `ValhallaGauntlet/bin/Release/`.
    more curses (0.7.0).
 8. The curse challenge: vote to take on an extra curse for treasure (0.8.0).
 9. Perks between waves, and perk picks for curses (0.9.0).
+10. Arena traps: spike strips, fire vents and sweeping logs (0.10.0).
+11. The fallen fighters' gallery: watch the rest of the wave when you fall (0.11.0).
+12. Ragnarök waves: every fifth wave mixes unlocked biomes (0.12.0).
 
 See [ROADMAP.md](ROADMAP.md) for the next features in priority order and the deferred ideas.
 

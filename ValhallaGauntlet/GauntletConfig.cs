@@ -114,6 +114,14 @@ namespace ValhallaGauntlet
         /// <summary>Each player's own key for the perk panel; not synced.</summary>
         public static ConfigEntry<KeyboardShortcut> PerkKey;
 
+        // 13 - Traps
+        public static ConfigEntry<bool> Traps;
+        public static ConfigEntry<int> FirstTrapWave;
+        public static ConfigEntry<int> SpikeStrips;
+        public static ConfigEntry<int> MaxTraps;
+        public static ConfigEntry<int> MoreTrapsEvery;
+        public static ConfigEntry<float> TrapDamage;
+
         public static void Bind(ConfigFile cfg)
         {
             const string arena = "1 - Arena";
@@ -309,7 +317,36 @@ namespace ValhallaGauntlet
                 "for everyone. 0 turns it off.");
             PerkKey = cfg.Bind(perks, "PerkKey", new KeyboardShortcut(UnityEngine.KeyCode.P),
                 "Opens and closes the perk panel between waves. Only your own game.");
+
+            const string traps = "13 - Traps";
+            Traps = Synced(cfg, traps, "Traps", true, null,
+                "Traps in the arena, which hurt monsters and fighters alike: spike strips across the paths from the pens, " +
+                "and fire vents and sweeping logs that turn up as the waves go on. A wave's traps show, harmless, through " +
+                "the break before it, and work from a few seconds after it starts. Off: no traps, though 'arena trap <name>' " +
+                "still puts one in.");
+            FirstTrapWave = Synced(cfg, traps, "FirstTrapWave", 2, new AcceptableValueRange<int>(1, 100),
+                "The first wave with traps.");
+            SpikeStrips = Synced(cfg, traps, "SpikeStrips", 2, new AcceptableValueRange<int>(0, TrapPlan.MaxSpikeStrips),
+                "Spike strips on every wave from FirstTrapWave, across the paths from the pens to the middle. They stab " +
+                "whatever stands on them, once a second; jump them, or lead monsters over them.");
+            MaxTraps = Synced(cfg, traps, "MaxTraps", 4, new AcceptableValueRange<int>(0, 8),
+                "Most fire vents and sweeping logs on a wave. The first wave with traps gets one, and one more comes " +
+                "every MoreTrapsEvery waves. 0: only the spike strips.");
+            MoreTrapsEvery = Synced(cfg, traps, "MoreTrapsEvery", 3, new AcceptableValueRange<int>(1, 20),
+                "Waves between one more fire vent or sweeping log and the next.");
+            TrapDamage = Synced(cfg, traps, "TrapDamage", 1f, new AcceptableValueRange<float>(0f, 5f),
+                "How hard the traps hit, times their usual damage (which grows with the wave's biome). Bosses take half. " +
+                "0: the traps are only for show.");
         }
+
+        public static TrapSettings ToTrapSettings() => new TrapSettings
+        {
+            Enabled = Traps.Value,
+            FirstWave = FirstTrapWave.Value,
+            SpikeStrips = SpikeStrips.Value,
+            MaxTraps = MaxTraps.Value,
+            MoreEvery = MoreTrapsEvery.Value,
+        };
 
         /// <summary>What a curse does, for its line in the config file.</summary>
         private static string CurseHelp(Curse curse) => curse switch

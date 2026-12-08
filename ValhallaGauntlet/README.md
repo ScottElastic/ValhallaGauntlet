@@ -5,9 +5,10 @@ after wave of monsters pours through the gates. Some waves chain you all togethe
 cursed: drunk, on ice, swapping places. Between waves, the armory restocks with better gear,
 the dining table fills with food and meads, and the break room's hearth gets you Rested.
 
-**Status: 0.9.0, early development.** You can build the arena and run the gauntlet: waves,
+**Status: 0.12.0, early development.** You can build the arena and run the gauntlet: waves,
 bosses, an armory that restocks gear, staves and food, a spoils chest, stations to repair your
-gear, a break room to rest in, bots to fill out your team, harpooned waves and sixteen curses.
+gear, a break room to rest in, bots to fill out your team, harpooned waves, sixteen curses and
+traps that hurt monsters as well as you. Fall in a wave and you watch the rest from the gallery.
 Start at the rune stone, ring the ready bell to shorten breaks, pick a perk after every wave
 you beat, vote to take on an extra curse for treasure and more perks, and chase a Golden Fuling
 for bonus treasure. Horns and biome music follow the waves. An on-screen display follows the
@@ -224,6 +225,21 @@ one more pick for everyone. A run started past wave 1 begins with the picks the 
 would have earned. `arena perks` lists yours and what's on offer, and `arena perk 2` or
 `arena perk berserker` picks from the console.
 
+**Traps.** From wave 2 on, the arena has traps, and they hurt monsters as much as fighters.
+Every wave has two spike strips across the paths from the pens to the middle. Each wave also
+gets fire vents and sweeping logs: one at first, then one more every three waves, up to four.
+
+| Trap | What it does | How to handle it |
+| --- | --- | --- |
+| Spike strip | Stabs whatever stands on it, once a second. | Jump over it, or lead monsters across it. |
+| Fire vent | Smoulders for two seconds, then flares for two. Anything in the flames burns. | Step out when it smokes. |
+| Sweeping log | A log on a post that turns at knee height and knocks down whatever it hits. | Jump it, or roll through it. |
+
+A wave's traps appear, harmless, at the start of the break before it, so you can plan around
+them. They switch on three seconds after the wave starts and go when it ends. Bosses take half
+damage and aren't knocked down; the Golden Fuling is never hurt. The host can add a trap with
+`arena trap vent` or clear them with `arena trap none`.
+
 **Golden Fuling.** From wave 2 on, each wave has a 25% chance of a glowing gold Fuling appearing
 partway through. It runs away from fighters and never attacks. Kill it within 30 seconds to
 add bonus treasure to the spoils chest: two items per fighter, at least three in all, with a
@@ -315,6 +331,7 @@ Open the console with F5 (start Valheim with `-console` to enable it).
 | `arena bots [count]` | Sets how many bots join the next run, or shows the count. Host only. |
 | `arena chain [none]` | Harpoons the next wave whatever the odds, or keeps the harpoon off it. Works before a run, during a wave or in the break before the wave. Host only. |
 | `arena curse [name\|random\|none]` | Curses the next wave whatever the odds (run it twice for two curses), picks a random curse, or keeps the curses off it (`none`, then a name, gives only that curse). Works before a run, during a wave or in the break before the wave. On its own it lists the curses and the odds. Host only. |
+| `arena trap [spikes\|vent\|log\|random\|none]` | Adds a trap to the next wave (run it again for more), picks a random one, or keeps the dice's traps off it. In the break before a wave, it changes that wave's traps straight away. On its own it lists the traps and how many come. Host only. |
 | `arena restore` | Gives back the gear and skills a run put aside, if they didn't come back on their own. |
 | `arena plan [wave] [easy\|normal\|hard]` | Shows what a wave would bring and in how many groups, and the gear handed out before it. |
 | `arena items [filter]` | Lists item names and types, and any armory item the game doesn't have. |
@@ -391,6 +408,12 @@ the exception: each player chooses their own, and they are not synced from the h
 | `12 - Perks / ChallengePerkPicks` | 1 | Extra perk picks each player earns for beating a wave with its curse challenge on (0 to 3). |
 | `12 - Perks / CursePerkChance` | 0.25 | For each curse on a beaten wave (harpooned counts), the chance that it pays off with one more perk pick for everyone. 0 turns it off. |
 | `12 - Perks / PerkKey` | P | Opens and closes the perk panel between waves. Local to your game. |
+| `13 - Traps / Traps` | true | Traps in the arena. False: none, though `arena trap <name>` still adds one. |
+| `13 - Traps / FirstTrapWave` | 2 | The first wave with traps. |
+| `13 - Traps / SpikeStrips` | 2 | Spike strips on every wave from `FirstTrapWave` (0 to 4). |
+| `13 - Traps / MaxTraps` | 4 | Most fire vents and sweeping logs on a wave (0 to 8). 0 leaves only the spike strips. |
+| `13 - Traps / MoreTrapsEvery` | 3 | Waves between one more fire vent or sweeping log and the next. |
+| `13 - Traps / TrapDamage` | 1 | Multiplies trap damage, which grows with the wave's biome (0 to 5). 0 makes the traps harmless. |
 
 ## License
 
