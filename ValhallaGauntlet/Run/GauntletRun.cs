@@ -370,7 +370,7 @@ namespace ValhallaGauntlet.Run
 
             // A late start catches up on the picks the waves before it would have earned.
             int catchUp = PerksOn ? (Wave - 1) * Mathf.Max(0, GauntletConfig.PicksPerWave.Value) : 0;
-            GrantPerks(catchUp);
+            GrantPerks(catchUp, 0);
 
             string mode = Difficulty == Difficulty.Normal ? "" : $" on {Difficulty.ToString().ToUpperInvariant()}";
             string perks = catchUp > 0 ? $" You start with {Picks(catchUp)} each." : "";
@@ -790,6 +790,7 @@ namespace ValhallaGauntlet.Run
                 RefreshFighters();
                 if (!IsActive) return;
                 Maintain();
+                MaintainPerks();
                 if (Chained) MaintainChains();
                 if (activeCurses.Count > 0) MaintainCurses();
                 if (traps.Count > 0) SendTraps();
@@ -874,6 +875,7 @@ namespace ValhallaGauntlet.Run
                                   $"groups of {groupSize}, the next when {nextGroupWhenLeft} or fewer are left; run: {FighterNames()})");
 
             ArmTraps();
+            SpawnWolves();
             string cursed = StartHarpoon() + StartCurses();
             challengeTaken = acceptedCurse.HasValue && activeCurses.Contains(acceptedCurse.Value);
             if (!challengeTaken) curseReward = 0;
@@ -1071,23 +1073,37 @@ namespace ValhallaGauntlet.Run
 
         private int NextPerkOffer() => ++perkSequence;
 
-        /// <summary>Every player in the run gets <paramref name="picks"/> more; bots don't take perks.</summary>
-        private void GrantPerks(int picks)
+        /// <summary>What offers are rolled with now: the coming wave's tier, and the tier odds for it.</summary>
+        private PerkDice Dice() => new PerkDice
         {
-            if (picks <= 0) return;
-            int tier = PerkTier();
-            foreach (Fighter f in fighters.Where(f => !f.IsBot)) f.Perks.Grant(picks, tier, rng, NextPerkOffer);
+            Tier = PerkTier(),
+            Odds = GauntletPerks.OddsFor(Wave, GauntletConfig.TierOdds(late: false), GauntletConfig.TierOdds(late: true)),
+            Rng = rng,
+            NextId = NextPerkOffer,
+        };
+
+        /// <summary>
+        /// Every player in the run gets <paramref name="picks"/> more, and <paramref name="boosted"/>
+        /// picks whose offers come a tier better; bots don't take perks.
+        /// </summary>
+        private void GrantPerks(int picks, int boosted)
+        {
+            if (picks <= 0 && boosted <= 0) return;
+            PerkDice dice = Dice();
+            foreach (Fighter f in fighters.Where(f => !f.IsBot)) f.Perks.Grant(picks, boosted, dice);
         }
 
         /// <summary>
         /// A beaten wave's perk picks: <c>PicksPerWave</c>, the curse challenge's if it was on, and
         /// for each of the wave's curses (Harpooned too) a <c>CursePerkChance</c> of one more.
         /// Counted before the curses lift. Returns the picks, and the part of the announcement that
-        /// says what they were for.
+        /// says what they were for. The challenge's picks are <paramref name="boosted"/>, with offers
+        /// a tier better, and aren't among the picks returned.
         /// </summary>
-        private int BeatenWavePicks(out string text)
+        private int BeatenWavePicks(out string text, out int boosted)
         {
             text = "";
+            boosted = 0;
             if (!PerksOn) return 0;
             int perWave = Mathf.Max(0, GauntletConfig.PicksPerWave.Value);
             int challenge = challengeTaken ? ChallengePicks() : 0;
@@ -1103,11 +1119,12 @@ namespace ValhallaGauntlet.Run
             if (total <= 0) return 0;
 
             var why = new List<string>();
-            if (challenge > 0) why.Add($"+{challenge} for the curse challenge");
+            if (challenge > 0) why.Add($"+{challenge} a tier better, for the curse challenge");
             if (lucky > 0) why.Add($"+{lucky} because the {(curses == 1 ? "curse" : "curses")} paid off");
             text = $" {Picks(total)} each" + (why.Count > 0 ? $" ({string.Join(", ", why.ToArray())})!" : ".");
             if (lucky > 0) Jotunn.Logger.LogInfo($"Wave {Wave}'s {curses} curse(s) paid off with {lucky} extra perk pick(s).");
-            return total;
+            boosted = challenge;
+            return total - challenge;
         }
 
         /// <summary>
@@ -1129,7 +1146,7 @@ namespace ValhallaGauntlet.Run
                 return;
             }
 
-            if (f.Perks.Take(offerId, slot, PerkTier(), rng, NextPerkOffer, out Perk perk))
+            if (f.Perks.Take(offerId, slot, Dice(), out Perk perk))
             {
                 int steps = f.Perks.Steps(perk);
                 string more = f.Perks.Picks > 0 ? $" {Picks(f.Perks.Picks)} left." : "";
@@ -1150,6 +1167,7 @@ namespace ValhallaGauntlet.Run
                 hud.PerkPicks = hud.PerkOfferId = 0;
                 hud.PerkOffer = new int[0];
                 hud.PerkSteps = new int[0];
+                hud.PerkBoosted = false;
                 return;
             }
 
@@ -1157,6 +1175,7 @@ namespace ValhallaGauntlet.Run
             hud.PerkOfferId = f.Perks.OfferId;
             hud.PerkOffer = f.Perks.Offer.Select(p => (int)p).ToArray();
             hud.PerkSteps = f.Perks.AllSteps;
+            hud.PerkBoosted = f.Perks.OfferBoosted;
         }
 
         /// <summary>Each player's perks, for <c>arena status</c> and the log.</summary>
@@ -1164,6 +1183,27 @@ namespace ValhallaGauntlet.Run
             string.Join("; ", fighters.Where(f => !f.IsBot)
                 .Select(f => $"{f.Name}: {GauntletPerks.List(f.Perks.AllSteps)}" + (f.Perks.Picks > 0 ? $" ({Picks(f.Perks.Picks)} to spend)" : ""))
                 .ToArray());
+
+        /// <summary>
+        /// <c>arena perk give &lt;name&gt;</c>: the host gives themselves a step of a perk outright,
+        /// to try it without waiting for it to be offered. Doesn't cost a pick.
+        /// </summary>
+        public string GivePerk(string name)
+        {
+            if (!ZNet.instance || !ZNet.instance.IsServer()) return "Only the host can give perks.";
+            if (!IsActive) return "Start a run first (arena start).";
+            if (string.IsNullOrWhiteSpace(name) || !GauntletPerks.TryParse(name, out Perk perk))
+                return $"Give which perk? One of: {string.Join(", ", GauntletPerks.All.Select(GauntletPerks.Name).ToArray())}.";
+            Fighter f = fighters.FirstOrDefault(x => !x.IsBot && x.PeerId == 0L);
+            if (f == null) return "You're not fighting in this run.";
+            if (!f.Perks.Give(perk)) return $"You have all the {GauntletPerks.Name(perk)} you can take ({GauntletPerks.Roman(GauntletPerks.Cap(perk))}).";
+
+            int steps = f.Perks.Steps(perk);
+            Jotunn.Logger.LogInfo($"{f.Name} gave themselves {GauntletPerks.Title(perk, steps)}; perks: {GauntletPerks.List(f.Perks.AllSteps)}.");
+            SendHud();
+            return $"{GauntletPerks.Title(perk, steps)} ({GauntletPerks.TierName(GauntletPerks.Tier(perk))}): {GauntletPerks.Effect(perk, steps)}. " +
+                   (perk == Perk.WolfPack ? "Wolves come with the next wave." : "");
+        }
 
         // ---- The Golden Fuling
 
@@ -1704,7 +1744,8 @@ namespace ValhallaGauntlet.Run
             FulingEscapes("The Golden Fuling slipped away with the end of the wave.");
             // Before the curses lift: they count towards the picks.
             string perks = "";
-            int picks = beaten ? BeatenWavePicks(out perks) : 0;
+            int boosted = 0;
+            int picks = beaten ? BeatenWavePicks(out perks, out boosted) : 0;
             challengeTaken = waveHarpooned = false;
             Wave++;
             LiftCurses();
@@ -1713,7 +1754,8 @@ namespace ValhallaGauntlet.Run
             // After the restock, which clears the floor, so treasure that didn't fit in the chest stays.
             string challenge = beaten ? PayCurseReward(Wave - 1) : "";
             curseReward = 0;
-            GrantPerks(picks); // offers for the coming wave's tier
+            ClearAllies();
+            GrantPerks(picks, boosted); // offers for the coming wave's tier
             ReadyBots();
             BeginIntermission(GauntletConfig.Intermission.Value);
             RollNextWave();
@@ -2096,6 +2138,7 @@ namespace ValhallaGauntlet.Run
         private void End(string message)
         {
             DespawnAll();
+            ClearAllies();
             FulingEscapes(null);
             LiftCurses();
             ClearTraps();
@@ -2183,13 +2226,14 @@ namespace ValhallaGauntlet.Run
         /// A hit on one of the run's creatures, measured by the game that owns it: credited to the
         /// fighter (player or bot) who landed it. Summons and anything else go uncredited.
         /// </summary>
-        public void RecordHit(ZDOID attacker, ZDOID victim, int run, float damage, bool kill)
+        public void RecordHit(ZDOID attacker, ZDOID victim, int run, float damage, bool kill, Vector3 at, float maxHealth)
         {
             if (!IsActive || run != runId || attacker.IsNone()) return;
             Fighter fighter = fighters.FirstOrDefault(f => f.Self == attacker || f.Character == attacker);
             if (fighter == null) return;
             fighter.Damage += Mathf.Max(0f, damage);
             if (kill) fighter.Kills++;
+            if (kill) OnPerkKill(fighter, victim, at, maxHealth);
             if (kill && !fuling.IsNone() && victim == fuling)
             {
                 fulingCatcher = fighter.Name;
@@ -2279,6 +2323,8 @@ namespace ValhallaGauntlet.Run
             trapsAnnounced = "";
             queue.Clear();
             mobs.Clear();
+            allies.Clear();
+            charmed.Clear();
             fighters.Clear();
             openPens.Clear();
             ready.Clear();
@@ -2312,6 +2358,13 @@ namespace ValhallaGauntlet.Run
             foreach (Character c in Character.GetAllCharacters().ToList())
             {
                 if (!c || c.IsPlayer()) continue;
+                int ally = AllyOf(c);
+                if (ally != 0 && (!IsActive || ally != runId))
+                {
+                    GauntletSpawner.Despawn(c.gameObject); // a Wolf Pack wolf whose run is gone
+                    continue;
+                }
+
                 int id = GauntletSpawner.GetRunId(c);
                 if (id == 0 || (IsActive && id == runId)) continue;
                 GauntletSpawner.Despawn(c.gameObject);

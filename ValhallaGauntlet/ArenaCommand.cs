@@ -17,7 +17,7 @@ namespace ValhallaGauntlet
             "Valhalla Gauntlet: build (arena around you, armory the way you face) | rebuild (in place, with the current layout) | clear | info | " +
             "portal [remove] (the far end of the armory's portal, a few metres ahead of you) | " +
             "start [wave] [easy|normal|hard] | stop | skip | status | score (the last run's score) | difficulty [easy|normal|hard] (for runs started without one) | " +
-            "perks (yours, and what's on offer) | perk <1-3|name> (pick one, between waves) | " +
+            "perks (yours, and what's on offer) | perk <1-3|name> (pick one, between waves) | perk give <name> (host, for testing) | " +
             "bots [count] (stand-in fighters for the next run) | chain [none] (harpoon the next wave together) | curse [name|random|none] (curse the next wave, or list the curses) | " +
             "trap [spikes|vent|log|random|none] (add a trap to the next wave, or list the traps) | " +
             "restore (get back gear a run put aside, if it didn't come back) | plan [wave] [easy|normal|hard] | items [filter] | pieces [filter]";
@@ -84,7 +84,10 @@ namespace ValhallaGauntlet
                     Print(Ui.PerkPanel.Command(null));
                     break;
                 case "perk":
-                    Print(Ui.PerkPanel.Command(args.Length > 1 ? string.Join(" ", args.Skip(1).ToArray()) : null));
+                    if (arg != null && arg.ToLowerInvariant() == "give")
+                        Print(run.GivePerk(args.Length > 2 ? string.Join(" ", args.Skip(2).ToArray()) : null));
+                    else
+                        Print(Ui.PerkPanel.Command(args.Length > 1 ? string.Join(" ", args.Skip(1).ToArray()) : null));
                     break;
                 case "difficulty":
                     Print(SetDifficulty(ParseDifficulty(args)));

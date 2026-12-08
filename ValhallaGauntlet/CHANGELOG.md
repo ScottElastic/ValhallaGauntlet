@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.15.0 (Perk tiers: sixteen new perks)
+
+- **Perks come in tiers now:** Common (the ten there were, grey), Rare (blue), Epic (purple) and
+  Legendary (gold), shown by the colour of each card. Each card offered rolls its tier: Common
+  35%, Rare 30%, Epic 25%, Legendary 10% at first, moving to 20/30/30/20 by wave 20. Both are in
+  the config (`12 - Perks / TierOdds` and `LateTierOdds`).
+- **Rare:** Frostbite, Venom and Firebrand (your hits add frost, poison or fire, with the game's
+  own slowing, sickness and burning), Thorns, Executioner, Shield Slam (a perfect parry knocks
+  down everything around you) and Battle Cry (your kills give everyone near you stamina and
+  harder hits for a few seconds).
+- **Epic:** Chain Lightning, Yeeter (your hits only, not the monsters'), Valkyrie Wings (a jump
+  in the air), Corpse Blast, Splitting Shot, Jotunn's Blood (bigger, tougher, longer reach,
+  slower) and Wolf Pack (tame wolves fight beside you each wave).
+- **Legendary:** Loki's Trick (a hit can turn a monster to your side for 10 s) and Undying (once
+  a wave, a killing blow leaves you at 1 health).
+- **The curse challenge's perk pick is a tier better:** its offer's Commons are Rare, Rares
+  Epic, and Epics Legendary.
+- A turned monster isn't made to chase whoever smells Delicious.
+- `arena perk give <name>`: the host gives themselves any perk, to try it out.
+
 ## 0.14.0 (Playtest fixes and the arena portal)
 
 - **The arena portal.** The armory has a portal now, where the hearth stood, and the host puts

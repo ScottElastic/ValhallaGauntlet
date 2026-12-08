@@ -12,83 +12,171 @@ int sequence = 0;
 int NextId() => ++sequence;
 const int Meadows = 0;
 const int Mistlands = GauntletPerks.MistlandsTier;
+PerkDice Dice(int tier, float[] odds = null) => new PerkDice { Tier = tier, Odds = odds ?? GauntletPerks.DefaultOdds, Rng = rng, NextId = NextId };
+var meadows = Dice(Meadows);
+var mistlands = Dice(Mistlands);
 
 var sheet = new PerkSheet();
 Check(sheet.Picks == 0 && sheet.OfferId == 0 && sheet.Offer.Count == 0, "A new sheet has nothing");
-Check(!sheet.Take(0, 0, Meadows, rng, NextId, out _), "Nothing to take without an offer");
+Check(!sheet.Take(0, 0, meadows, out _), "Nothing to take without an offer");
 
-sheet.Grant(0, Meadows, rng, NextId);
+sheet.Grant(0, 0, meadows);
 Check(sheet.Picks == 0 && sheet.OfferId == 0, "Granting nothing makes no offer");
 
-sheet.Grant(2, Meadows, rng, NextId);
+sheet.Grant(2, 0, meadows);
 Check(sheet.Picks == 2 && sheet.Offer.Count == GauntletPerks.OfferSize, "Picks come with an offer of three");
 Check(sheet.Offer.Distinct().Count() == sheet.Offer.Count, "An offer has no perk twice");
 Check(!sheet.Offer.Contains(Perk.EitrWell), "Eitr Well isn't offered before the Mistlands");
+Check(!sheet.OfferBoosted, "Plain picks make a plain offer");
 int first = sheet.OfferId;
 Check(first != 0, "An offer has an id");
 
-sheet.Grant(1, Meadows, rng, NextId);
+sheet.Grant(1, 0, meadows);
 Check(sheet.Picks == 3 && sheet.OfferId == first, "More picks keep the offer that's up");
 
-Check(!sheet.Take(first + 99, 0, Meadows, rng, NextId, out _), "A stale offer id is turned down");
-Check(!sheet.Take(first, 3, Meadows, rng, NextId, out _), "A slot past the offer is turned down");
-Check(!sheet.Take(first, -1, Meadows, rng, NextId, out _), "A negative slot is turned down");
+Check(!sheet.Take(first + 99, 0, meadows, out _), "A stale offer id is turned down");
+Check(!sheet.Take(first, 3, meadows, out _), "A slot past the offer is turned down");
+Check(!sheet.Take(first, -1, meadows, out _), "A negative slot is turned down");
 Check(sheet.Picks == 3, "Turned-down picks cost nothing");
 
 Perk wanted = sheet.Offer[1];
-Check(sheet.Take(first, 1, Meadows, rng, NextId, out Perk got) && got == wanted, "Taking a slot gives that perk");
+Check(sheet.Take(first, 1, meadows, out Perk got) && got == wanted, "Taking a slot gives that perk");
 Check(sheet.Steps(wanted) == 1 && sheet.Picks == 2 && sheet.Taken == 1, "A pick adds a step and spends a pick");
 Check(sheet.OfferId != 0 && sheet.OfferId != first, "With picks left, a new offer comes at once");
-Check(!sheet.Take(first, 0, Meadows, rng, NextId, out _), "The old offer can't be used twice (double click)");
+Check(!sheet.Take(first, 0, meadows, out _), "The old offer can't be used twice (double click)");
 
 int second = sheet.OfferId;
-Check(sheet.Take(second, 0, Meadows, rng, NextId, out _), "The new offer works");
-Check(sheet.Take(sheet.OfferId, 2, Meadows, rng, NextId, out _), "The last pick works");
+Check(sheet.Take(second, 0, meadows, out _), "The new offer works");
+Check(sheet.Take(sheet.OfferId, 2, meadows, out _), "The last pick works");
 Check(sheet.Picks == 0 && sheet.OfferId == 0 && sheet.Offer.Count == 0, "No picks left, no offer");
 Check(sheet.Taken == 3, "Three steps taken in all");
 
 // Caps: take everything a Meadows run can, and the offers run dry.
 var full = new PerkSheet();
 int meadowsSteps = GauntletPerks.All.Where(p => GauntletPerks.FirstTier(p) <= Meadows).Sum(GauntletPerks.Cap);
-full.Grant(meadowsSteps + 5, Meadows, rng, NextId);
+full.Grant(meadowsSteps + 5, 0, meadows);
 int taken = 0;
 while (full.OfferId != 0)
 {
     Check(full.Offer.All(p => full.Steps(p) < GauntletPerks.Cap(p)), "Capped perks are never offered");
-    Check(full.Take(full.OfferId, rng.Next(full.Offer.Count), Meadows, rng, NextId, out _), "Every offer can be taken from");
+    Check(full.Offer.Distinct().Count() == full.Offer.Count, "No perk twice in an offer, however few are left");
+    Check(full.Take(full.OfferId, rng.Next(full.Offer.Count), meadows, out _), "Every offer can be taken from");
     taken++;
-    if (taken > 200) break;
+    if (taken > 500) break;
 }
 Check(taken == meadowsSteps, "Every perk can be taken up to its cap");
 Check(GauntletPerks.All.Where(p => p != Perk.EitrWell).All(p => full.Steps(p) == GauntletPerks.Cap(p)), "All capped");
 Check(full.Picks == 5 && full.OfferId == 0, "Spare picks stay when nothing's left to offer");
 
 // The Mistlands open Eitr Well.
-full.Roll(Mistlands, rng, NextId);
+full.Roll(mistlands);
 Check(full.Offer.Count == 1 && full.Offer[0] == Perk.EitrWell, "From the Mistlands, Eitr Well is offered");
-Check(full.Take(full.OfferId, 0, Mistlands, rng, NextId, out Perk eitr) && eitr == Perk.EitrWell, "And can be taken");
-
-// A small pool offers what it has.
-var nearly = new PerkSheet();
-nearly.Grant(1, Meadows, rng, NextId);
-Check(nearly.Offer.Count == 3, "A full pool fills the offer");
+Check(full.Take(full.OfferId, 0, mistlands, out Perk eitr) && eitr == Perk.EitrWell, "And can be taken");
 
 // Clearing.
 full.Clear();
-Check(full.Taken == 0 && full.Picks == 0 && full.OfferId == 0, "Clear empties the sheet");
+Check(full.Taken == 0 && full.Picks == 0 && full.BoostedPicks == 0 && full.OfferId == 0, "Clear empties the sheet");
+
+// ---- Tiers
+
+foreach (PerkTier t in Enum.GetValues<PerkTier>())
+{
+    Check(GauntletPerks.All.Any(p => GauntletPerks.Tier(p) == t), $"{t} has perks");
+}
+Check(GauntletPerks.Count == 26, "Ten common perks and sixteen new ones");
+Check(Enumerable.Range(0, 10).All(i => GauntletPerks.Tier((Perk)i) == PerkTier.Common), "The first ten (by network number) are the Commons");
+Check(GauntletPerks.Tier(Perk.Frostbite) == PerkTier.Rare && GauntletPerks.Tier(Perk.ChainLightning) == PerkTier.Epic &&
+      GauntletPerks.Tier(Perk.Undying) == PerkTier.Legendary, "Tiers as planned");
+
+// Odds move from the first to the late ones by wave 20, and stay.
+float[] at1 = GauntletPerks.OddsFor(1, GauntletPerks.DefaultOdds, GauntletPerks.DefaultLateOdds);
+float[] at20 = GauntletPerks.OddsFor(GauntletPerks.LateOddsWave, GauntletPerks.DefaultOdds, GauntletPerks.DefaultLateOdds);
+float[] at40 = GauntletPerks.OddsFor(40, GauntletPerks.DefaultOdds, GauntletPerks.DefaultLateOdds);
+float[] at10 = GauntletPerks.OddsFor(10, GauntletPerks.DefaultOdds, GauntletPerks.DefaultLateOdds);
+Check(at1.SequenceEqual(GauntletPerks.DefaultOdds), "Wave 1 has the first odds");
+Check(at20.SequenceEqual(GauntletPerks.DefaultLateOdds) && at40.SequenceEqual(GauntletPerks.DefaultLateOdds), "Wave 20 on has the late odds");
+Check(at10[3] > at1[3] && at10[3] < at20[3] && at10[0] < at1[0], "Halfway, Legendary is up and Common down");
+
+// Parsing the config's odds.
+Check(GauntletPerks.TryParseOdds("35, 30, 25, 10", out float[] parsed) && parsed.SequenceEqual(new[] { 35f, 30f, 25f, 10f }), "Odds parse");
+Check(GauntletPerks.TryParseOdds("1/1/1/1", out _) && GauntletPerks.TryParseOdds("0.5 0.3 0.15 0.05", out _), "Odds parse with other separators");
+Check(GauntletPerks.TryParseOdds("40%, 30%, 20%, 10%", out _), "Odds parse with percent signs");
+Check(!GauntletPerks.TryParseOdds("35, 30, 25", out _), "Three numbers don't parse");
+Check(!GauntletPerks.TryParseOdds("35, -30, 25, 10", out _), "Negative odds don't parse");
+Check(!GauntletPerks.TryParseOdds("0, 0, 0, 0", out _), "All zero doesn't parse");
+Check(!GauntletPerks.TryParseOdds("lots", out _) && !GauntletPerks.TryParseOdds("", out _), "Nonsense doesn't parse");
+Check(GauntletPerks.OddsText(GauntletPerks.DefaultOdds) == "Common 35% · Rare 30% · Epic 25% · Legendary 10%", "Odds read out");
+
+// Tiers come out at their odds (each card, while every tier has perks to offer).
+var everyPerk = GauntletPerks.All.ToList();
+var counts = new int[GauntletPerks.TierCount];
+const int rolls = 40000;
+for (int i = 0; i < rolls; i++) counts[(int)GauntletPerks.RollTier(GauntletPerks.DefaultOdds, false, everyPerk, rng)]++;
+for (int i = 0; i < GauntletPerks.TierCount; i++)
+{
+    float share = counts[i] / (float)rolls * 100f;
+    Check(Math.Abs(share - GauntletPerks.DefaultOdds[i]) < 1.5f, $"{(PerkTier)i} comes up {GauntletPerks.DefaultOdds[i]}% of the time (saw {share:0.0}%)");
+}
+
+// A boosted card is a tier better: no Commons, Legendary at Epic's and Legendary's odds together.
+Array.Clear(counts);
+for (int i = 0; i < rolls; i++) counts[(int)GauntletPerks.RollTier(GauntletPerks.DefaultOdds, true, everyPerk, rng)]++;
+Check(counts[0] == 0, "A boosted card is never Common");
+Check(Math.Abs(counts[3] / (float)rolls * 100f - 35f) < 1.5f, "A boosted card is Legendary 35% of the time");
+
+// A tier with nothing left gives way.
+var commonsOnly = GauntletPerks.All.Where(p => GauntletPerks.Tier(p) == PerkTier.Common).ToList();
+Check(Enumerable.Range(0, 200).All(_ => GauntletPerks.RollTier(GauntletPerks.DefaultOdds, false, commonsOnly, rng) == PerkTier.Common),
+    "With only Commons left, the card is Common");
+Check(GauntletPerks.RollTier(GauntletPerks.DefaultOdds, true, commonsOnly, rng) == PerkTier.Common, "Even a boosted one, if that's all there is");
+var noLegends = GauntletPerks.All.Where(p => GauntletPerks.Tier(p) != PerkTier.Legendary).ToList();
+Check(Enumerable.Range(0, 500).All(_ => GauntletPerks.RollTier(GauntletPerks.DefaultOdds, false, noLegends, rng) != PerkTier.Legendary),
+    "Capped Legendaries are never rolled");
+Check(GauntletPerks.RollTier(new[] { 1f, 0f, 0f, 0f }, false, noLegends.Where(p => GauntletPerks.Tier(p) == PerkTier.Epic).ToList(), rng) == PerkTier.Epic,
+    "A pool with only unweighted tiers still gives a card");
+
+// Only-Legendary odds give Legendary cards while there are any, then the rest.
+var legendOdds = Dice(Meadows, new[] { 0f, 0f, 0f, 1f });
+var lucky = new PerkSheet();
+lucky.Grant(1, 0, legendOdds);
+Check(lucky.Offer.Count == 3, "An offer has three cards even when one tier is short of perks");
+Check(lucky.Offer.Count(p => GauntletPerks.Tier(p) == PerkTier.Legendary) == 2, "Both Legendaries are offered");
+
+// Boosted picks: offered first, a tier better, and spent with the offer they made.
+var boosted = new PerkSheet();
+boosted.Grant(1, 1, meadows);
+Check(boosted.Picks == 2 && boosted.BoostedPicks == 1 && boosted.OfferBoosted, "A boosted pick makes the first offer");
+Check(boosted.Offer.All(p => GauntletPerks.Tier(p) != PerkTier.Common), "A boosted offer has no Commons");
+Check(boosted.Take(boosted.OfferId, 0, meadows, out _), "A boosted offer can be taken from");
+Check(boosted.BoostedPicks == 0 && boosted.Picks == 1 && !boosted.OfferBoosted, "Then the plain pick's offer comes");
+Check(boosted.Take(boosted.OfferId, 0, meadows, out _) && boosted.Picks == 0, "And the plain pick is spent");
+
+var later = new PerkSheet();
+later.Grant(1, 0, meadows);
+int plainOffer = later.OfferId;
+later.Grant(0, 1, meadows);
+Check(later.OfferId == plainOffer && !later.OfferBoosted && later.BoostedPicks == 1, "A boosted pick doesn't replace the offer that's up");
+Check(later.Take(plainOffer, 0, meadows, out _) && later.OfferBoosted && later.BoostedPicks == 1, "The next offer is the boosted one");
 
 // Names and text.
 Check(GauntletPerks.TryParse("thick skin", out Perk thick) && thick == Perk.ThickSkin, "Names parse with spaces");
 Check(GauntletPerks.TryParse("Fleet-footed", out Perk fleet) && fleet == Perk.FleetFooted, "Names parse with dashes");
+Check(GauntletPerks.TryParse("lokis trick", out Perk loki) && loki == Perk.LokisTrick, "Names parse without apostrophes");
+Check(GauntletPerks.TryParse("Jotunn's Blood", out Perk giant) && giant == Perk.JotunnsBlood, "Names parse with apostrophes");
 Check(!GauntletPerks.TryParse("wings", out _), "Unknown names don't parse");
 Check(GauntletPerks.Title(Perk.Berserker, 2) == "Berserker II", "Titles use roman numerals");
 Check(GauntletPerks.Effect(Perk.Berserker, 3) == "+30% damage to the arena's monsters", "Effects add up the steps");
+Check(GauntletPerks.Effect(Perk.SplittingShot, 2) == "your arrows and bolts split into 5", "Splitting Shot counts its arrows");
+Check(GauntletPerks.Effect(Perk.ChainLightning, 1).StartsWith("your hits arc to 2 more monsters"), "Chain Lightning counts its arcs");
+Check(GauntletPerks.Effect(Perk.Undying, 2).StartsWith("2 times a wave"), "Undying counts its saves");
 Check(GauntletPerks.Picks(1) == "1 perk pick" && GauntletPerks.Picks(2) == "2 perk picks", "Picks are counted in words");
 Check(GauntletPerks.List(new int[GauntletPerks.Count]) == "none", "No perks reads as none");
 var some = new int[GauntletPerks.Count];
 some[(int)Perk.Hearty] = 2;
 some[(int)Perk.Berserker] = 1;
-Check(GauntletPerks.List(some) == "Berserker I · Hearty II", "The list goes in perk order");
+some[(int)Perk.WolfPack] = 1;
+Check(GauntletPerks.List(some) == "Berserker I · Hearty II · Wolf Pack I", "The list goes in perk order");
 Check(GauntletPerks.All.All(p => GauntletPerks.Effect(p, 1).Length > 0 && GauntletPerks.Cap(p) >= 1), "Every perk has text and a cap");
+Check(GauntletPerks.All.Select(GauntletPerks.Name).Distinct().Count() == GauntletPerks.Count, "Every perk has its own name");
 
 Console.WriteLine($"PASS: {assertions} perk sheet assertions");

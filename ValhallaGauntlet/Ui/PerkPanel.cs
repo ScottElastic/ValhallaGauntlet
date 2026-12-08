@@ -80,7 +80,9 @@ namespace ValhallaGauntlet.Ui
 
                 if (offer.Count == 0) return text;
                 IEnumerable<string> choices = offer.Select((p, i) =>
-                    $"{i + 1}) {GauntletPerks.Title(p, hud.Steps(p) + 1)}: {GauntletPerks.Effect(p, hud.Steps(p) + 1)}");
+                    $"{i + 1}) [{GauntletPerks.TierName(GauntletPerks.Tier(p))}] {GauntletPerks.Title(p, hud.Steps(p) + 1)}: " +
+                    GauntletPerks.Effect(p, hud.Steps(p) + 1));
+                if (hud.PerkBoosted) text += " This offer is the curse challenge's: a tier better.";
                 return $"{text} On offer: {string.Join("; ", choices.ToArray())}. Pick with 'arena perk <1-{offer.Count}>' or [{KeyName}] between waves.";
             }
 
@@ -225,8 +227,11 @@ namespace ValhallaGauntlet.Ui
             shownPicks = hud.PerkPicks;
 
             Label(rect, titleFont, 42, GUIManager.Instance.ValheimOrange, new Vector2(0f, -16f), new Vector2(-40f, 46f), "Choose a perk");
-            Label(rect, font, 20, GUIManager.Instance.ValheimBeige, new Vector2(0f, -66f), new Vector2(-40f, 28f),
-                $"{GauntletPerks.Picks(hud.PerkPicks)} to spend. Perks last the rest of the run.");
+            Label(rect, font, 20, hud.PerkBoosted ? TierColor(PerkTier.Legendary) : GUIManager.Instance.ValheimBeige,
+                new Vector2(0f, -66f), new Vector2(-40f, 28f),
+                hud.PerkBoosted
+                    ? $"The curse challenge's pick: every card a tier better! {GauntletPerks.Picks(hud.PerkPicks)} to spend."
+                    : $"{GauntletPerks.Picks(hud.PerkPicks)} to spend. Perks last the rest of the run.");
 
             for (int slot = 0; slot < hud.PerkOffer.Length && slot < GauntletPerks.OfferSize; slot++)
             {
@@ -239,7 +244,19 @@ namespace ValhallaGauntlet.Ui
             Label(rect, font, 16, Faint, new Vector2(0f, -436f), new Vector2(-40f, 24f), $"[{KeyName}] or [Esc] to close");
         }
 
-        /// <summary>A perk on offer: its name at the next step, what that step adds up to, where you are with it, and the button.</summary>
+        /// <summary>The colour of a tier: grey, blue, purple, gold.</summary>
+        public static Color TierColor(PerkTier tier) => tier switch
+        {
+            PerkTier.Rare => new Color(0.35f, 0.62f, 1f),
+            PerkTier.Epic => new Color(0.74f, 0.42f, 1f),
+            PerkTier.Legendary => new Color(1f, 0.72f, 0.18f),
+            _ => new Color(0.78f, 0.76f, 0.72f),
+        };
+
+        /// <summary>
+        /// A perk on offer: its tier, in the tier's colour along the top, its name at the next step,
+        /// what that step adds up to, where you are with it, and the button.
+        /// </summary>
         private void Card(RectTransform panel, Font font, Perk perk, HudState hud, int slot, float x)
         {
             var go = new GameObject("Perk", typeof(RectTransform));
@@ -250,16 +267,31 @@ namespace ValhallaGauntlet.Ui
             card.anchoredPosition = new Vector2(x, -106f);
             card.sizeDelta = new Vector2(CardWidth, CardHeight);
             Image background = go.AddComponent<Image>();
-            background.color = CardColor;
+            PerkTier tier = GauntletPerks.Tier(perk);
+            Color color = TierColor(tier);
+            background.color = tier == PerkTier.Common ? CardColor : new Color(color.r * 0.3f, color.g * 0.3f, color.b * 0.3f, 0.45f);
+
+            var bar = new GameObject("Tier", typeof(RectTransform));
+            var barRect = (RectTransform)bar.transform;
+            barRect.SetParent(card, false);
+            barRect.anchorMin = new Vector2(0f, 1f);
+            barRect.anchorMax = new Vector2(1f, 1f);
+            barRect.pivot = new Vector2(0.5f, 1f);
+            barRect.anchoredPosition = Vector2.zero;
+            barRect.sizeDelta = new Vector2(0f, 5f);
+            Image barImage = bar.AddComponent<Image>();
+            barImage.color = color;
+            barImage.raycastTarget = false;
 
             int have = hud.Steps(perk);
             int next = have + 1;
             int cap = GauntletPerks.Cap(perk);
-            Label(card, font, 25, GUIManager.Instance.ValheimOrange, new Vector2(0f, -12f), new Vector2(-16f, 34f),
-                GauntletPerks.Title(perk, next));
-            Label(card, font, 19, GUIManager.Instance.ValheimBeige, new Vector2(0f, -52f), new Vector2(-24f, 104f),
+            Label(card, font, 15, color, new Vector2(0f, -9f), new Vector2(-16f, 20f), GauntletPerks.TierName(tier).ToUpperInvariant());
+            Label(card, font, 25, tier == PerkTier.Common ? GUIManager.Instance.ValheimOrange : color, new Vector2(0f, -30f),
+                new Vector2(-16f, 34f), GauntletPerks.Title(perk, next));
+            Label(card, font, 19, GUIManager.Instance.ValheimBeige, new Vector2(0f, -68f), new Vector2(-24f, 100f),
                 Capitalize(GauntletPerks.Effect(perk, next)) + ".", wrap: true);
-            Label(card, font, 16, Faint, new Vector2(0f, -164f), new Vector2(-16f, 24f),
+            Label(card, font, 16, Faint, new Vector2(0f, -172f), new Vector2(-16f, 24f),
                 have > 0 ? $"You have {GauntletPerks.Roman(have)} of {GauntletPerks.Roman(cap)}" : $"New · up to {GauntletPerks.Roman(cap)}");
 
             GameObject button = GUIManager.Instance.CreateButton("Take it", card, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),

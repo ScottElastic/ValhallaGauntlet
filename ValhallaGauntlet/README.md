@@ -5,7 +5,7 @@ after wave of monsters pours through the gates. Some waves chain you all togethe
 cursed: drunk, on ice, swapping places. Between waves, the armory restocks with better gear,
 the dining table fills with food and meads, and the break room gets you Rested.
 
-**Status: 0.14.0, early development.** You can build the arena and run the gauntlet: waves,
+**Status: 0.15.0, early development.** You can build the arena and run the gauntlet: waves,
 bosses, an armory that restocks gear, staves and food, a wardrobe of spoils, stations to repair
 your gear, a break room to rest in, a portal to it from wherever you like, bots to fill out your
 team, harpooned waves, sixteen curses and traps that hurt monsters as well as you. Fall in a wave and you watch the rest from the gallery.
@@ -210,24 +210,52 @@ arena, dying or disconnecting takes your vote with you.
 **Perks.** Every wave you beat earns each player a perk pick. Between waves, press P to open the
 perk panel and pick one of three perks; it stays on offer until you pick, and the next three
 come up as soon as you do. Picks you don't spend carry over to later breaks. Perks last the rest
-of the run and go when it ends; bots don't take them. Each perk can be taken a few times:
+of the run and go when it ends; bots don't take them. Each perk can be taken a few times.
 
-| Perk | Each time you take it | Most times |
-| --- | --- | --- |
-| Berserker | +10% damage to the arena's monsters | 5 |
-| Thick Skin | 8% less damage from the arena's monsters | 4 |
-| Hearty | +15 health | 5 |
-| Deep Lungs | +15 stamina | 5 |
-| Second Wind | Stamina comes back 20% faster | 5 |
-| Featherweight | Everything costs 10% less stamina | 4 |
-| Fleet-footed | +5% jog and run speed | 4 |
-| Bloodthirst | Heal 4% of the damage you deal to the arena's monsters | 4 |
-| Mending | Heal 1 health a second | 3 |
-| Eitr Well | +25 eitr (offered from the Mistlands waves on) | 4 |
+Perks come in four tiers, shown by the colour of their card. Common perks (grey) make a number
+bigger; Rare (blue), Epic (purple) and Legendary (gold) ones change how you fight. Each card
+offered is Common 35% of the time, Rare 30%, Epic 25% and Legendary 10% at first, and the rarer
+tiers come up more as the run goes on: by wave 20 it's 20%, 30%, 30% and 20%. A tier you've
+taken everything from gives its share to the others.
+
+| Perk | Tier | Each time you take it | Most times |
+| --- | --- | --- | --- |
+| Berserker | Common | +10% damage to the arena's monsters | 5 |
+| Thick Skin | Common | 8% less damage from the arena's monsters | 4 |
+| Hearty | Common | +15 health | 5 |
+| Deep Lungs | Common | +15 stamina | 5 |
+| Second Wind | Common | Stamina comes back 20% faster | 5 |
+| Featherweight | Common | Everything costs 10% less stamina | 4 |
+| Fleet-footed | Common | +5% jog and run speed | 4 |
+| Bloodthirst | Common | Heal 4% of the damage you deal to the arena's monsters | 4 |
+| Mending | Common | Heal 1 health a second | 3 |
+| Eitr Well | Common | +25 eitr (offered from the Mistlands waves on) | 4 |
+| Frostbite | Rare | Your hits deal 15% more as frost, which slows monsters down | 3 |
+| Venom | Rare | Your hits deal 25% more as poison, which hurts over time | 3 |
+| Firebrand | Rare | Your hits deal 20% more as fire, which sets monsters burning | 3 |
+| Thorns | Rare | Monsters that hit you take 20% of the hit back | 3 |
+| Executioner | Rare | +30% damage to monsters under 30% health | 3 |
+| Shield Slam | Rare | A perfect parry knocks down every monster around you (4.5 m, +1.5 m a step) and deals 40% of the parried hit | 3 |
+| Battle Cry | Rare | Your kills give you and fighters within 15 m 20 stamina and +10% damage for 6 s | 3 |
+| Chain Lightning | Epic | Your hits arc to one more monster nearby (two at first), each struck for 30% of the hit as lightning | 3 |
+| Yeeter | Epic | 20% of your hits launch their target into the air (not bosses) | 3 |
+| Valkyrie Wings | Epic | Jump once more in the air | 2 |
+| Corpse Blast | Epic | Monsters you kill explode, dealing 25% of their health to monsters within 4 m | 3 |
+| Splitting Shot | Epic | Your arrows and bolts split: two more arrows, fanned out | 2 |
+| Jotunn's Blood | Epic | Grow 30% bigger: +50 health and 25% more reach, but 8% slower | 1 |
+| Wolf Pack | Epic | A tame wolf fights beside you every wave, tougher in later biomes | 2 |
+| Loki's Trick | Legendary | 5% of your hits turn a monster to your side for 10 s (not bosses) | 3 |
+| Undying | Legendary | Once a wave, a killing blow leaves you at 1 health and untouchable for 2 s | 2 |
+
+Frost, fire, poison and lightning go through the monsters' own resistances: frost does little to
+the Deep North's creatures, fire nothing to the Ashlands', and poison nothing to skeletons or
+Bonemass. A perk's own hits (an arc, a blast, thorns) don't set off other perks, so nothing
+chains forever, though a Corpse Blast kill does blow up in turn.
 
 Curses pay in perks too. Beat a wave with its curse challenge on and everyone gets an extra
-pick. Every curse on a beaten wave, harpooned included, also has a 25% chance to pay off with
-one more pick for everyone. A run started past wave 1 begins with the picks the waves before it
+pick, and that pick's offer comes a tier better: every card that would have been Common is Rare,
+Rare is Epic, and Epic is Legendary. Every curse on a beaten wave, harpooned included, also has a
+25% chance to pay off with one more pick for everyone. A run started past wave 1 begins with the picks the waves before it
 would have earned. `arena perks` lists yours and what's on offer, and `arena perk 2` or
 `arena perk berserker` picks from the console.
 
@@ -337,6 +365,7 @@ Open the console with F5 (start Valheim with `-console` to enable it).
 | `arena score` | Shows the last run's score screen again, or hides it. |
 | `arena perks` | Shows your perks, your picks to spend, your health, stamina and eitr, and the three perks on offer. |
 | `arena perk <1-3\|name>` | Picks a perk from the offer, like the perk panel does. Between waves only. |
+| `arena perk give <name>` | Host only, for testing: gives you a step of any perk outright (up to its cap), without a pick or an offer. |
 | `arena bots [count]` | Sets how many bots join the next run, or shows the count. Host only. |
 | `arena chain [none]` | Harpoons the next wave whatever the odds, or keeps the harpoon off it. Works before a run, during a wave or in the break before the wave. Host only. |
 | `arena curse [name\|random\|none]` | Curses the next wave whatever the odds (run it twice for two curses), picks a random curse, or keeps the curses off it (`none`, then a name, gives only that curse). Works before a run, during a wave or in the break before the wave. On its own it lists the curses and the odds. Host only. |
@@ -414,8 +443,10 @@ the exception: each player chooses their own, and they are not synced from the h
 | `11 - Sound / HornVolume` | 0.8 | Horn volume from 0 to 1, in addition to the game's sound effects volume. Local to your game. |
 | `12 - Perks / Perks` | true | Perks between waves. False turns picks, the panel and the perks off. |
 | `12 - Perks / PicksPerWave` | 1 | Perk picks each player earns for every wave beaten (0 to 3). |
-| `12 - Perks / ChallengePerkPicks` | 1 | Extra perk picks each player earns for beating a wave with its curse challenge on (0 to 3). |
+| `12 - Perks / ChallengePerkPicks` | 1 | Extra perk picks each player earns for beating a wave with its curse challenge on (0 to 3). Their offers come a tier better. |
 | `12 - Perks / CursePerkChance` | 0.25 | For each curse on a beaten wave (harpooned counts), the chance that it pays off with one more perk pick for everyone. 0 turns it off. |
+| `12 - Perks / TierOdds` | 35, 30, 25, 10 | How often a card offered is Common, Rare, Epic or Legendary, in the first offers. Any numbers: they're shares of their sum. |
+| `12 - Perks / LateTierOdds` | 20, 30, 30, 20 | The same, from wave 20 on. The odds move a little every wave from the first towards these. |
 | `12 - Perks / PerkKey` | P | Opens and closes the perk panel between waves. Local to your game. |
 | `13 - Traps / Traps` | true | Traps in the arena. False: none, though `arena trap <name>` still adds one. |
 | `13 - Traps / FirstTrapWave` | 2 | The first wave with traps. |

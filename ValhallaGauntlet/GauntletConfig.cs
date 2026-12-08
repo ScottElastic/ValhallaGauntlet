@@ -110,6 +110,8 @@ namespace ValhallaGauntlet
         public static ConfigEntry<int> PicksPerWave;
         public static ConfigEntry<int> ChallengePerkPicks;
         public static ConfigEntry<float> CursePerkChance;
+        public static ConfigEntry<string> PerkTierOdds;
+        public static ConfigEntry<string> LatePerkTierOdds;
 
         /// <summary>Each player's own key for the perk panel; not synced.</summary>
         public static ConfigEntry<KeyboardShortcut> PerkKey;
@@ -304,17 +306,23 @@ namespace ValhallaGauntlet
             const string perks = "12 - Perks";
             Perks = Synced(cfg, perks, "Perks", true, null,
                 "Perks between waves: every beaten wave earns each player a perk pick. Between waves, open the perk panel " +
-                "(PerkKey) and pick one of three: more damage, less damage taken, more health or stamina, and so on. " +
-                "Each can be taken a few times, and they last the rest of the run. Bots don't take perks. A run started " +
-                "past wave 1 begins with the picks the waves before it would have earned.");
+                "(PerkKey) and pick one of three. Common perks make a number bigger (damage, health, stamina); Rare, Epic " +
+                "and Legendary ones change how you fight (frost, fire and poison hits, chain lightning, wolves, a second " +
+                "jump, cheating death). Each can be taken a few times, and they last the rest of the run. Bots don't take " +
+                "perks. A run started past wave 1 begins with the picks the waves before it would have earned.");
             PicksPerWave = Synced(cfg, perks, "PicksPerWave", 1, new AcceptableValueRange<int>(0, 3),
                 "Perk picks each player earns for every wave beaten.");
             ChallengePerkPicks = Synced(cfg, perks, "ChallengePerkPicks", 1, new AcceptableValueRange<int>(0, 3),
                 "Extra perk picks each player earns for beating a wave with its curse challenge on ('8 - Curses / CurseVote'), " +
-                "on top of the challenge's treasure.");
+                "on top of the challenge's treasure. Their offers come a tier better: each card's Common becomes Rare, Rare Epic, and Epic Legendary.");
             CursePerkChance = Synced(cfg, perks, "CursePerkChance", 0.25f, new AcceptableValueRange<float>(0f, 1f),
                 "For each curse on a beaten wave (Harpooned counts), the chance that it pays off with one more perk pick " +
                 "for everyone. 0 turns it off.");
+            PerkTierOdds = Synced(cfg, perks, "TierOdds", "35, 30, 25, 10", null,
+                "How often each card offered is Common, Rare, Epic or Legendary, in that order, in the first offers. " +
+                "Any numbers: they're shares of their sum. They move a little every wave towards LateTierOdds.");
+            LatePerkTierOdds = Synced(cfg, perks, "LateTierOdds", "20, 30, 30, 20", null,
+                $"The tier odds from wave {Run.GauntletPerks.LateOddsWave} on (Common, Rare, Epic, Legendary).");
             PerkKey = cfg.Bind(perks, "PerkKey", new KeyboardShortcut(UnityEngine.KeyCode.P),
                 "Opens and closes the perk panel between waves. Only your own game.");
 
@@ -398,6 +406,14 @@ namespace ValhallaGauntlet
             Difficulty.Easy => UnityEngine.Mathf.Clamp(EasyWaveSize.Value, 0.2f, 1f),
             _ => 1f,
         };
+
+        /// <summary>The perk tier odds the config gives (the late ones, or the first), or the defaults if they don't read.</summary>
+        public static float[] TierOdds(bool late)
+        {
+            ConfigEntry<string> entry = late ? LatePerkTierOdds : PerkTierOdds;
+            if (entry != null && Run.GauntletPerks.TryParseOdds(entry.Value, out float[] odds)) return odds;
+            return late ? Run.GauntletPerks.DefaultLateOdds : Run.GauntletPerks.DefaultOdds;
+        }
 
         private static ConfigEntry<T> Synced<T>(ConfigFile cfg, string section, string key, T value,
             AcceptableValueBase range, string description)

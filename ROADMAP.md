@@ -12,6 +12,8 @@ empty-arena warning, war horns and biome/boss music, the Golden Fuling, and five
 2. ~~**Pick a perk each break.**~~ Done in 0.9.0: every beaten wave earns each player a pick of
    one of three perks (ten perks, each takeable a few times). Beating the curse challenge earns
    an extra pick, and every curse on a beaten wave has a 25% chance of paying off with one more.
+   0.15.0 added tiers: sixteen Rare, Epic and Legendary perks (elemental hits, chain lightning,
+   wolves, a second jump, cheating death and more), with the challenge's pick a tier better.
 3. ~~**Arena traps.**~~ Done in 0.10.0: spike strips on every wave from wave 2, plus fire vents
    and sweeping logs that grow in number as the waves go on. They hurt monsters and fighters
    alike, show harmless through the break before their wave, and the host can add or clear

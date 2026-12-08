@@ -79,6 +79,9 @@ namespace ValhallaGauntlet.Run
         public int[] PerkOffer = new int[0];
         public int[] PerkSteps = new int[0];
 
+        /// <summary>The offer was rolled for a curse challenge's pick: a tier better.</summary>
+        public bool PerkBoosted;
+
         /// <summary>Steps this player has of a perk.</summary>
         public int Steps(Perk perk) => (int)perk < PerkSteps.Length ? PerkSteps[(int)perk] : 0;
 
@@ -120,6 +123,7 @@ namespace ValhallaGauntlet.Run
             pkg.Write(PerkOfferId);
             WriteInts(pkg, PerkOffer);
             WriteInts(pkg, PerkSteps);
+            pkg.Write(PerkBoosted);
             return pkg;
         }
 
@@ -131,6 +135,7 @@ namespace ValhallaGauntlet.Run
             hud.PerkOfferId = pkg.ReadInt();
             hud.PerkOffer = ReadInts(pkg);
             hud.PerkSteps = ReadInts(pkg);
+            hud.PerkBoosted = pkg.ReadBool();
             return hud;
         }
 
@@ -365,7 +370,8 @@ namespace ValhallaGauntlet.Run
             ZRoutedRpc.instance.Register<ZPackage>(HitRpc, (sender, pkg) =>
             {
                 if (!ZNet.instance || !ZNet.instance.IsServer() || !GauntletRun.Instance) return;
-                GauntletRun.Instance.RecordHit(pkg.ReadZDOID(), pkg.ReadZDOID(), pkg.ReadInt(), pkg.ReadSingle(), pkg.ReadBool());
+                GauntletRun.Instance.RecordHit(pkg.ReadZDOID(), pkg.ReadZDOID(), pkg.ReadInt(), pkg.ReadSingle(), pkg.ReadBool(),
+                    pkg.ReadVector3(), pkg.ReadSingle());
             });
             ZRoutedRpc.instance.Register<ZPackage>(TreasureDeathRpc, (sender, pkg) =>
             {
@@ -403,13 +409,14 @@ namespace ValhallaGauntlet.Run
             ZRoutedRpc.instance.InvokeRoutedRPC(server.m_uid, TreasureDeathRpc, pkg);
         }
 
-        private static void Report(ZDOID attacker, ZDOID victim, int run, float damage, bool kill)
+        /// <summary>A hit to the host: who, on what, how hard, whether it killed, and where and how big the creature was (for Corpse Blast).</summary>
+        private static void Report(ZDOID attacker, ZDOID victim, int run, float damage, bool kill, Vector3 at, float maxHealth)
         {
             ZNet net = ZNet.instance;
             if (!net) return;
             if (net.IsServer())
             {
-                if (GauntletRun.Instance) GauntletRun.Instance.RecordHit(attacker, victim, run, damage, kill);
+                if (GauntletRun.Instance) GauntletRun.Instance.RecordHit(attacker, victim, run, damage, kill, at, maxHealth);
                 return;
             }
 
@@ -421,12 +428,16 @@ namespace ValhallaGauntlet.Run
             pkg.Write(run);
             pkg.Write(damage);
             pkg.Write(kill);
+            pkg.Write(at);
+            pkg.Write(maxHealth);
             ZRoutedRpc.instance.InvokeRoutedRPC(server.m_uid, HitRpc, pkg);
         }
 
         private struct Before
         {
             public float Health;
+            public float MaxHealth;
+            public Vector3 At;
             public int Run;
             public bool Joined;
             public ZDOID Id;
@@ -448,6 +459,8 @@ namespace ValhallaGauntlet.Run
                 __state.Run = GauntletSpawner.GetRunId(__instance);
                 if (__state.Run == 0) return;
                 __state.Health = __instance.GetHealth();
+                __state.MaxHealth = __instance.GetMaxHealth();
+                __state.At = __instance.GetCenterPoint();
                 __state.Joined = GauntletSpawner.IsJoined(__instance);
                 __state.Id = nview.GetZDO().m_uid;
             }
@@ -465,7 +478,7 @@ namespace ValhallaGauntlet.Run
                 bool kill = (gone || after <= 0f) && !__state.Joined;
                 float damage = __state.Health - after;
                 if (damage <= 0f && !kill) return;
-                Report(hit.m_attacker, __state.Id, __state.Run, damage, kill);
+                Report(hit.m_attacker, __state.Id, __state.Run, damage, kill, __state.At, __state.MaxHealth);
             }
         }
     }

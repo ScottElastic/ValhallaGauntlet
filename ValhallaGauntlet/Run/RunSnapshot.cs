@@ -230,6 +230,9 @@ namespace ValhallaGauntlet.Run
                 Arena.ArenaProps.RegisterRpc();
                 GauntletSounds.RegisterRpc();
                 Ui.PerkPanel.RegisterRpc();
+                PerkEffects.RegisterRpc();
+                PerkFx.RegisterRpc();
+                GauntletRun.RegisterPerkRpc();
                 PerkEffects.Reset();
                 FallenGallery.RegisterRpc();
             }

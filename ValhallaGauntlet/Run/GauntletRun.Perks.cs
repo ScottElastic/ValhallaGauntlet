@@ -1,0 +1,233 @@
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+namespace ValhallaGauntlet.Run
+{
+    /// <summary>
+    /// The host's part in the rarer perks: Wolf Pack's wolves, monsters turned by Loki's Trick,
+    /// Corpse Blast's explosions and Battle Cry. The host knows everyone's perks, sees every kill
+    /// (<see cref="RecordHit"/>) and runs the waves, so these are decided here; what they look like
+    /// goes to every game (<see cref="PerkFx"/>).
+    /// </summary>
+    internal partial class GauntletRun
+    {
+        /// <summary>A Wolf Pack wolf, and the run it fights for: cleared with the wave, or if its run is gone.</summary>
+        private static readonly int AllyKey = "ValhallaGauntlet.Ally".GetStableHashCode();
+
+        private const string WolfPrefab = "Wolf";
+
+        /// <summary>Where wolves come out: around the spot in front of the gate the fighters are sent to.</summary>
+        private const float WolfScatter = 2.5f;
+
+        private readonly List<ZDOID> allies = new List<ZDOID>();
+
+        /// <summary>Monsters Loki's Trick has turned, and when they turn back.</summary>
+        private readonly Dictionary<ZDOID, float> charmed = new Dictionary<ZDOID, float>();
+
+        private bool warnedNoWolf;
+
+        public static void RegisterPerkRpc()
+        {
+            ZRoutedRpc.instance.Register<ZDOID>(PerkStrikes.CharmRpc, (sender, id) =>
+            {
+                if (ZNet.instance && ZNet.instance.IsServer() && Instance) Instance.OnCharm(sender, id);
+            });
+        }
+
+        /// <summary>The run a Wolf Pack wolf fights for; 0 for anything else.</summary>
+        public static int AllyOf(Character c)
+        {
+            ZNetView view = c ? c.m_nview : null;
+            return view && view.IsValid() ? view.GetZDO().GetInt(AllyKey) : 0;
+        }
+
+        private static long PeerTarget(long peer) => peer == 0L && ZRoutedRpc.instance != null ? ZRoutedRpc.instance.m_id : peer;
+
+        // ---- Wolf Pack
+
+        /// <summary>A wolf for each step of Wolf Pack, by each fighter who has it, as the wave starts.</summary>
+        private void SpawnWolves()
+        {
+            if (!PerksOn || site == null || !ZNetScene.instance) return;
+            List<Fighter> owners = fighters.Where(f => !f.IsBot && f.Perks.Steps(Perk.WolfPack) > 0).ToList();
+            if (owners.Count == 0) return;
+
+            GameObject prefab = ZNetScene.instance.GetPrefab(WolfPrefab);
+            if (!prefab)
+            {
+                if (!warnedNoWolf) Jotunn.Logger.LogWarning($"No '{WolfPrefab}' in this game: Wolf Pack has no wolves.");
+                warnedNoWolf = true;
+                return;
+            }
+
+            int tier = PerkTier();
+            foreach (Fighter f in owners)
+            {
+                int n = f.Perks.Steps(Perk.WolfPack);
+                GameObject leader = !f.Character.IsNone() ? ZNetScene.instance.FindInstance(f.Character) : null;
+                for (int i = 0; i < n; i++)
+                {
+                    Vector2 offset = Random.insideUnitCircle * WolfScatter;
+                    Vector3 at = site.ToWorld(site.Layout.GateFront + new Vector3(offset.x, 0.5f, offset.y));
+                    GameObject go = Object.Instantiate(prefab, at, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
+                    Character wolf = go.GetComponent<Character>();
+                    ZNetView view = go.GetComponent<ZNetView>();
+                    if (!wolf || !view || !view.IsValid())
+                    {
+                        GauntletSpawner.Despawn(go);
+                        continue;
+                    }
+
+                    ZDO zdo = view.GetZDO();
+                    zdo.Set(AllyKey, runId);
+                    zdo.Set(ZDOVars.s_tamedName, n == 1 ? $"{f.Name}'s wolf" : $"{f.Name}'s wolf {i + 1}");
+                    wolf.SetLevel(WolfLevel(tier));
+                    float health = WolfHealth(tier);
+                    wolf.SetMaxHealth(health);
+                    wolf.SetHealth(health);
+                    wolf.SetTamed(true);
+                    if (wolf.GetBaseAI() is MonsterAI ai)
+                    {
+                        ai.SetDespawnInDay(false);
+                        if (leader) ai.SetFollowTarget(leader);
+                    }
+
+                    allies.Add(zdo.m_uid);
+                }
+
+                GauntletPlayers.Message(new GauntletPlayer { PeerId = f.PeerId, Name = f.Name }, MessageHud.MessageType.TopLeft,
+                    n == 1 ? "Your wolf joins the fight!" : $"Your {n} wolves join the fight!");
+            }
+        }
+
+        /// <summary>Stars for the wolves: none in the Meadows, two by the Plains.</summary>
+        private static int WolfLevel(int tier) => 1 + Mathf.Clamp(tier / 2, 0, 2);
+
+        /// <summary>A wolf's health, growing with the biome so it lasts a while against what's there.</summary>
+        private static float WolfHealth(int tier) => 120f + 130f * Mathf.Max(0, tier);
+
+        /// <summary>The wave is over (or the run): the wolves go, and turned monsters stop being turned.</summary>
+        private void ClearAllies()
+        {
+            if (ZDOMan.instance != null)
+            {
+                foreach (ZDOID id in allies) GauntletSpawner.Destroy(ZDOMan.instance.GetZDO(id));
+                foreach (ZDOID id in charmed.Keys.ToList()) SetTamed(ZDOMan.instance.GetZDO(id), false);
+            }
+
+            allies.Clear();
+            charmed.Clear();
+        }
+
+        // ---- Loki's Trick
+
+        /// <summary>A fighter's hit turned a monster: it fights for them for a while. Not a boss, and only one of the wave's.</summary>
+        private void OnCharm(long sender, ZDOID id)
+        {
+            if (!IsActive || (Phase != RunPhase.Spawning && Phase != RunPhase.Fighting) || ZRoutedRpc.instance == null) return;
+            long peer = sender == ZRoutedRpc.instance.m_id ? 0L : sender;
+            Fighter f = fighters.FirstOrDefault(x => !x.IsBot && x.PeerId == peer);
+            if (f == null || f.Perks.Steps(Perk.LokisTrick) <= 0) return;
+
+            Mob mob = mobs.FirstOrDefault(m => m.Id == id);
+            if (mob == null || (mob.Order != null && mob.Order.Boss)) return;
+            ZDO zdo = ZDOMan.instance.GetZDO(id);
+            if (zdo == null) return;
+
+            bool fresh = !charmed.ContainsKey(id);
+            charmed[id] = Time.time + GauntletPerks.LokiSeconds;
+            if (!fresh) return;
+
+            SetTamed(zdo, true);
+            PerkFx.Broadcast(PerkFxKind.Charm, zdo.GetPosition() + Vector3.up);
+            GameObject prefab = ZNetScene.instance ? ZNetScene.instance.GetPrefab(zdo.GetPrefab()) : null;
+            Character c = prefab ? prefab.GetComponent<Character>() : null;
+            string name = c ? Arena.ArenaProps.Localize(c.m_name) : "monster";
+            GauntletPlayers.Message(new GauntletPlayer { PeerId = f.PeerId, Name = f.Name }, MessageHud.MessageType.TopLeft,
+                $"Loki's Trick! The {name} fights for you for {GauntletPerks.LokiSeconds:0} seconds.");
+        }
+
+        /// <summary>Turns a creature (or back), on whichever game runs it.</summary>
+        private static void SetTamed(ZDO zdo, bool tamed)
+        {
+            if (zdo == null || ZRoutedRpc.instance == null || zdo.GetOwner() == 0L) return;
+            ZRoutedRpc.instance.InvokeRoutedRPC(zdo.GetOwner(), zdo.m_uid, "RPC_SetTamed", tamed);
+        }
+
+        /// <summary>Every maintenance tick: turned monsters whose time is up turn back, and dead wolves are forgotten.</summary>
+        private void MaintainPerks()
+        {
+            if (ZDOMan.instance == null) return;
+            if (charmed.Count > 0)
+            {
+                foreach (KeyValuePair<ZDOID, float> entry in charmed.ToList())
+                {
+                    if (Time.time < entry.Value) continue;
+                    charmed.Remove(entry.Key);
+                    ZDO zdo = ZDOMan.instance.GetZDO(entry.Key);
+                    if (zdo == null) continue;
+                    SetTamed(zdo, false);
+                    PerkFx.Broadcast(PerkFxKind.Charm, zdo.GetPosition() + Vector3.up);
+                }
+            }
+
+            allies.RemoveAll(id => ZDOMan.instance.GetZDO(id) == null);
+        }
+
+        // ---- Kills: Corpse Blast and Battle Cry
+
+        /// <summary>A player's kill, as the host hears of it: the blast and the cry, if they have them.</summary>
+        private void OnPerkKill(Fighter f, ZDOID victim, Vector3 at, float maxHealth)
+        {
+            if (!PerksOn || f.IsBot) return;
+            int blast = f.Perks.Steps(Perk.CorpseBlast);
+            if (blast > 0 && maxHealth > 0f) Blast(f, victim, at, maxHealth * blast * GauntletPerks.CorpseBlastShare);
+            int cry = f.Perks.Steps(Perk.BattleCry);
+            if (cry > 0) Cry(f, at, cry);
+        }
+
+        /// <summary>
+        /// Corpse Blast: the monster goes off, half fire and half blunt, on the wave's monsters
+        /// nearby. It's the fighter's hit, so its kills count for them, and blow up too.
+        /// </summary>
+        private void Blast(Fighter f, ZDOID victim, Vector3 at, float damage)
+        {
+            PerkFx.Broadcast(PerkFxKind.Blast, at);
+            if (ZRoutedRpc.instance == null || f.Self.IsNone()) return;
+            float reach = GauntletPerks.CorpseBlastRadius * GauntletPerks.CorpseBlastRadius;
+            foreach (Mob mob in mobs)
+            {
+                if (mob.Id == victim || charmed.ContainsKey(mob.Id)) continue;
+                ZDO zdo = ZDOMan.instance.GetZDO(mob.Id);
+                if (zdo == null || zdo.GetOwner() == 0L) continue;
+                Vector3 p = zdo.GetPosition();
+                if ((p - at).sqrMagnitude > reach) continue;
+
+                Vector3 dir = p - at;
+                dir.y = 0f;
+                var hit = new HitData();
+                hit.m_damage.m_fire = damage * 0.5f;
+                hit.m_damage.m_blunt = damage * 0.5f;
+                hit.m_point = p + Vector3.up;
+                hit.m_dir = dir.sqrMagnitude > 0.01f ? dir.normalized : Vector3.forward;
+                hit.m_pushForce = 40f;
+                hit.m_hitType = HitData.HitType.PlayerHit;
+                hit.m_attacker = f.Self;
+                ZRoutedRpc.instance.InvokeRoutedRPC(zdo.GetOwner(), zdo.m_uid, "RPC_Damage", hit);
+            }
+        }
+
+        /// <summary>Battle Cry: every player in the run near the kill hears it.</summary>
+        private void Cry(Fighter f, Vector3 at, int steps)
+        {
+            if (ZRoutedRpc.instance == null) return;
+            float reach = GauntletPerks.BattleCryRange * GauntletPerks.BattleCryRange;
+            foreach (Fighter g in fighters)
+            {
+                if (g.IsBot || g.Character.IsNone() || (g.Position - at).sqrMagnitude > reach) continue;
+                ZRoutedRpc.instance.InvokeRoutedRPC(PeerTarget(g.PeerId), PerkEffects.BattleCryRpc, steps, f.Name);
+            }
+        }
+    }
+}

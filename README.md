@@ -34,6 +34,7 @@ ValhallaGauntlet/              the BepInEx plugin
   Run/
     GauntletRun.cs             the round loop, run by the host: intermission, wave, restock, end
     GauntletRun.Gallery.cs     the host's side of the gallery: who may watch, from where, and whom they can follow
+    GauntletRun.Perks.cs       the host's side of the rarer perks: Wolf Pack's wolves, Loki's Trick, Corpse Blast, Battle Cry
     ArenaSite.cs               a built arena found in the world: layout, transforms, gate and stations
     ArenaGate.cs               opens, shuts and locks the armory gate (lock patch on Door.Interact)
     GauntletSpawner.cs         spawns wave creatures in the pens and keeps them arena creatures
@@ -42,8 +43,10 @@ ValhallaGauntlet/              the BepInEx plugin
     GauntletCurses.cs          the curse list: names, announcements, parsing `arena curse`, the curses RPC
     CurseBallot.cs             the curse challenge's vote: who may vote, who's for, majority; pure, no Unity
     CurseEffects.cs            every game's side of the curses: weather, movement, damage, lifesteal, camera mirroring and timed lava
-    GauntletPerks.cs           the perks: names, steps and caps, and each player's picks and offer (PerkSheet); pure, no Unity
-    PerkEffects.cs             every game's side of its player's perks: pools, stamina, speed, healing, damage dealt and taken
+    GauntletPerks.cs           the perks: names, tiers, steps and caps, the tier odds, and each player's picks and offer (PerkSheet); pure, no Unity
+    PerkEffects.cs             every game's side of its player's perks: pools, stamina, speed, healing, damage taken, thorns, parries, Undying, air jumps, size
+    PerkStrikes.cs             what perks add to a player's hits: harder hits, frost, poison and fire, chain lightning, launches, Loki's Trick, split arrows
+    PerkFx.cs                  what the rarer perks look like, on every game: borrowed game effects, drawn arcs and rings
     TrapPlan.cs                the traps: spots, what each wave gets, damage, the vents' and logs' clocks, words; pure, no Unity
     GauntletTraps.cs           the traps RPC: the host sends where they are and whether they're armed
     TrapEffects.cs             every game's side of the traps: draws and moves them, hurts what it owns that's in them
@@ -234,6 +237,15 @@ to `ValhallaGauntlet/bin/Release/`.
   the game that owns the player. Berserker, Thick Skin and Bloodthirst only count hits between
   players and the run's monsters. A game keeps its perks through 30 seconds without word from
   the host, so a lag spike doesn't shrink a health pool, and drops them when the run ends.
+  Offers roll each card's tier first (odds that move from `TierOdds` to `LateTierOdds` by wave
+  20, with a tier that has nothing left giving way), then a perk in it. The rarer perks lean on
+  the game's own systems: frost, poison, fire and lightning damage for the elements and arcs,
+  the tame flag for Loki's Trick (the host turns a monster with the game's `RPC_SetTamed` and
+  back again later) and the wolves, and the game's forced stagger for Shield Slam. A perk's own
+  hits are marked while they're dealt, so they set off no other perk. The host decides what
+  needs the whole run (wolves, turned monsters, blasts, battle cries) from the kills it hears
+  of, and every game draws the effects (`PerkFx`). Jotunn's Blood puts the player's size on
+  their network object, and every game scales players to it.
 - **No wild spawns near an arena:** every game knows the arena tables it has loaded, and the
   game's spawner (`SpawnSystem.IsSpawnPointGood`) passes over any spot inside an arena or within
   20 m of its walls. Only creatures inside the walls join a wave.
@@ -293,6 +305,7 @@ to `ValhallaGauntlet/bin/Release/`.
 13. Twin bosses: a boss wave can bring two of its boss, sharing its health (0.13.0).
 14. Playtest fixes: the arena portal, a roomier armory with a spoils wardrobe, a curse on every
     wave, and traps and lava that hurt through armor (0.14.0).
+15. Perk tiers: sixteen Rare, Epic and Legendary perks that change how you fight (0.15.0).
 
 See [ROADMAP.md](ROADMAP.md) for the next features in priority order and the deferred ideas.
 

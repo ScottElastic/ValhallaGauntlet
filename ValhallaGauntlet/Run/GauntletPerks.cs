@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 
 namespace ValhallaGauntlet.Run
@@ -10,6 +11,7 @@ namespace ValhallaGauntlet.Run
     /// </summary>
     internal enum Perk
     {
+        // Common: bigger numbers.
         Berserker,
         ThickSkin,
         Hearty,
@@ -20,11 +22,52 @@ namespace ValhallaGauntlet.Run
         Bloodthirst,
         Mending,
         EitrWell,
+
+        // Rare.
+        Frostbite,
+        Venom,
+        Firebrand,
+        Thorns,
+        Executioner,
+        ShieldSlam,
+        BattleCry,
+
+        // Epic.
+        ChainLightning,
+        Yeeter,
+        ValkyrieWings,
+        CorpseBlast,
+        SplittingShot,
+        JotunnsBlood,
+        WolfPack,
+
+        // Legendary.
+        LokisTrick,
+        Undying,
+    }
+
+    /// <summary>How rare a perk is. The rarer ones are offered less often, and change how you fight.</summary>
+    internal enum PerkTier
+    {
+        Common,
+        Rare,
+        Epic,
+        Legendary,
+    }
+
+    /// <summary>What an offer is rolled with: the coming wave's biome tier, the tier odds for it, the dice and the next offer id.</summary>
+    internal sealed class PerkDice
+    {
+        public int Tier;
+        public float[] Odds = GauntletPerks.DefaultOdds;
+        public Random Rng = new Random();
+        public Func<int> NextId = () => 1;
     }
 
     /// <summary>
-    /// What each perk is called and does, a step at a time. No game code here, so the tests can
-    /// use it; the effects themselves are in <see cref="PerkEffects"/>.
+    /// What each perk is called and does, a step at a time, and how offers are rolled. No game
+    /// code here, so the tests can use it; the effects themselves are in <see cref="PerkEffects"/>
+    /// and <see cref="PerkStrikes"/>, and the host's part in <c>GauntletRun.Perks</c>.
     /// </summary>
     internal static class GauntletPerks
     {
@@ -33,6 +76,8 @@ namespace ValhallaGauntlet.Run
 
         /// <summary>The Mistlands' tier: where eitr comes in.</summary>
         public const int MistlandsTier = 5;
+
+        public const int TierCount = 4;
 
         // What one step of each perk adds.
         public const float BerserkerDamage = 0.10f;
@@ -45,6 +90,63 @@ namespace ValhallaGauntlet.Run
         public const float BloodthirstShare = 0.04f;
         public const float MendingPerSecond = 1f;
         public const float EitrWellEitr = 25f;
+
+        /// <summary>Frostbite, Venom and Firebrand: a share of every hit, added as frost, poison or fire.</summary>
+        public const float FrostbiteShare = 0.15f;
+        public const float VenomShare = 0.25f;
+        public const float FirebrandShare = 0.20f;
+
+        /// <summary>Thorns: the share of a monster's hit it takes back.</summary>
+        public const float ThornsShare = 0.20f;
+
+        /// <summary>Executioner: more damage to monsters below this much of their health.</summary>
+        public const float ExecutionerBelow = 0.30f;
+        public const float ExecutionerDamage = 0.30f;
+
+        /// <summary>Shield Slam: how far the slam reaches, and the share of the parried hit it deals.</summary>
+        public const float ShieldSlamRadius = 3f;
+        public const float ShieldSlamRadiusStep = 1.5f;
+        public const float ShieldSlamShare = 0.40f;
+
+        /// <summary>Battle Cry: who hears it, and what it gives them, for how long.</summary>
+        public const float BattleCryRange = 15f;
+        public const float BattleCryStamina = 20f;
+        public const float BattleCryDamage = 0.10f;
+        public const float BattleCrySeconds = 6f;
+
+        /// <summary>Chain Lightning: how far an arc jumps, and the share of the hit each arc deals.</summary>
+        public const float ChainRange = 8f;
+        public const float ChainShare = 0.30f;
+
+        /// <summary>Yeeter: the chance a hit launches its target.</summary>
+        public const float YeeterChance = 0.20f;
+
+        /// <summary>Corpse Blast: the share of the dead monster's health the blast deals, and its reach.</summary>
+        public const float CorpseBlastShare = 0.25f;
+        public const float CorpseBlastRadius = 4f;
+
+        /// <summary>Splitting Shot: extra arrows per step, one either side.</summary>
+        public const int SplitArrows = 2;
+
+        /// <summary>Jotunn's Blood: how much bigger, the health and reach that come with it, and how much slower.</summary>
+        public const float GiantScale = 0.30f;
+        public const float GiantHealth = 50f;
+        public const float GiantReach = 0.25f;
+        public const float GiantSlow = 0.08f;
+
+        /// <summary>Loki's Trick: the chance a hit turns a monster, and for how long.</summary>
+        public const float LokiChance = 0.05f;
+        public const float LokiSeconds = 10f;
+
+        /// <summary>Undying: how long you can't be hurt after it saves you.</summary>
+        public const float UndyingSeconds = 2f;
+
+        /// <summary>The tier odds (Common, Rare, Epic, Legendary) for the first offers, and from <see cref="LateOddsWave"/> on.</summary>
+        public static readonly float[] DefaultOdds = { 35f, 30f, 25f, 10f };
+        public static readonly float[] DefaultLateOdds = { 20f, 30f, 30f, 20f };
+
+        /// <summary>The wave the late odds are reached by; they move towards them a little every wave before it.</summary>
+        public const int LateOddsWave = 20;
 
         public static readonly Perk[] All = (Perk[])Enum.GetValues(typeof(Perk));
 
@@ -62,8 +164,36 @@ namespace ValhallaGauntlet.Run
             Perk.Bloodthirst => "Bloodthirst",
             Perk.Mending => "Mending",
             Perk.EitrWell => "Eitr Well",
+            Perk.Frostbite => "Frostbite",
+            Perk.Venom => "Venom",
+            Perk.Firebrand => "Firebrand",
+            Perk.Thorns => "Thorns",
+            Perk.Executioner => "Executioner",
+            Perk.ShieldSlam => "Shield Slam",
+            Perk.BattleCry => "Battle Cry",
+            Perk.ChainLightning => "Chain Lightning",
+            Perk.Yeeter => "Yeeter",
+            Perk.ValkyrieWings => "Valkyrie Wings",
+            Perk.CorpseBlast => "Corpse Blast",
+            Perk.SplittingShot => "Splitting Shot",
+            Perk.JotunnsBlood => "Jotunn's Blood",
+            Perk.WolfPack => "Wolf Pack",
+            Perk.LokisTrick => "Loki's Trick",
+            Perk.Undying => "Undying",
             _ => perk.ToString(),
         };
+
+        public static PerkTier Tier(Perk perk) => perk switch
+        {
+            Perk.Frostbite or Perk.Venom or Perk.Firebrand or Perk.Thorns or Perk.Executioner or Perk.ShieldSlam or Perk.BattleCry
+                => PerkTier.Rare,
+            Perk.ChainLightning or Perk.Yeeter or Perk.ValkyrieWings or Perk.CorpseBlast or Perk.SplittingShot or Perk.JotunnsBlood or Perk.WolfPack
+                => PerkTier.Epic,
+            Perk.LokisTrick or Perk.Undying => PerkTier.Legendary,
+            _ => PerkTier.Common,
+        };
+
+        public static string TierName(PerkTier tier) => tier.ToString();
 
         /// <summary>How many times it can be taken.</summary>
         public static int Cap(Perk perk) => perk switch
@@ -78,11 +208,19 @@ namespace ValhallaGauntlet.Run
             Perk.Bloodthirst => 4,
             Perk.Mending => 3,
             Perk.EitrWell => 4,
-            _ => 1,
+            Perk.ValkyrieWings => 2,
+            Perk.SplittingShot => 2,
+            Perk.JotunnsBlood => 1,
+            Perk.WolfPack => 2,
+            Perk.Undying => 2,
+            _ => 3,
         };
 
         /// <summary>The first tier it's offered in: eitr only matters from the Mistlands on.</summary>
         public static int FirstTier(Perk perk) => perk == Perk.EitrWell ? MistlandsTier : 0;
+
+        /// <summary>How far Shield Slam reaches at <paramref name="steps"/> steps.</summary>
+        public static float SlamRadius(int steps) => ShieldSlamRadius + ShieldSlamRadiusStep * steps;
 
         /// <summary>What the perk does at <paramref name="steps"/> steps, all of them together.</summary>
         public static string Effect(Perk perk, int steps) => perk switch
@@ -97,6 +235,28 @@ namespace ValhallaGauntlet.Run
             Perk.Bloodthirst => $"heal {Percent(BloodthirstShare * steps)} of the damage you deal to the arena's monsters",
             Perk.Mending => $"heal {MendingPerSecond * steps:0.#} health a second",
             Perk.EitrWell => $"+{EitrWellEitr * steps:0} eitr",
+            Perk.Frostbite => $"your hits deal {Percent(FrostbiteShare * steps)} more as frost, which slows monsters down",
+            Perk.Venom => $"your hits deal {Percent(VenomShare * steps)} more as poison, which hurts over time",
+            Perk.Firebrand => $"your hits deal {Percent(FirebrandShare * steps)} more as fire, which sets monsters burning",
+            Perk.Thorns => $"monsters that hit you take {Percent(ThornsShare * steps)} of the hit back",
+            Perk.Executioner => $"+{Percent(ExecutionerDamage * steps)} damage to monsters under {Percent(ExecutionerBelow)} health",
+            Perk.ShieldSlam => $"a perfect parry knocks down every monster within {SlamRadius(steps):0.#} m and deals " +
+                               $"{Percent(ShieldSlamShare * steps)} of the parried hit",
+            Perk.BattleCry => $"your kills give you and fighters within {BattleCryRange:0} m {BattleCryStamina * steps:0} stamina " +
+                              $"and +{Percent(BattleCryDamage * steps)} damage for {BattleCrySeconds:0} s",
+            Perk.ChainLightning => $"your hits arc to {steps + 1} more monsters nearby, each struck for " +
+                                   $"{Percent(ChainShare)} of the hit as lightning",
+            Perk.Yeeter => $"{Percent(YeeterChance * steps)} of your hits launch their target into the air (not bosses)",
+            Perk.ValkyrieWings => steps == 1 ? "jump once more in the air" : $"jump {steps} more times in the air",
+            Perk.CorpseBlast => $"monsters you kill explode, dealing {Percent(CorpseBlastShare * steps)} of their health " +
+                                $"to monsters within {CorpseBlastRadius:0} m",
+            Perk.SplittingShot => $"your arrows and bolts split into {1 + SplitArrows * steps}",
+            Perk.JotunnsBlood => $"grow {Percent(GiantScale * steps)} bigger: +{GiantHealth * steps:0} health and " +
+                                 $"{Percent(GiantReach * steps)} more reach, but {Percent(GiantSlow * steps)} slower",
+            Perk.WolfPack => steps == 1 ? "a tame wolf fights beside you every wave" : $"{steps} tame wolves fight beside you every wave",
+            Perk.LokisTrick => $"{Percent(LokiChance * steps)} of your hits turn a monster to your side for {LokiSeconds:0} s (not bosses)",
+            Perk.Undying => (steps == 1 ? "once a wave" : $"{steps} times a wave") +
+                            $", a killing blow leaves you at 1 health and untouchable for {UndyingSeconds:0} s",
             _ => "",
         };
 
@@ -117,7 +277,7 @@ namespace ValhallaGauntlet.Run
             _ => n.ToString(),
         };
 
-        /// <summary>A perk by name, ignoring case, spaces and dashes: "thickskin", "Fleet-footed".</summary>
+        /// <summary>A perk by name, ignoring case, spaces, dashes and apostrophes: "thickskin", "Fleet-footed", "lokis trick".</summary>
         public static bool TryParse(string text, out Perk perk)
         {
             string key = Squash(text);
@@ -145,6 +305,107 @@ namespace ValhallaGauntlet.Run
             return parts.Count == 0 ? "none" : string.Join(" · ", parts.ToArray());
         }
 
+        // ---- Tier odds
+
+        /// <summary>
+        /// The tier odds for an offer made before <paramref name="wave"/>: <paramref name="first"/>
+        /// at wave 1, moving evenly towards <paramref name="late"/>, reached at <see cref="LateOddsWave"/>.
+        /// </summary>
+        public static float[] OddsFor(int wave, float[] first, float[] late)
+        {
+            first ??= DefaultOdds;
+            late ??= first;
+            float t = Math.Max(0f, Math.Min(1f, (wave - 1) / (float)(LateOddsWave - 1)));
+            var odds = new float[TierCount];
+            for (int i = 0; i < TierCount; i++)
+            {
+                float a = i < first.Length ? first[i] : 0f;
+                float b = i < late.Length ? late[i] : 0f;
+                odds[i] = Math.Max(0f, a + (b - a) * t);
+            }
+
+            return odds;
+        }
+
+        /// <summary>Four odds, Common to Legendary, as the config writes them: "35, 30, 25, 10". Any scale; they're shares of their sum.</summary>
+        public static bool TryParseOdds(string text, out float[] odds)
+        {
+            odds = null;
+            if (string.IsNullOrWhiteSpace(text)) return false;
+            string[] parts = text.Split(new[] { ',', ';', '/', ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length != TierCount) return false;
+
+            var parsed = new float[TierCount];
+            for (int i = 0; i < TierCount; i++)
+            {
+                string part = parts[i].TrimEnd('%');
+                if (!float.TryParse(part, NumberStyles.Float, CultureInfo.InvariantCulture, out parsed[i]) || parsed[i] < 0f ||
+                    float.IsNaN(parsed[i]) || float.IsInfinity(parsed[i]))
+                {
+                    return false;
+                }
+            }
+
+            if (parsed.Sum() <= 0f) return false;
+            odds = parsed;
+            return true;
+        }
+
+        /// <summary>"Common 35% · Rare 30% · Epic 25% · Legendary 10%".</summary>
+        public static string OddsText(float[] odds)
+        {
+            float sum = odds.Take(TierCount).Sum();
+            if (sum <= 0f) return "none";
+            return string.Join(" · ", Enumerable.Range(0, TierCount)
+                .Select(i => $"{TierName((PerkTier)i)} {Math.Round(odds[i] / sum * 100f):0}%").ToArray());
+        }
+
+        /// <summary>The weight of each tier for one card. A boosted card (a curse challenge's pick) is a tier better: no Commons.</summary>
+        public static float[] Weights(float[] odds, bool boosted)
+        {
+            var w = new float[TierCount];
+            for (int i = 0; i < TierCount; i++) w[i] = odds != null && i < odds.Length ? Math.Max(0f, odds[i]) : 0f;
+            return boosted ? new[] { 0f, w[0], w[1], w[2] + w[3] } : w;
+        }
+
+        /// <summary>
+        /// The tier of one card, out of the tiers <paramref name="pool"/> still has. A tier with
+        /// nothing left to offer gives its share to the others. A boosted card stays Rare or better
+        /// while any of those are left.
+        /// </summary>
+        public static PerkTier RollTier(float[] odds, bool boosted, ICollection<Perk> pool, Random rng)
+        {
+            var has = new bool[TierCount];
+            foreach (Perk p in pool) has[(int)Tier(p)] = true;
+
+            float[] w = Weights(odds, boosted);
+            float total = 0f;
+            for (int i = 0; i < TierCount; i++)
+            {
+                if (has[i]) total += w[i];
+            }
+
+            if (total <= 0f)
+            {
+                // No odds for what's left: any tier still there (Rare or better, for a boosted card).
+                List<int> left = Enumerable.Range(0, TierCount).Where(i => has[i] && (!boosted || i > 0)).ToList();
+                if (left.Count == 0) left = Enumerable.Range(0, TierCount).Where(i => has[i]).ToList();
+                return left.Count == 0 ? PerkTier.Common : (PerkTier)left[rng.Next(left.Count)];
+            }
+
+            double roll = rng.NextDouble() * total;
+            int last = 0;
+            for (int i = 0; i < TierCount; i++)
+            {
+                if (!has[i] || w[i] <= 0f) continue;
+                last = i;
+                roll -= w[i];
+                if (roll < 0) return (PerkTier)i;
+            }
+
+            return (PerkTier)last;
+        }
+
         private static string Percent(float share) => $"{Math.Round(share * 100f):0}%";
 
         private static string Squash(string text) =>
@@ -156,17 +417,26 @@ namespace ValhallaGauntlet.Run
     /// spent, and the perks on offer to them. An offer has an id, so a pick made from one that has
     /// since changed (a double click, a late message) is turned down. An offer stays until it's
     /// picked from, so waiting a wave doesn't bring a better one.
+    ///
+    /// Some picks are boosted (the curse challenge's): their offers come a tier better. They're
+    /// offered first.
     /// </summary>
     internal sealed class PerkSheet
     {
         private readonly int[] steps = new int[GauntletPerks.Count];
         private readonly List<Perk> offer = new List<Perk>();
 
-        /// <summary>Picks earned and not spent yet.</summary>
+        /// <summary>Picks earned and not spent yet, boosted ones included.</summary>
         public int Picks { get; private set; }
+
+        /// <summary>The boosted picks among <see cref="Picks"/>.</summary>
+        public int BoostedPicks { get; private set; }
 
         /// <summary>The offer's id; 0 while nothing is on offer.</summary>
         public int OfferId { get; private set; }
+
+        /// <summary>The offer on show was rolled for a boosted pick.</summary>
+        public bool OfferBoosted { get; private set; }
 
         public IReadOnlyList<Perk> Offer => offer;
 
@@ -181,12 +451,23 @@ namespace ValhallaGauntlet.Run
         /// <summary>Whether the perk can still be offered: under its cap, and its tier has come.</summary>
         public bool CanTake(Perk perk, int tier) => steps[(int)perk] < GauntletPerks.Cap(perk) && tier >= GauntletPerks.FirstTier(perk);
 
-        /// <summary>More picks. One who had none gets an offer.</summary>
-        public void Grant(int picks, int tier, Random rng, Func<int> nextId)
+        /// <summary>More picks, <paramref name="boosted"/> of them on top of <paramref name="picks"/>. One who had none gets an offer.</summary>
+        public void Grant(int picks, int boosted, PerkDice dice)
         {
-            if (picks <= 0) return;
-            Picks += picks;
-            if (offer.Count == 0) Roll(tier, rng, nextId);
+            picks = Math.Max(0, picks);
+            boosted = Math.Max(0, boosted);
+            if (picks + boosted <= 0) return;
+            Picks += picks + boosted;
+            BoostedPicks += boosted;
+            if (offer.Count == 0) Roll(dice);
+        }
+
+        /// <summary>A step of a perk, outright, for testing (<c>arena perk give</c>). Not past its cap. The offer stays.</summary>
+        public bool Give(Perk perk)
+        {
+            if (steps[(int)perk] >= GauntletPerks.Cap(perk)) return false;
+            steps[(int)perk]++;
+            return true;
         }
 
         /// <summary>
@@ -194,7 +475,7 @@ namespace ValhallaGauntlet.Run
         /// left, a new offer comes at once. Nothing happens for an offer that's gone, an empty slot
         /// or no picks.
         /// </summary>
-        public bool Take(int offerId, int slot, int tier, Random rng, Func<int> nextId, out Perk taken)
+        public bool Take(int offerId, int slot, PerkDice dice, out Perk taken)
         {
             taken = default;
             if (Picks <= 0 || offerId == 0 || offerId != OfferId || slot < 0 || slot >= offer.Count) return false;
@@ -203,26 +484,36 @@ namespace ValhallaGauntlet.Run
 
             steps[(int)perk]++;
             Picks--;
+            if (OfferBoosted && BoostedPicks > 0) BoostedPicks--;
+            BoostedPicks = Math.Min(BoostedPicks, Picks);
             taken = perk;
             offer.Clear();
             OfferId = 0;
-            if (Picks > 0) Roll(tier, rng, nextId);
+            OfferBoosted = false;
+            if (Picks > 0) Roll(dice);
             return true;
         }
 
-        /// <summary>A new offer: up to three different perks this fighter can still take. None once they're all capped.</summary>
-        public void Roll(int tier, Random rng, Func<int> nextId)
+        /// <summary>
+        /// A new offer: up to three different perks this fighter can still take, each card's tier
+        /// rolled with the dice's odds. None once they're all capped.
+        /// </summary>
+        public void Roll(PerkDice dice)
         {
             offer.Clear();
-            List<Perk> pool = GauntletPerks.All.Where(p => CanTake(p, tier)).ToList();
+            OfferBoosted = BoostedPicks > 0;
+            List<Perk> pool = GauntletPerks.All.Where(p => CanTake(p, dice.Tier)).ToList();
             while (offer.Count < GauntletPerks.OfferSize && pool.Count > 0)
             {
-                int i = rng.Next(pool.Count);
-                offer.Add(pool[i]);
-                pool.RemoveAt(i);
+                PerkTier tier = GauntletPerks.RollTier(dice.Odds, OfferBoosted, pool, dice.Rng);
+                List<Perk> inTier = pool.Where(p => GauntletPerks.Tier(p) == tier).ToList();
+                Perk pick = inTier[dice.Rng.Next(inTier.Count)];
+                offer.Add(pick);
+                pool.Remove(pick);
             }
 
-            OfferId = offer.Count > 0 ? nextId() : 0;
+            OfferId = offer.Count > 0 ? dice.NextId() : 0;
+            if (offer.Count == 0) OfferBoosted = false;
         }
 
         public void Clear()
@@ -230,7 +521,9 @@ namespace ValhallaGauntlet.Run
             Array.Clear(steps, 0, steps.Length);
             offer.Clear();
             Picks = 0;
+            BoostedPicks = 0;
             OfferId = 0;
+            OfferBoosted = false;
         }
     }
 }

@@ -727,7 +727,7 @@ namespace ValhallaGauntlet.Run
             {
                 if (!Has(Curse.Delicious) || bait.IsNone()) return;
                 Character me = __instance.m_character;
-                if (!me || GauntletBot.IsBot(me) || GauntletSpawner.GetRunId(me) == 0) return;
+                if (!me || GauntletBot.IsBot(me) || GauntletSpawner.GetRunId(me) == 0 || me.IsTamed()) return; // turned by Loki's Trick
 
                 Character target = Bait();
                 if (!target || target.IsDead() || !InCursedArea(target.transform.position)) return;
