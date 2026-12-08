@@ -5,10 +5,10 @@ after wave of monsters pours through the gates. Some waves chain you all togethe
 cursed: drunk, on ice, swapping places. Between waves, the armory restocks with better gear,
 the dining table fills with food and meads, and the break room's hearth gets you Rested.
 
-**Status: 0.10.0, early development.** You can build the arena and run the gauntlet: waves,
+**Status: 0.11.0, early development.** You can build the arena and run the gauntlet: waves,
 bosses, an armory that restocks gear, staves and food, a spoils chest, stations to repair your
 gear, a break room to rest in, bots to fill out your team, harpooned waves, sixteen curses and
-traps that hurt monsters as well as you.
+traps that hurt monsters as well as you. Fall in a wave and you watch the rest from the gallery.
 Start at the rune stone, ring the ready bell to shorten breaks, pick a perk after every wave
 you beat, vote to take on an extra curse for treasure and more perks, and chase a Golden Fuling
 for bonus treasure. Horns and biome music follow the waves. An on-screen display follows the
@@ -104,10 +104,22 @@ were. That happens even if you quit or lose your connection mid-run: you get the
 time you play that character. If something ever goes wrong, `arena restore` gives back what a run put aside.
 
 **Dying.** You drop a tombstone where you fall, like anywhere else, with the run's gear in it.
-You respawn back in the armory. During a wave the gate stays locked, so you wait there until
-your friends beat it; between waves, gear up again or go and fetch your tombstone. If nobody is
-left fighting in the arena, the run ends. Tombstones and anything dropped during the run are
-cleared away when it ends.
+During a wave you watch from the **fallen fighters' gallery**, an overlook above the armory:
+
+- **1:** return to the gallery seat.
+- **2:** free camera. Mouse to look, WASD to fly, Q/E down/up, Shift to move faster.
+- **3 or Tab:** follow the next living teammate, including bots. Mouse to orbit them.
+
+The free camera stays near the arena and stops at walls. If a followed fighter dies, disconnects
+or leaves the loaded area, the camera switches to another teammate, or returns to the seat.
+Camera keys pause while menus, chat or the console are open. These are keyboard/mouse controls.
+The gallery is a camera view, so existing arenas do not need a rebuild.
+
+You stay dead while watching. At the next break, normal respawning resumes and you return to
+the armory to gear up or fetch your tombstone. Deaths between waves respawn normally. If nobody
+is left fighting, the run ends and everyone respawns normally; watching cannot keep a run alive.
+Stopping or skipping the wave also releases the gallery. Tombstones and anything dropped during
+the run are cleared away when it ends.
 
 **Harpooned waves.** From wave 2 on, a wave can be harpooned (a 33% chance by default). You're
 told at the start of the intermission before it. When the wave starts, every fighter is chained

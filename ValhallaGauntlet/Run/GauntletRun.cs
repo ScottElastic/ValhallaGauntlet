@@ -27,7 +27,7 @@ namespace ValhallaGauntlet.Run
     /// next intermission; the run ends when no fighter is left alive in the arena.
     /// Bots (<c>arena bots</c>) join as extra fighters, to try bigger runs alone.
     /// </summary>
-    internal class GauntletRun : MonoBehaviour
+    internal partial class GauntletRun : MonoBehaviour
     {
         public static GauntletRun Instance { get; private set; }
 
@@ -94,6 +94,7 @@ namespace ValhallaGauntlet.Run
             public int Station;
             public bool InFight;
             public bool WasAlive;
+            public int GalleryWave;
             public Vector3 Position;
 
             /// <summary>A player's character while it's alive.</summary>
@@ -1785,6 +1786,7 @@ namespace ValhallaGauntlet.Run
                     f.Character = p.Character;
                     if (f.WasAlive && !p.Alive)
                     {
+                        f.GalleryWave = waveOn ? Wave : 0;
                         ready.Remove(f);
                         lastDeathTime = Time.time;
                         f.Deaths++;
@@ -1940,6 +1942,7 @@ namespace ValhallaGauntlet.Run
         /// <summary>The run is over: every player gets back what was put aside (once they're alive, if they're dead).</summary>
         private void ReleaseFromRun()
         {
+            SendGallery(ending: true);
             foreach (Fighter f in fighters.Where(f => !f.IsBot))
             {
                 GauntletPlayers.LeaveRun(new GauntletPlayer { PeerId = f.PeerId, Name = f.Name }, runId);
@@ -2159,6 +2162,7 @@ namespace ValhallaGauntlet.Run
         private void SendHud()
         {
             if (!IsActive || site == null || ZRoutedRpc.instance == null) return;
+            SendGallery();
             WaveSettings settings = GauntletConfig.ToWaveSettings();
             int tier = Mathf.Clamp(WavePlanner.TierFor(Wave, settings), 0, CreatureCatalog.TierNames.Length - 1);
             bool waveOn = Phase == RunPhase.Spawning || Phase == RunPhase.Fighting;

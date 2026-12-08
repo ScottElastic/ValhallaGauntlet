@@ -16,8 +16,9 @@ empty-arena warning, war horns and biome/boss music, the Golden Fuling, and five
    and sweeping logs that grow in number as the waves go on. They hurt monsters and fighters
    alike, show harmless through the break before their wave, and the host can add or clear
    them with `arena trap`.
-4. **Gallery for fallen fighters.** A fighter who goes down watches the rest of the wave from a
-   spectator's seat (a free camera, or following a teammate) until the next break.
+4. ~~**Gallery for fallen fighters.**~~ Done in 0.11.0, still to try in game: an arena
+   overlook, a bounded free camera, and a camera that follows a living teammate or bot.
+   Fallen fighters stay out of combat until respawning resumes at the next break.
 5. **Ragnarök waves.** Mixed-biome waves that bring monsters from several biomes at once.
 6. **More than one boss.** Instead of Boss Rush: a chance that a boss wave brings two of the
    boss, splitting its health between them. For example, two Eikthyrs at 25% each instead of
