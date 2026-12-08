@@ -61,6 +61,14 @@ namespace ValhallaGauntlet.Run
 
         public int ReadyNeeded;
 
+        public int VoteId;
+        public string VoteCurse = "";
+        public int VoteYes;
+        public int VoteEligible;
+        public bool CanVote;
+        public bool MyVote;
+        public int ChallengeReward;
+
         public ZPackage Write()
         {
             var pkg = new ZPackage();
@@ -87,6 +95,13 @@ namespace ValhallaGauntlet.Run
             pkg.Write(Center);
             pkg.Write(Ready);
             pkg.Write(ReadyNeeded);
+            pkg.Write(VoteId);
+            pkg.Write(VoteCurse ?? "");
+            pkg.Write(VoteYes);
+            pkg.Write(VoteEligible);
+            pkg.Write(CanVote);
+            pkg.Write(MyVote);
+            pkg.Write(ChallengeReward);
             return pkg;
         }
 
@@ -115,6 +130,13 @@ namespace ValhallaGauntlet.Run
             Center = pkg.ReadVector3(),
             Ready = pkg.ReadInt(),
             ReadyNeeded = pkg.ReadInt(),
+            VoteId = pkg.ReadInt(),
+            VoteCurse = pkg.ReadString(),
+            VoteYes = pkg.ReadInt(),
+            VoteEligible = pkg.ReadInt(),
+            CanVote = pkg.ReadBool(),
+            MyVote = pkg.ReadBool(),
+            ChallengeReward = pkg.ReadInt(),
         };
     }
 

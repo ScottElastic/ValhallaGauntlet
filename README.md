@@ -4,12 +4,13 @@ An open-source Valheim mod: an arena survival mode. Players fight wave after wav
 in a walled octagon, sometimes chained together and sometimes under random curses (drunk, on
 ice...), restocking gear and food and getting Rested in the armory between waves.
 
-**Status: 0.7.0** (waves, bosses, armory restocks with staves and eitr food, bots, spoils chest,
+**Status: 0.8.0** (waves, bosses, armory restocks with staves and eitr food, bots, spoils chest,
 repair stations, gear and skills put aside for the run, death rules, harpooned waves whose chains
 knock monsters down, sixteen wave curses, a break room to rest in, waves that come out in groups,
 Easy, Normal and Hard difficulty, an on-screen wave display and a score screen). A rune stone
 starts runs without the console, a ready bell shortens breaks, horns and biome music follow the
-action, and a fleeing Golden Fuling offers bonus treasure.
+action, a fleeing Golden Fuling offers bonus treasure, and each break the players can vote to
+take on an extra curse for more.
 Everyone who plays needs the mod. The player-facing
 description lives in [ValhallaGauntlet/README.md](ValhallaGauntlet/README.md) (it doubles as
 the Thunderstore page).
@@ -37,6 +38,7 @@ ValhallaGauntlet/              the BepInEx plugin
     GauntletPlayers.cs         players as the host sees them; vanilla message and teleport RPCs, join/leave run RPCs
     RunSnapshot.cs             every player's side of a run: puts gear and skills aside, gives them back, tags tombstones and drops
     GauntletCurses.cs          the curse list: names, announcements, parsing `arena curse`, the curses RPC
+    CurseBallot.cs             the curse challenge's vote: who may vote, who's for, majority; pure, no Unity
     CurseEffects.cs            every game's side of the curses: weather, movement, damage, lifesteal, camera mirroring and timed lava
     GoldenFuling.cs            the treasure runner: fleeing AI, gold appearance and network tags
     GauntletSounds.cs          generated horns, bell and treasure effects, biome and boss music
@@ -132,6 +134,19 @@ ready bell. Back up the test world and config before changing test settings. Che
 
 These are validation steps, not a claim that the 0.7.0 playtest has been completed.
 
+For 0.8.0's curse challenge:
+
+- The vote's rules (majority, ties, taking a vote back, stale and late votes, voters who leave
+  or come back) have tests that need no game: `dotnet build tests/CurseBallot.Tests`, then
+  `dotnet tests/CurseBallot.Tests/bin/Debug/net10.0/CurseBallot.Tests.dll`.
+- In game, from wave 2: the break announces the challenge and the HUD shows it. At the rune
+  stone, E votes and E again takes the vote back; the stone and HUD counts follow. Alone,
+  voting for it puts the curse on the wave; not voting leaves it off. Beat the wave and the
+  extra treasure is in the spoils chest. `arena curse <name>` during the break calls the
+  challenge off.
+- With a second player: one vote of two isn't enough; leaving the arena or disconnecting
+  drops a vote.
+
 A Release build (`dotnet build ValhallaGauntlet.sln -c Release`) writes a Thunderstore zip
 to `ValhallaGauntlet/bin/Release/`.
 
@@ -162,6 +177,11 @@ to `ValhallaGauntlet/bin/Release/`.
     small share of it gets through, and the character's body loses its grip on the ground. The
     share is set so a character's speed closes two thirds of the gap to what they're trying to do
     in `IceSlide` seconds (1.8).
+  - The **curse challenge** is the host's: it picks the curse when the break begins and counts
+    the votes, which players send from the rune stone. Each break's vote has its own number, so
+    a vote from an earlier break or one that arrives after the wave starts is ignored. Who may
+    vote is worked out again whenever the HUD goes out, so players who leave, die or disconnect
+    drop out of the count along with their votes. The vote closes when the wave starts.
 - **No wild spawns near an arena:** every game knows the arena tables it has loaded, and the
   game's spawner (`SpawnSystem.IsSpawnPointGood`) passes over any spot inside an arena or within
   20 m of its walls. Only creatures inside the walls join a wave.
@@ -203,6 +223,7 @@ to `ValhallaGauntlet/bin/Release/`.
    and meads against them; tried in game)
 7. Rune stone, ready bell, empty-arena warning, horns and biome music, Golden Fuling and five
    more curses (0.7.0).
+8. The curse challenge: vote to take on an extra curse for treasure (0.8.0).
 
 See [ROADMAP.md](ROADMAP.md) for the next features in priority order and the deferred ideas.
 

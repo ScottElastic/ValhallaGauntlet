@@ -29,6 +29,7 @@ namespace ValhallaGauntlet.Arena
 
         public const string StoneRpc = "ValhallaGauntlet_Stone";
         public const string BellRpc = "ValhallaGauntlet_Bell";
+        public const string VoteRpc = "ValhallaGauntlet_CurseVote";
 
         /// <summary>What a player asked the rune stone for.</summary>
         public enum StoneAction
@@ -119,6 +120,11 @@ namespace ValhallaGauntlet.Arena
 
         public static void RegisterRpc()
         {
+            ZRoutedRpc.instance.Register<int, bool, Vector3>(VoteRpc, (sender, ballot, accept, at) =>
+            {
+                if (ZNet.instance && ZNet.instance.IsServer() && GauntletRun.Instance)
+                    GauntletRun.Instance.OnCurseVote(sender, ballot, accept, at);
+            });
             ZRoutedRpc.instance.Register<int, Vector3>(StoneRpc, (sender, action, at) =>
             {
                 if (ZNet.instance && ZNet.instance.IsServer() && GauntletRun.Instance)
@@ -133,6 +139,8 @@ namespace ValhallaGauntlet.Arena
         public static void AskStone(StoneAction action, Vector3 at) => ToHost(StoneRpc, (int)action, at);
 
         public static void AskBell(Vector3 at) => ToHost(BellRpc, at);
+
+        public static void AskVote(int ballot, bool accept, Vector3 at) => ToHost(VoteRpc, ballot, accept, at);
 
         private static void ToHost(string rpc, params object[] args)
         {
@@ -174,6 +182,16 @@ namespace ValhallaGauntlet.Arena
             if (run != null)
             {
                 lines.Add($"The gauntlet is on: wave {run.Wave}, {run.Difficulty}.");
+                if (run.VoteId != 0)
+                {
+                    int need = run.VoteEligible / 2 + 1;
+                    lines.Add($"Curse challenge: <color=orange>{run.VoteCurse}</color>");
+                    if (GauntletCurses.TryParse(run.VoteCurse, out Curse curse)) lines.Add($"<size=14>{GauntletCurses.Blurb(curse)}</size>");
+                    lines.Add($"Beat wave {run.Wave} with it: {GauntletCurses.Treasures(run.ChallengeReward)}");
+                    lines.Add($"For it: {run.VoteYes} of {run.VoteEligible} (it takes {need})");
+                    if (run.CanVote) lines.Add($"{ArenaProps.Key(false)} " + (run.MyVote ? "Take your vote back" : "Vote for it"));
+                    else lines.Add("<size=14>Only the run's players, alive at the arena, can vote.</size>");
+                }
                 lines.Add($"{ArenaProps.Key(true)} End the run");
                 return ArenaProps.Localize(string.Join("\n", lines.ToArray()));
             }
@@ -196,6 +214,12 @@ namespace ValhallaGauntlet.Arena
             {
                 if (!alt)
                 {
+                    endAsked = float.NegativeInfinity;
+                    if (run.VoteId != 0 && run.CanVote)
+                    {
+                        ArenaProps.AskVote(run.VoteId, !run.MyVote, transform.position);
+                        return true;
+                    }
                     user.Message(MessageHud.MessageType.Center, $"The gauntlet is on: wave {run.Wave}.");
                     return true;
                 }

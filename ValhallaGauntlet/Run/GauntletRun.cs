@@ -210,6 +210,12 @@ namespace ValhallaGauntlet.Run
         /// <summary>The coming wave is Blackout and the table has its torches.</summary>
         private bool torchesOut;
 
+        private readonly CurseBallot curseBallot = new CurseBallot();
+        private Curse? offeredCurse;
+        private Curse? acceptedCurse;
+        private int curseReward;
+        private int ballotSequence;
+
         // The Golden Fuling: when in the wave it turns up (below 0, it doesn't), the creature, how
         // long it has left, where it was last seen, and who landed the killing blow.
         private float waveClock;
@@ -493,7 +499,12 @@ namespace ValhallaGauntlet.Run
                     return IsActive ? "The next wave won't be cursed." : "The first wave of the next run won't be cursed.";
                 }
 
-                if (nextCurses.Count == 0) return $"Wave {Wave} isn't cursed.";
+                CancelCurseVote();
+                if (nextCurses.Count == 0)
+                {
+                    SendHud();
+                    return $"Wave {Wave} isn't cursed; its optional vote is cancelled.";
+                }
                 nextCurses.Clear();
                 Announce($"The curse on wave {Wave} is lifted.");
                 SendHud();
@@ -526,6 +537,7 @@ namespace ValhallaGauntlet.Run
 
             if (nextCurses.Contains(curse)) return $"Wave {Wave} is already cursed with {name}.";
             if (!CanCurse(curse, out string why, forced: true)) return why;
+            CancelCurseVote();
             nextCurses.RemoveAll(c => GauntletCurses.IsWeather(curse) && GauntletCurses.IsWeather(c));
             nextCurses.Add(curse);
             AnnounceCurses();
@@ -696,7 +708,7 @@ namespace ValhallaGauntlet.Run
                         wavesBeaten++;
                         lastBeaten = Wave;
                         GauntletSounds.Broadcast(GauntletSound.Victory, site.Center);
-                        NextRound($"Wave {Wave} beaten!");
+                        NextRound($"Wave {Wave} beaten!", beaten: true);
                     }
 
                     break;
@@ -714,6 +726,7 @@ namespace ValhallaGauntlet.Run
 
         private void BeginWave()
         {
+            ResolveCurseVote();
             ArenaGate.Set(site.FindGate(), open: false, locked: true);
             GauntletSounds.Broadcast(GauntletSound.WarHorn, site.Center);
             SendOutOfArmory();
@@ -738,6 +751,7 @@ namespace ValhallaGauntlet.Run
                                   $"groups of {groupSize}, the next when {nextGroupWhenLeft} or fewer are left; run: {FighterNames()})");
 
             string cursed = StartHarpoon() + StartCurses();
+            if (acceptedCurse.HasValue && !activeCurses.Contains(acceptedCurse.Value)) curseReward = 0;
             string biome = CreatureCatalog.TierNames[CurrentPlan.Tier];
             if (CurrentPlan.Kind == WaveKind.Boss)
             {
@@ -761,16 +775,146 @@ namespace ValhallaGauntlet.Run
         {
             RollHarpoon();
             RollCurses();
+            OfferCurseVote();
             HandOutTorches();
         }
 
         /// <summary>Blackout: a torch on the table for every fighter, once the coming wave is known to be dark.</summary>
         private void HandOutTorches()
         {
-            if (torchesOut || Phase != RunPhase.Intermission || !nextCurses.Contains(Curse.Blackout)) return;
+            if (torchesOut || Phase != RunPhase.Intermission ||
+                (!nextCurses.Contains(Curse.Blackout) && offeredCurse != Curse.Blackout)) return;
             torchesOut = true;
             int placed = ArmoryStock.PutOnTableEnd(site, ArmoryCatalog.Torch, fighters.Count(f => !f.IsBot));
             Jotunn.Logger.LogInfo($"Blackout ahead: {placed} torch(es) on the table.");
+        }
+
+        // ---- The curse challenge: an extra curse the fighters can vote to take on, for treasure
+
+        /// <summary>
+        /// Who can vote on the challenge: the run's players who are alive at the arena (in it, the
+        /// armory or near the walls). Bots don't vote.
+        /// </summary>
+        private IEnumerable<long> CurseVoters()
+        {
+            GauntletPlayers.Collect(players);
+            return players.Where(p => p.Alive && site.Contains(p.Position, JoinMargin) &&
+                fighters.Any(f => !f.IsBot && f.PeerId == p.PeerId)).Select(p => p.PeerId).ToArray();
+        }
+
+        /// <summary>A curse that could still go on the coming wave on top of what it has.</summary>
+        private bool OfferStillValid(Curse curse) => !nextCurses.Contains(curse) && CanCurse(curse, out _) &&
+            (!GauntletCurses.NeedsTwo(curse) || fighters.Count(f => f.WasAlive && !f.Self.IsNone()) >= 2);
+
+        /// <summary>
+        /// Between waves, from <c>CurseVoteFirstWave</c> on: one more curse the coming wave can
+        /// take on, if more than half the voters agree at the rune stone. Abstaining is a no.
+        /// It's announced with the rest of the coming wave (<see cref="AnnounceNextWave"/>).
+        /// </summary>
+        private void OfferCurseVote()
+        {
+            curseBallot.Clear();
+            offeredCurse = acceptedCurse = null;
+            curseReward = 0;
+            if (!GauntletConfig.CurseVote.Value || Wave < GauntletConfig.CurseVoteFirstWave.Value) return;
+            if (GauntletConfig.CurseVoteTreasure.Value <= 0) return;
+            List<Curse> pool = GauntletCurses.All.Where(OfferStillValid).ToList();
+            if (pool.Count == 0) return;
+            offeredCurse = pool[rng.Next(pool.Count)];
+            curseBallot.Begin(++ballotSequence, CurseVoters());
+        }
+
+        /// <summary>Treasures the challenge is worth: <c>CurseVoteTreasure</c> for each fighter, bots too.</summary>
+        private int ChallengeTreasure() => Mathf.Max(0, GauntletConfig.CurseVoteTreasure.Value) * fighters.Count;
+
+        private void AnnounceCurseVote()
+        {
+            if (!curseBallot.Open || !offeredCurse.HasValue) return;
+            Curse curse = offeredCurse.Value;
+            Announce($"CURSE CHALLENGE: take on {GauntletCurses.Name(curse).ToUpperInvariant()} as well ({GauntletCurses.Blurb(curse)}), " +
+                     $"and beating the wave puts {GauntletCurses.Treasures(ChallengeTreasure())} in the spoils chest. " +
+                     "Vote at the rune stone: more than half of you must agree before the wave starts.");
+        }
+
+        /// <summary>Who can vote has changed (someone left, died or came back): their votes go with them.</summary>
+        private void RefreshCurseVote()
+        {
+            if (!curseBallot.Open) return;
+            curseBallot.Refresh(CurseVoters());
+            if (!offeredCurse.HasValue || !OfferStillValid(offeredCurse.Value))
+            {
+                curseBallot.Clear();
+                string name = offeredCurse.HasValue ? GauntletCurses.Name(offeredCurse.Value) : "The challenge";
+                offeredCurse = null;
+                Announce($"The curse challenge is off: {name} can't go on this wave any more.");
+            }
+        }
+
+        /// <summary>The host cursed the coming wave by hand: no challenge on top.</summary>
+        private void CancelCurseVote()
+        {
+            if (!curseBallot.Open) return;
+            curseBallot.Clear();
+            offeredCurse = null;
+            Announce("The host changed the coming wave's curses, so the curse challenge is off.");
+        }
+
+        /// <summary>A fighter at the rune stone voted for the challenge, or took their vote back.</summary>
+        public void OnCurseVote(long sender, int ballot, bool accept, Vector3 at)
+        {
+            if (Phase != RunPhase.Intermission || PhaseTimer <= 0f ||
+                !TryPropAsker(sender, at, ArenaLayout.RoleRuneStone, out GauntletPlayer who)) return;
+            RefreshCurseVote();
+            if (!curseBallot.Vote(ballot, who.PeerId, accept)) return;
+
+            int need = curseBallot.EligibleCount / 2 + 1;
+            GauntletPlayers.Message(who, MessageHud.MessageType.Center,
+                (accept ? "You're in for the curse challenge." : "You took your vote back.") +
+                $" {curseBallot.YesCount} of {curseBallot.EligibleCount} for; it takes {need}.");
+            if (accept && curseBallot.HasMajority && offeredCurse.HasValue)
+            {
+                Announce($"The curse challenge has its votes: wave {Wave} gets {GauntletCurses.Name(offeredCurse.Value)} too, " +
+                         "unless someone takes their vote back before it starts.");
+            }
+
+            SendHud();
+        }
+
+        /// <summary>The wave starts: the vote closes, and a passed challenge's curse goes on with the others.</summary>
+        private void ResolveCurseVote()
+        {
+            RefreshCurseVote();
+            int votes = curseBallot.YesCount;
+            bool passed = curseBallot.Close();
+            if (!offeredCurse.HasValue) return;
+            Curse curse = offeredCurse.Value;
+            offeredCurse = null;
+            if (passed)
+            {
+                acceptedCurse = curse;
+                nextCurses.Add(curse);
+                curseReward = ChallengeTreasure();
+                Announce($"Challenge accepted: {GauntletCurses.Name(curse)}! Beat this wave for {GauntletCurses.Treasures(curseReward)}.");
+            }
+            else if (votes > 0)
+            {
+                Announce($"Not enough votes for the curse challenge: no {GauntletCurses.Name(curse)} this wave.");
+            }
+        }
+
+        /// <summary>
+        /// A beaten wave whose challenge was taken: its treasures go in the spoils chest (or beside
+        /// it, once it's full). Runs after the restock, which clears the floor. Returns the end of
+        /// the wave's announcement.
+        /// </summary>
+        private string PayCurseReward(int beatenWave)
+        {
+            int count = curseReward;
+            curseReward = 0; // Spent before anything else happens, so it's never paid twice.
+            if (count <= 0) return "";
+            List<string> added = ArmoryStock.AddCurseReward(site, beatenWave, count, rng);
+            Jotunn.Logger.LogInfo($"Curse challenge beaten on wave {beatenWave}: {string.Join(", ", added.ToArray())}");
+            return added.Count > 0 ? $" Curse challenge beaten: {GauntletCurses.Treasures(added.Count)} in the spoils chest!" : "";
         }
 
         // ---- The Golden Fuling
@@ -875,6 +1019,7 @@ namespace ValhallaGauntlet.Run
         {
             if (harpoonNext) Announce(HarpoonAnnouncement());
             AnnounceCurses();
+            AnnounceCurseVote();
         }
 
         /// <summary>
@@ -1222,17 +1367,20 @@ namespace ValhallaGauntlet.Run
         }
 
         /// <summary>The next round: open the gate, restock, and count down.</summary>
-        private void NextRound(string headline)
+        private void NextRound(string headline, bool beaten = false)
         {
             FulingEscapes("The Golden Fuling slipped away with the end of the wave.");
             Wave++;
             LiftCurses();
             ArenaGate.Set(site.FindGate(), open: true, locked: false);
             ArmoryCatalog.BossMead bossMead = Restock(cumulative: false, spoils: true);
+            // After the restock, which clears the floor, so treasure that didn't fit in the chest stays.
+            string challenge = beaten ? PayCurseReward(Wave - 1) : "";
+            curseReward = 0;
             ReadyBots();
             BeginIntermission(GauntletConfig.Intermission.Value);
             RollNextWave();
-            Announce($"{headline} The armory is open and restocked, with spoils in the chest. Wave {Wave} in {Mathf.CeilToInt(PhaseTimer)}s.");
+            Announce($"{headline}{challenge} The armory is open and restocked, with spoils in the chest. Wave {Wave} in {Mathf.CeilToInt(PhaseTimer)}s.");
             AnnounceNextWave();
             AnnounceBossMead(bossMead);
             SendHud();
@@ -1729,17 +1877,34 @@ namespace ValhallaGauntlet.Run
 
             if (Phase == RunPhase.Intermission)
             {
+                RefreshCurseVote();
+                hud.VoteId = curseBallot.Open ? curseBallot.Id : 0;
+                hud.VoteCurse = offeredCurse.HasValue ? GauntletCurses.Name(offeredCurse.Value) : "";
+                hud.VoteYes = curseBallot.YesCount;
+                hud.VoteEligible = curseBallot.EligibleCount;
                 List<Fighter> needed = ReadyNeeded();
                 hud.ReadyNeeded = needed.Count;
                 hud.Ready = ready.Count(needed.Contains);
             }
 
+            // During a vote, what the challenge would pay; during its wave, what it will.
+            hud.ChallengeReward = curseBallot.Open ? ChallengeTreasure() : curseReward;
+            foreach (long peer in Audience())
+            {
+                hud.CanVote = curseBallot.CanVote(peer);
+                hud.MyVote = curseBallot.IsYes(peer);
+                ZRoutedRpc.instance.InvokeRoutedRPC(peer, Ui.GauntletHud.HudRpc, hud.Write());
+            }
+            hud.CanVote = curseBallot.CanVote(0L);
+            hud.MyVote = curseBallot.IsYes(0L);
             Ui.GauntletHud.Show(hud);
-            foreach (long peer in Audience()) ZRoutedRpc.instance.InvokeRoutedRPC(peer, Ui.GauntletHud.HudRpc, hud.Write());
         }
 
         private void ResetState()
         {
+            curseBallot.Clear();
+            offeredCurse = acceptedCurse = null;
+            curseReward = 0;
             Phase = RunPhase.Idle;
             CurrentPlan = null;
             Paused = false;

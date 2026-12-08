@@ -15,7 +15,7 @@ namespace ValhallaGauntlet
     {
         public const string PluginGUID = "com.valhallagauntlet.valheim";
         public const string PluginName = "ValhallaGauntlet";
-        public const string PluginVersion = "0.7.0";
+        public const string PluginVersion = "0.8.0";
 
         private void Awake()
         {

@@ -5,11 +5,11 @@ after wave of monsters pours through the gates. Some waves chain you all togethe
 cursed: drunk, on ice, swapping places. Between waves, the armory restocks with better gear,
 the dining table fills with food and meads, and the break room's hearth gets you Rested.
 
-**Status: 0.7.0, early development.** You can build the arena and run the gauntlet: waves,
+**Status: 0.8.0, early development.** You can build the arena and run the gauntlet: waves,
 bosses, an armory that restocks gear, staves and food, a spoils chest, stations to repair your
 gear, a break room to rest in, bots to fill out your team, harpooned waves and sixteen curses.
-Start at the rune stone, ring the ready bell to shorten breaks, and chase a Golden Fuling for
-bonus treasure. Horns and biome music follow the waves. An on-screen display follows the wave,
+Start at the rune stone, ring the ready bell to shorten breaks, vote to take on an extra curse
+for treasure, and chase a Golden Fuling for bonus treasure. Horns and biome music follow the waves. An on-screen display follows the wave,
 and a score screen sums up the run. Your own gear and
 skills are put aside for the run, every skill is 100 while it lasts, and you get it all back
 when it ends.
@@ -150,6 +150,15 @@ Delicious and Musical Chairs only come up with at least two fighters, and bots c
 `9 - Curse list` in the config turns any curse off, and the host can curse the next wave with
 `arena curse <name>`. For the new curses, the short names are `glass`, `dark`, `mirror`,
 `vampire` and `lava`. Blizzard, Rain and Blackout cannot share the same wave.
+
+**The curse challenge.** From wave 2 on, every break also offers one extra curse on top of the
+coming wave's own, announced with the rest of the wave and shown on the HUD. Want it? Use the
+rune stone by the gate (E) to vote for it, and E again to take your vote back. If more than half
+of the run's players who are alive at the arena are for it when the wave starts, the wave gets
+the curse too, and beating the wave puts one extra treasure per fighter (bots count) in the
+spoils chest. Not voting counts as no and a tie fails, so nobody is cursed without agreeing to
+it. Playing alone, it's your call. Leaving the arena, dying or disconnecting takes your vote
+with you.
 
 **Golden Fuling.** From wave 2 on, each wave has a 25% chance of a glowing gold Fuling appearing
 partway through. It runs away from fighters and never attacks. Kill it within 30 seconds to
@@ -296,6 +305,9 @@ player chooses their own, and they are not synced from the host.
 | `8 - Curses / CurseChance` | 0.66 | Chance that a wave is cursed. 0 turns curses off, 1 curses every wave. |
 | `8 - Curses / FirstCursedWave` | 2 | The first wave that can be cursed. |
 | `8 - Curses / DoubleCurseChance` | 0.2 | Chance that a cursed wave gets a second curse. |
+| `8 - Curses / CurseVote` | true | The curse challenge: an extra curse each break that the players can vote to take on for treasure. |
+| `8 - Curses / CurseVoteFirstWave` | 2 | The first wave the curse challenge is offered for. |
+| `8 - Curses / CurseVoteTreasure` | 1 | Treasures per fighter (bots count) for beating a wave with its curse challenge on. |
 | `8 - Curses / MusicalChairsSeconds` | 30 | Musical Chairs: seconds between swaps. |
 | `8 - Curses / IceSlide` | 1.8 | Ice Rink: seconds to get two thirds of the way to full speed, or to a stop. Higher is slipperier. From a jog you glide about 4 m per second of it. |
 | `9 - Curse list / <curse>` | true | One setting per curse (`Blizzard`, `Rain`, `Hiccups`, `Drunk`, `Butterfingers`, `IceRink`, `MoonGravity`, `Yeet`, `Delicious`, `MusicalChairs`, `Gale`, `GlassCannon`, `Blackout`, `Mirror`, `Vampire`, `FloorIsLava`): false keeps it from coming up. `arena curse` can still force it. |

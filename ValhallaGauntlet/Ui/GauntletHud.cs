@@ -46,6 +46,7 @@ namespace ValhallaGauntlet.Ui
 
         /// <summary>Fighters standing, when some are down.</summary>
         private Text standing;
+        private Text vote;
         private GameObject scoreRoot;
 
         private void Awake()
@@ -206,14 +207,19 @@ namespace ValhallaGauntlet.Ui
 
             extra.text = CurseLine(intermission);
             standing.text = !intermission && state.InFight < state.Fighters ? $"{state.InFight} of {state.Fighters} fighters standing" : "";
+            vote.text = intermission && state.VoteId != 0
+                ? $"Curse challenge: {state.VoteCurse} for {GauntletCurses.Treasures(state.ChallengeReward)}   ·   " +
+                  $"{state.VoteYes} of {state.VoteEligible} for" + (state.CanVote && state.MyVote ? ", you too" : "") +
+                  "\nVote at the rune stone by the gate"
+                : state.ChallengeReward > 0 ? $"Curse challenge on: beat the wave for {GauntletCurses.Treasures(state.ChallengeReward)}" : "";
 
             // The lines below the first two stack up, with no gap for an empty one.
             float y = -60f;
-            foreach (Text text in new[] { extra, standing })
+            foreach (Text text in new[] { extra, vote, standing })
             {
                 if (text.text.Length == 0) continue;
                 ((RectTransform)text.transform).anchoredPosition = new Vector2(0f, y);
-                y -= 24f;
+                y -= text == vote && intermission && state.VoteId != 0 ? 48f : 24f;
             }
 
             hudRect.sizeDelta = new Vector2(HudWidth, -y + 2f);
@@ -276,6 +282,8 @@ namespace ValhallaGauntlet.Ui
             line = AddText(hudRect, font, 18, GUIManager.Instance.ValheimBeige, new Vector2(0f, -36f), new Vector2(-16f, 24f), TextAnchor.MiddleCenter);
             extra = AddText(hudRect, font, 18, Chain, new Vector2(0f, -60f), new Vector2(-16f, 24f), TextAnchor.MiddleCenter);
             standing = AddText(hudRect, font, 18, Faint, new Vector2(0f, -84f), new Vector2(-16f, 24f), TextAnchor.MiddleCenter);
+            vote = AddText(hudRect, font, 16, Chain, new Vector2(0f, -108f), new Vector2(-16f, 48f), TextAnchor.UpperCenter);
+            ShrinkToFit(vote);
             ShrinkToFit(title);
             ShrinkToFit(line);
             ShrinkToFit(extra);
