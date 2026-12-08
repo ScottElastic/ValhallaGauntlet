@@ -33,6 +33,8 @@ namespace ValhallaGauntlet
         public static ConfigEntry<float> TwinBossChance;
         public static ConfigEntry<int> RagnarokEvery;
         public static ConfigEntry<int> RagnarokBiomes;
+        public static ConfigEntry<float> MonsterTraitChance;
+        public static ConfigEntry<int> FirstMonsterTraitWave;
         public static ConfigEntry<float> BossHealth;
         public static ConfigEntry<float> LateBossHealth;
         public static ConfigEntry<float> BaseBudget;
@@ -133,6 +135,11 @@ namespace ValhallaGauntlet
                 "Gear stations in the armory: one per player, so this is the most players a run supports. Applies to the next 'arena build'.");
 
             const string waves = "2 - Waves";
+            MonsterTraitChance = Synced(cfg, "14 - Monster traits", "Chance", 0.2f, new AcceptableValueRange<float>(0f, 1f),
+                "Chance per non-boss wave monster of one random trait: Fast, Armored, Explosive or Vampiric. " +
+                "0 disables random traits; Horde curses can still guarantee traits. Summons and the Golden Fuling are exempt.");
+            FirstMonsterTraitWave = Synced(cfg, "14 - Monster traits", "FirstWave", 4, new AcceptableValueRange<int>(1, 100),
+                "First wave with random monster traits. Horde curses can grant traits earlier.");
             WavesPerTier = Synced(cfg, waves, "WavesPerTier", 3, new AcceptableValueRange<int>(1, 10),
                 "Waves in each biome before the next biome's creatures (and gear) arrive. 3 means waves 1-3 are the Meadows, 4-6 the Black Forest, and so on.");
             BossWaves = Synced(cfg, waves, "BossWaves", true, null,
@@ -367,6 +374,7 @@ namespace ValhallaGauntlet
             Curse.Mirror => "the picture is mirrored left to right for everyone in the arena, so turning and strafing feel the wrong way round.",
             Curse.Vampire => "fighters lose health all the time (never below a quarter of it), and every hit they land heals them by a third of its damage.",
             Curse.FloorIsLava => "every 18 seconds the floor is lava for 4 seconds, with a warning first. Anything standing on the ground burns, monsters too; anyone in the air or up on a piece doesn't.",
+            Curse.FastHorde or Curse.ArmoredHorde or Curse.ExplosiveHorde or Curse.VampiricHorde => GauntletCurses.Blurb(curse) + ".",
             _ => "",
         };
 
@@ -387,6 +395,8 @@ namespace ValhallaGauntlet
                 LateBossHealth = LateBossHealth.Value,
                 RagnarokEvery = RagnarokEvery.Value,
                 RagnarokBiomes = RagnarokBiomes.Value,
+                TraitChance = MonsterTraitChance.Value,
+                FirstTraitWave = FirstMonsterTraitWave.Value,
                 WavesPerTier = WavesPerTier.Value,
             };
         }

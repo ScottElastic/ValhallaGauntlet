@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.15.0 (Monster traits and Horde curses — awaiting playtesting)
+
+- From wave 4, non-boss wave monsters have a configurable 20% chance of Fast (+30% movement),
+  Armored (30% damage reduction), Explosive (a warned death burst), or Vampiric (25% direct-hit leech).
+  Trait tags appear in monster names and plan previews; wave announcements summarize them.
+- Four Horde curses guarantee these traits. They join normal curse rolls, optional votes and
+  rewards, and can be forced with `arena curse fast`, `armored`, `explosive` or `leech`.
+  Existing `vampire`/`vampiric` commands retain the player Vampire curse.
+- Random and guaranteed traits combine without duplicate stacking. Bosses, summoned/adopted
+  monsters, bots and the Golden Fuling are exempt. Traits persist in spawn orders and network
+  objects through reloads, ownership changes and requeues.
+- Explosions warn for 1.25 seconds in a 4 m ring. Fighters can dodge or escape; walls and the
+  armory protect them. Bursts use the arena's armor-piercing hazard rules, hurt no structures
+  or bystanders, and are cancelled at the break. Cleanup does not trigger a death burst.
+- `14 - Monster traits / Chance` and `FirstWave` configure random traits. Four standard curse
+  toggles govern Horde curses. Everyone must run 0.15.x; no arena rebuild is required.
+- Pure planning tests and the Ragnarök, twin-boss, trap, perk and gallery regressions pass.
+  Windows Application Control blocked the existing curse-ballot test executable. In-game
+  effects and multiplayer ownership/death-message ordering still need playtesting; nothing
+  was deployed to a live game.
+
 ## 0.14.0 (Playtest fixes and the arena portal)
 
 - **The arena portal.** The armory has a portal now, where the hearth stood, and the host puts

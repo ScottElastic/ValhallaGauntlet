@@ -25,8 +25,9 @@ empty-arena warning, war horns and biome/boss music, the Golden Fuling, and five
 6. ~~**More than one boss.**~~ Done in 0.13.0, still to try in game: boss
    waves have a configurable 25% chance to bring twins sharing the normal boss health and
    budget. Two Eikthyrs start at 25% each; two Bonemasses at 12.5% each.
-7. **Monster traits (later).** Random traits on monsters, such as fast, armored, explosive or
-   vampiric. They could also come in as a curse.
+7. **Monster traits.** Implemented for 0.15.0 on `feature/monster-traits`, awaiting playtesting:
+   random Fast, Armored, Explosive and Vampiric monsters, plus four Horde curses that guarantee
+   those traits. Curse rolls, votes and rewards use the existing system; bosses and summons are exempt.
 
 ## Tabled / not planned
 

@@ -22,6 +22,7 @@ namespace ValhallaGauntlet.Waves
         public int Level;
 
         public bool Champion;
+        public MonsterTrait Traits;
 
         /// <summary>A boss leading a boss wave. Arrives with reduced health.</summary>
         public bool Boss;
@@ -89,6 +90,9 @@ namespace ValhallaGauntlet.Waves
         /// <summary>Every Nth wave mixes unlocked biomes; 0 disables it. Boss waves take precedence.</summary>
         public int RagnarokEvery = 5;
         public int RagnarokBiomes = 3;
+        public float TraitChance = 0.2f;
+        public int FirstTraitWave = 4;
+        public MonsterTrait ForcedTraits;
     }
 
     /// <summary>
@@ -264,6 +268,8 @@ namespace ValhallaGauntlet.Waves
             }
 
             plan.Spent = plan.Budget - remaining;
+            foreach (SpawnOrder order in plan.Orders)
+                order.Traits = MonsterTraits.Roll(wave, order.Boss, s, rng);
             return plan;
         }
 
@@ -334,7 +340,8 @@ namespace ValhallaGauntlet.Waves
             var groups = plan.Orders
                 .GroupBy(o => o.Creature.Prefab + (o.Stars > 0 ? " " + new string('*', o.Stars) : "") +
                               (o.Champion ? " (champion)" : "") +
-                              (o.Boss ? $" (boss, {o.BossHealthFraction * 100f:0.#}% health)" : ""))
+                              (o.Boss ? $" (boss, {o.BossHealthFraction * 100f:0.#}% health)" : "") +
+                              (o.Traits != MonsterTrait.None ? $" [{MonsterTraits.Names(o.Traits)}]" : ""))
                 .OrderByDescending(g => g.Count())
                 .Select(g => g.Count() + "x " + g.Key);
             return string.Format(

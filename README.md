@@ -4,13 +4,16 @@ An open-source Valheim mod: an arena survival mode. Players fight wave after wav
 in a walled octagon, sometimes chained together and sometimes under random curses (drunk, on
 ice...), restocking gear and food and getting Rested in the armory between waves.
 
-**Status: 0.9.0** (waves, bosses, armory restocks with staves and eitr food, bots, spoils chest,
+**Status: 0.15.0 in development** (waves, bosses, armory restocks with staves and eitr food, bots, spoils chest,
 repair stations, gear and skills put aside for the run, death rules, harpooned waves whose chains
-knock monsters down, sixteen wave curses, a break room to rest in, waves that come out in groups,
+knock monsters down, twenty wave curses, a break room to rest in, waves that come out in groups,
 Easy, Normal and Hard difficulty, an on-screen wave display and a score screen). A rune stone
 starts runs without the console, a ready bell shortens breaks, horns and biome music follow the
 action, a fleeing Golden Fuling offers bonus treasure, each break the players can vote to take
-on an extra curse for more, and every beaten wave earns a perk pick.
+on an extra curse for more, and every beaten wave earns a perk pick. Traps, the fallen-fighter
+gallery, Ragnarök waves, twin bosses and an arena portal are implemented. Monster traits add
+Fast, Armored, Explosive and Vampiric enemies, plus four Horde curses that guarantee those traits.
+The new trait effects still need in-game and multiplayer playtesting.
 Everyone who plays needs the mod. The player-facing
 description lives in [ValhallaGauntlet/README.md](ValhallaGauntlet/README.md) (it doubles as
 the Thunderstore page).

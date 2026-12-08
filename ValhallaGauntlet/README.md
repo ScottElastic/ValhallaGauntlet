@@ -5,10 +5,10 @@ after wave of monsters pours through the gates. Some waves chain you all togethe
 cursed: drunk, on ice, swapping places. Between waves, the armory restocks with better gear,
 the dining table fills with food and meads, and the break room gets you Rested.
 
-**Status: 0.14.0, early development.** You can build the arena and run the gauntlet: waves,
+**Status: 0.15.0, early development.** You can build the arena and run the gauntlet: waves,
 bosses, an armory that restocks gear, staves and food, a wardrobe of spoils, stations to repair
 your gear, a break room to rest in, a portal to it from wherever you like, bots to fill out your
-team, harpooned waves, sixteen curses and traps that hurt monsters as well as you. Fall in a wave and you watch the rest from the gallery.
+team, harpooned waves, twenty curses and traps that hurt monsters as well as you. Fall in a wave and you watch the rest from the gallery.
 Start at the rune stone, ring the ready bell to shorten breaks, pick a perk after every wave
 you beat, vote to take on an extra curse for treasure and more perks, and chase a Golden Fuling
 for bonus treasure. Horns and biome music follow the waves. An on-screen display follows the
@@ -98,6 +98,33 @@ coming Ragnarök; its starting announcement and `arena plan 10` list the actual 
 Use `2 - Waves / RagnarokEvery` to change the interval (0 disables it), and `RagnarokBiomes`
 to choose between two and eight biomes. If the budget or cap cannot fit two biomes, the planner
 falls back to an ordinary wave. No arena rebuild is needed.
+
+**Monster traits.** From wave 4, each non-boss wave monster has a 20% chance of one random trait.
+The trait appears beside its name, and the wave announcement lists how many have each trait:
+
+| Trait | Effect |
+| --- | --- |
+| Fast | Moves 30% faster, including swimming and flying. Attack animations keep their usual speed. |
+| Armored | Takes 30% less damage, including damage over time and traps. |
+| Explosive | Leaves an orange 4 m warning ring when killed. After 1.25 seconds, fighters inside take an armor-piercing burst: 20 damage in the Meadows, +10 per creature biome tier. Dodge or move away; walls and the armory protect you. |
+| Vampiric | Heals for 25% of direct health damage dealt to a fighter, after mitigation. Blocked damage, overkill and later damage-over-time ticks do not pay extra healing. |
+
+The **Fast Horde, Armored Horde, Explosive Horde and Vampiric Horde** curses guarantee their
+trait on every non-boss monster in that wave. They can be rolled normally, offered in the
+curse challenge vote, or forced with `arena curse fast`, `armored`, `explosive`, or `leech`.
+The original `vampire`/`vampiric` command still means the player Vampire curse; use `leech`
+or `vampirichorde` for the monster curse. Horde curses earn the usual curse rewards.
+
+Traits from curses combine with at most one different random trait; duplicates never stack.
+Bosses (including twins), summoned/adopted creatures, bots and the Golden Fuling never gain
+traits. A burst hurts fighters, not other monsters or structures, and pending bursts vanish
+when the wave ends. Players outside the run are unaffected by bursts.
+
+`14 - Monster traits / Chance` sets the random chance (0 disables random traits), and `FirstWave`
+sets when random traits begin. Horde curses work even with random traits off or before that wave.
+Their four switches in `9 - Curse list` control random curse/vote eligibility as usual.
+`arena plan` shows sample trait tags, including guaranteed traits already set for the current
+intermission. No arena rebuild is needed. Everyone needs the 0.15.x mod for these effects.
 
 Some monsters bring company: the Elder raises roots, and a Gjall spits out ticks. They fight
 for the wave, but they aren't counted: not in the monsters left, and not as kills. The wave is
