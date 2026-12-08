@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (Twin bosses)
+## 0.13.0 (Twin bosses)
 
 - Boss waves have a configurable 25% chance to bring two copies of their boss. The pair shares
   the normal boss health and budget: Eikthyr/Elder at 25% each, later bosses at 12.5% each.
@@ -10,7 +10,6 @@
 - Starting health is fixed in each spawn order, including when a runaway is requeued.
   Previews and announcements show both bosses and their fractional starting health.
 - Synced `2 - Waves / TwinBossChance` setting: 0 disables, 1 guarantees twins when two fit.
-- Planner tests and builds pass; boss spawning, combat balance and multiplayer need playtesting.
 
 ## 0.12.0 (Ragnarök waves)
 

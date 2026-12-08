@@ -70,7 +70,7 @@ ValhallaGauntlet/              the BepInEx plugin
     RagnarokWave.cs            a Ragnarök wave's mix of unlocked biomes; pure, no Unity
   Package/                     Thunderstore manifest + icon
 scripts/publish.ps1            post-build: deploy (Debug) or package (Release)
-tests/                         console test programs that need no game (CurseBallot.Tests, PerkSheet.Tests, TrapPlan.Tests, GalleryLease.Tests, RagnarokWave.Tests)
+tests/                         console test programs that need no game (CurseBallot.Tests, PerkSheet.Tests, TrapPlan.Tests, GalleryLease.Tests, RagnarokWave.Tests, TwinBoss.Tests)
 ```
 
 ## Setup
@@ -288,6 +288,7 @@ to `ValhallaGauntlet/bin/Release/`.
 10. Arena traps: spike strips, fire vents and sweeping logs (0.10.0).
 11. The fallen fighters' gallery: watch the rest of the wave when you fall (0.11.0).
 12. Ragnarök waves: every fifth wave mixes unlocked biomes (0.12.0).
+13. Twin bosses: a boss wave can bring two of its boss, sharing its health (0.13.0).
 
 See [ROADMAP.md](ROADMAP.md) for the next features in priority order and the deferred ideas.
 

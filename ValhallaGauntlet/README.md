@@ -5,7 +5,7 @@ after wave of monsters pours through the gates. Some waves chain you all togethe
 cursed: drunk, on ice, swapping places. Between waves, the armory restocks with better gear,
 the dining table fills with food and meads, and the break room's hearth gets you Rested.
 
-**Status: 0.12.0, early development.** You can build the arena and run the gauntlet: waves,
+**Status: 0.13.0, early development.** You can build the arena and run the gauntlet: waves,
 bosses, an armory that restocks gear, staves and food, a spoils chest, stations to repair your
 gear, a break room to rest in, bots to fill out your team, harpooned waves, sixteen curses and
 traps that hurt monsters as well as you. Fall in a wave and you watch the rest from the gallery.
