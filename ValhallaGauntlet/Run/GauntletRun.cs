@@ -203,7 +203,8 @@ namespace ValhallaGauntlet.Run
         private float emptySeconds;
         private float lastDeathTime = float.NegativeInfinity;
         private bool warned;
-        private bool leaderAnnounced;
+        private readonly HashSet<int> announcedBosses = new HashSet<int>();
+        private int bossEntryPen = -1;
         private bool bowGiven;
         private float chainResendTimer;
         private float curseResendTimer;
@@ -861,7 +862,8 @@ namespace ValhallaGauntlet.Run
             nextGroupWhenLeft = Mathf.FloorToInt(GauntletConfig.NextGroupWhenLeft.Value * groupSize);
             groupTimer = 0f;
             sinceGroup = MinGroupGap;
-            leaderAnnounced = false;
+            announcedBosses.Clear();
+            bossEntryPen = -1;
             Phase = RunPhase.Spawning;
 
             Jotunn.Logger.LogInfo($"{WavePlanner.Describe(CurrentPlan)} ({Difficulty}, sized for {count} fighter(s) in the fight, " +
@@ -875,7 +877,9 @@ namespace ValhallaGauntlet.Run
             if (CurrentPlan.Kind == WaveKind.Boss)
             {
                 SpawnOrder boss = CurrentPlan.Orders.FirstOrDefault(o => o.Boss);
-                Announce($"Wave {Wave}: {DisplayName(boss)} leads the {biome} horde!{cursed}");
+                Announce(boss != null && boss.BossCount == 2
+                    ? $"Wave {Wave}: TWIN BOSSES! Two {DisplayName(boss)} lead the {biome} horde, each at {boss.BossHealthFraction * 100f:0.#}% health!{cursed}"
+                    : $"Wave {Wave}: {DisplayName(boss)} leads the {biome} horde!{cursed}");
             }
             else if (CurrentPlan.Kind == WaveKind.Ragnarok)
             {
@@ -1665,15 +1669,27 @@ namespace ValhallaGauntlet.Run
             {
                 int pen = openPens[(first + i / PerPen) % openPens.Count];
                 SpawnOrder order = queue.Dequeue();
+                if (order.Boss)
+                {
+                    if (bossEntryPen < 0) bossEntryPen = pen;
+                    int entry = openPens.IndexOf(bossEntryPen);
+                    if (entry < 0) entry = first; // The host may have moved since the first boss arrived.
+                    pen = openPens[(entry + order.BossIndex * Mathf.Max(1, openPens.Count / 2)) % openPens.Count];
+                }
                 Vector3 position = order.Boss ? GauntletSpawner.BossPoint(site, pen) : GauntletSpawner.PenPoint(site, pen);
+                if (order.Boss && order.BossCount == 2 && openPens.Count == 1)
+                {
+                    Vector3 tangent = Vector3.Cross(Vector3.up, (position - site.Center).normalized);
+                    position += tangent * (order.BossIndex == 0 ? -3f : 3f);
+                }
                 Character character = GauntletSpawner.Spawn(order, position, runId);
                 if (!character) continue;
 
                 mobs.Add(new Mob { Id = character.m_nview.GetZDO().m_uid, Order = order });
-                if (order.Boss && !leaderAnnounced)
+                if (order.Boss && announcedBosses.Add(order.BossIndex))
                 {
-                    leaderAnnounced = true;
-                    Announce($"{character.m_name} enters the arena with {Mathf.RoundToInt(character.GetHealthPercentage() * 100f)}% health!");
+                    string twin = order.BossCount == 2 ? $" (twin {order.BossIndex + 1} of 2)" : "";
+                    Announce($"{character.m_name}{twin} enters the arena with {character.GetHealthPercentage() * 100f:0.#}% health!");
                 }
             }
         }

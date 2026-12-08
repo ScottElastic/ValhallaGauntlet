@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.13.0 (Twin bosses)
+
+- Boss waves have a configurable 25% chance to bring two copies of their boss. The pair shares
+  the normal boss health and budget: Eikthyr/Elder at 25% each, later bosses at 12.5% each.
+- Both bosses count against the spawn cap. A one-body cap falls back to one unsplit boss.
+  Twins are adjacent in the mid-wave queue and use different loaded entrances where possible,
+  while respecting normal group and live-creature limits.
+- Starting health is fixed in each spawn order, including when a runaway is requeued.
+  Previews and announcements show both bosses and their fractional starting health.
+- Synced `2 - Waves / TwinBossChance` setting: 0 disables, 1 guarantees twins when two fit.
+
 ## 0.12.0 (Ragnarök waves)
 
 - Every fifth wave mixes up to three unlocked biomes. The newest available biome joins

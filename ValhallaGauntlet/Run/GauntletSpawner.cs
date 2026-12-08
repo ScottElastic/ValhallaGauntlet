@@ -25,9 +25,6 @@ namespace ValhallaGauntlet.Run
 
         private const float PenScatter = 2.5f;
 
-        /// <summary>Bosses from this tier on (Bonemass, the Swamp's, and every later one) arrive with <c>LateBossHealth</c>.</summary>
-        private const int LateBossTier = 2;
-
         private static readonly HashSet<string> warnedMissing = new HashSet<string>();
 
         /// <summary>Spawns one creature at <paramref name="position"/>. Returns null if it couldn't.</summary>
@@ -59,9 +56,9 @@ namespace ValhallaGauntlet.Run
             if (order.Boss)
             {
                 // Health lives on the network object and only the owner (us, right now) can set it.
-                float configured = order.Creature.Tier >= LateBossTier ? GauntletConfig.LateBossHealth.Value : GauntletConfig.BossHealth.Value;
-                float share = Mathf.Clamp(configured, 0.05f, 1f);
-                character.SetHealth(character.GetMaxHealth() * share);
+                // Already clamped before splitting in the planner. Clamping here to 5% would
+                // give twins too much health when the configured single-boss share is 5%.
+                character.SetHealth(character.GetMaxHealth() * order.BossHealthFraction);
             }
             if (character.GetBaseAI() is MonsterAI monster) monster.SetDespawnInDay(false);
 

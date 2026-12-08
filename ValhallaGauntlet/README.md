@@ -5,7 +5,7 @@ after wave of monsters pours through the gates. Some waves chain you all togethe
 cursed: drunk, on ice, swapping places. Between waves, the armory restocks with better gear,
 the dining table fills with food and meads, and the break room's hearth gets you Rested.
 
-**Status: 0.12.0, early development.** You can build the arena and run the gauntlet: waves,
+**Status: 0.13.0, early development.** You can build the arena and run the gauntlet: waves,
 bosses, an armory that restocks gear, staves and food, a spoils chest, stations to repair your
 gear, a break room to rest in, bots to fill out your team, harpooned waves, sixteen curses and
 traps that hurt monsters as well as you. Fall in a wave and you watch the rest from the gallery.
@@ -63,8 +63,21 @@ their own gear and skills put aside for the run (see below). Then, round after r
 
 Every three waves the monsters move up a biome: waves 1-3 are the Meadows, 4-6 the Black
 Forest, 7-9 the Swamp, and so on. The third wave of each biome is led by its boss. Eikthyr and
-the Elder arrive with half health, and every boss from Bonemass on with a quarter. Waves get
+the Elder normally arrive with half health, and every boss from Bonemass on with a quarter. Waves get
 bigger every round and with every extra player.
+
+**Twin bosses.** Each boss wave has a 25% chance to bring two copies of its boss, splitting
+the usual starting health between them: two Eikthyrs or Elders at 25% each, or two Bonemasses
+(and later bosses) at 12.5% each. The pair shares the normal boss budget, and both count toward
+the wave's spawn cap. A cap that fits only one boss keeps the single boss at its usual health.
+The wave's announcement and `arena plan 3` show the boss count and starting health.
+
+Twins sit together in the mid-wave spawn queue, using separate pen mouths where possible.
+They follow the normal group and live-creature limits, so a small group or a full arena can
+stagger their arrivals. Both must die, along with the escort, before the wave ends. Set
+`2 - Waves / TwinBossChance` to 0 for single bosses or 1 to guarantee twins when two fit.
+Custom `BossHealth` and `LateBossHealth` values are divided in the same way. Bosses start with
+reduced current health; their maximum health, damage and abilities keep the existing rules.
 
 **Ragnarök waves.** Every fifth wave mixes monsters from up to three unlocked biomes, starting
 once the Black Forest tier is available. Boss waves keep their slots: with default settings,
@@ -337,10 +350,11 @@ the exception: each player chooses their own, and they are not synced from the h
 | `1 - Arena / Stations` | 4 | Gear stations in the armory, so the most players a run supports. |
 | `2 - Waves / WavesPerTier` | 3 | Waves in each biome before the next biome's monsters and gear. |
 | `2 - Waves / BossWaves` | true | The last wave of each biome is led by its boss. |
+| `2 - Waves / TwinBossChance` | 0.25 | Chance of two copies of the boss sharing the usual starting health and boss budget. 0 disables; 1 guarantees twins when two fit. |
 | `2 - Waves / RagnarokEvery` | 5 | Every Nth wave mixes unlocked biomes once the Black Forest tier is available; boss waves take precedence. 0 disables it. |
 | `2 - Waves / RagnarokBiomes` | 3 | Maximum biomes in a Ragnarök wave (2–8), limited by unlocked creatures, budget and spawn cap. |
-| `2 - Waves / BossHealth` | 0.5 | Share of their health Eikthyr and the Elder arrive with. |
-| `2 - Waves / LateBossHealth` | 0.25 | Share of its health a boss arrives with from Bonemass on. |
+| `2 - Waves / BossHealth` | 0.5 | Total starting share of full health for Eikthyr and the Elder, divided equally between twins. |
+| `2 - Waves / LateBossHealth` | 0.25 | Total starting share of full health from Bonemass on, divided equally between twins. |
 | `2 - Waves / BaseBudget` | 20 | Size of wave 1 for one player (a Greyling costs 1, a Troll 18). |
 | `2 - Waves / BudgetGrowth` | 1.15 | Each wave is this many times bigger than the last. |
 | `2 - Waves / PerExtraPlayer` | 0.5 | Extra wave size per player after the first. |

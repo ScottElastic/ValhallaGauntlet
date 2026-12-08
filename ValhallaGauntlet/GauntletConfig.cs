@@ -30,6 +30,7 @@ namespace ValhallaGauntlet
         // 2 - Waves
         public static ConfigEntry<int> WavesPerTier;
         public static ConfigEntry<bool> BossWaves;
+        public static ConfigEntry<float> TwinBossChance;
         public static ConfigEntry<int> RagnarokEvery;
         public static ConfigEntry<int> RagnarokBiomes;
         public static ConfigEntry<float> BossHealth;
@@ -136,6 +137,9 @@ namespace ValhallaGauntlet
                 "Waves in each biome before the next biome's creatures (and gear) arrive. 3 means waves 1-3 are the Meadows, 4-6 the Black Forest, and so on.");
             BossWaves = Synced(cfg, waves, "BossWaves", true, null,
                 "The last wave of each biome is led by that biome's boss.");
+            TwinBossChance = Synced(cfg, waves, "TwinBossChance", 0.25f, new AcceptableValueRange<float>(0f, 1f),
+                "Chance a boss wave brings two copies of its boss, each with half the usual starting health. " +
+                "The pair shares one boss budget and counts towards the normal spawn cap. 0: always one; 1: always twins if two fit.");
             RagnarokEvery = Synced(cfg, waves, "RagnarokEvery", 5, new AcceptableValueRange<int>(0, 100),
                 "Every Nth wave is Ragnarok: a deliberate mix of unlocked biomes using the normal budget and stars. " +
                 "Starts only once at least the Black Forest tier is unlocked. Boss waves take precedence. 0 disables it.");
@@ -143,9 +147,11 @@ namespace ValhallaGauntlet
                 "Most biomes in a Ragnarok wave: the newest available biome plus random older ones. Each gets a creature " +
                 "before the remaining budget is balanced between them. Limited by affordable creatures and the spawn cap.");
             BossHealth = Synced(cfg, waves, "BossHealth", 0.5f, new AcceptableValueRange<float>(0.05f, 1f),
-                "Share of its full health Eikthyr and the Elder arrive with. The bosses after them use LateBossHealth.");
+                "Total starting share of full health for Eikthyr and the Elder, divided equally if twins are rolled. " +
+                "0.5 means one at 50% or two at 25% each. The bosses after them use LateBossHealth.");
             LateBossHealth = Synced(cfg, waves, "LateBossHealth", 0.25f, new AcceptableValueRange<float>(0.05f, 1f),
-                "Share of its full health a boss arrives with from Bonemass on: Bonemass, Moder, Yagluth, the Queen, Fader and Kall.");
+                "Total starting share of full health from Bonemass on, divided equally between twins: " +
+                "Bonemass, Moder, Yagluth, the Queen, Fader and Kall. 0.25 means one at 25% or two at 12.5% each.");
             BaseBudget = Synced(cfg, waves, "BaseBudget", 20f, new AcceptableValueRange<float>(1f, 500f),
                 "Size of wave 1 for one player, in spawn points (a Greyling costs 1, a Troll 18).");
             BudgetGrowth = Synced(cfg, waves, "BudgetGrowth", 1.15f, new AcceptableValueRange<float>(1f, 2f),
@@ -376,6 +382,9 @@ namespace ValhallaGauntlet
                 StarChancePerWave = StarChancePerWave.Value,
                 MaxLevel = MaxStars.Value + 1,
                 BossWaves = BossWaves.Value,
+                TwinBossChance = TwinBossChance.Value,
+                BossHealth = BossHealth.Value,
+                LateBossHealth = LateBossHealth.Value,
                 RagnarokEvery = RagnarokEvery.Value,
                 RagnarokBiomes = RagnarokBiomes.Value,
                 WavesPerTier = WavesPerTier.Value,
