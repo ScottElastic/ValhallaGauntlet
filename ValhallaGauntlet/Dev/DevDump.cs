@@ -93,8 +93,56 @@ namespace ValhallaGauntlet
                 sb.AppendLine("# environments (for the Blizzard and Rain curses)");
                 EnvMan env = EnvMan.instance ? EnvMan.instance : PrefabManager.Cache.GetPrefabs(typeof(EnvMan)).Values.OfType<EnvMan>().FirstOrDefault();
                 sb.AppendLine(env
-                    ? string.Join(", ", env.m_environments.Select(e => $"{e.m_name}{(e.m_isFreezing ? " (freezing)" : e.m_isCold ? " (cold)" : "")}{(e.m_isWet ? " (wet)" : "")}"))
+                    ? string.Join(", ", env.m_environments.Select(e => $"{e.m_name}{(e.m_isFreezing ? " (freezing)" : e.m_isCold ? " (cold)" : "")}{(e.m_isWet ? " (wet)" : "")}{(e.m_alwaysDark ? " (dark)" : "")}"))
                     : "EnvMan not found at the main menu");
+                if (env)
+                {
+                    sb.AppendLine("# biome music: biome | morning | day | evening | night");
+                    foreach (BiomeEnvSetup biome in env.m_biomes)
+                    {
+                        sb.AppendLine($"{biome.m_biome} | {biome.m_musicMorning} | {biome.m_musicDay} | {biome.m_musicEvening} | {biome.m_musicNight}");
+                    }
+                }
+
+                sb.AppendLine("# music: name | loop | clips");
+                MusicMan music = MusicMan.instance ? MusicMan.instance : PrefabManager.Cache.GetPrefabs(typeof(MusicMan)).Values.OfType<MusicMan>().FirstOrDefault();
+                if (music)
+                {
+                    foreach (MusicMan.NamedMusic m in music.m_music)
+                    {
+                        sb.AppendLine($"{m.m_name} | {m.m_loop} | {string.Join(", ", (m.m_clips ?? new AudioClip[0]).Where(c => c).Select(c => c.name))}");
+                    }
+                }
+                else
+                {
+                    sb.AppendLine("MusicMan not found at the main menu");
+                }
+
+                sb.AppendLine("# sounds: prefab | clips");
+                foreach (ZSFX sfx in PrefabManager.Cache.GetPrefabs(typeof(ZSFX)).Values.OfType<ZSFX>().OrderBy(s => s.name))
+                {
+                    sb.AppendLine($"{sfx.name} | {string.Join(", ", (sfx.m_audioClips ?? new AudioClip[0]).Where(c => c).Select(c => c.name))}");
+                }
+
+                sb.AppendLine("# networked prefabs that might stand in for a rune stone, bell or horn");
+                var lookFor = new System.Text.RegularExpressions.Regex("rune|bell|gong|horn|statue|stone|totem|altar|vegvisir|marker|sign|drum",
+                    System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                foreach (ZNetView nview in PrefabManager.Cache.GetPrefabs(typeof(ZNetView)).Values.OfType<ZNetView>().OrderBy(n => n.name))
+                {
+                    if (!lookFor.IsMatch(nview.name)) continue;
+                    string comps = string.Join(", ", nview.GetComponents<Component>().Select(c => c.GetType().Name)
+                        .Where(n => n != "Transform" && n != "ZNetView"));
+                    sb.AppendLine($"{nview.name}: {comps} | {ArenaCommand.DescribeBounds(nview.gameObject)}");
+                }
+
+                sb.AppendLine("# effects that might do for a horn, cheer or coins");
+                var effects = new System.Text.RegularExpressions.Regex("horn|cheer|victor|bell|gong|coin|firework|levelup|offering|activat|spawn|GP_|raid|event",
+                    System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                foreach (ZNetView nview in PrefabManager.Cache.GetPrefabs(typeof(ZNetView)).Values.OfType<ZNetView>().OrderBy(n => n.name))
+                {
+                    if (!nview.name.StartsWith("fx_") && !nview.name.StartsWith("vfx_") && !nview.name.StartsWith("sfx_")) continue;
+                    if (effects.IsMatch(nview.name)) sb.AppendLine(nview.name);
+                }
 
                 sb.AppendLine("# Player prefab");
                 GameObject player = PrefabManager.Instance.GetPrefab("Player");

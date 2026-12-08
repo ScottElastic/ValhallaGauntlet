@@ -20,6 +20,13 @@ namespace ValhallaGauntlet.Run
     /// - Ice Rink, Moon Gravity, Yeet and Gale change how everything in the arena moves, creatures
     ///   too. Gale also turns the game's own wind on games near the arena to blow the way it pushes.
     /// - Delicious points every arena creature at one fighter.
+    /// - Glass Cannon doubles every hit on a fighter or an arena creature; Vampire drains the
+    ///   fighters' health and heals them for a share of what they hit for.
+    /// - Blackout turns games near the arena to a dark night of their own (a weather made here,
+    ///   from the game's clear night, darker); the world's clock isn't touched.
+    /// - Mirror flips this game's picture left to right while its player is in the arena.
+    /// - Floor is Lava burns everything this game simulates that's standing on the arena's
+    ///   ground while the floor is lava, on a clock every game shares.
     /// </summary>
     internal class CurseEffects : MonoBehaviour
     {
@@ -68,6 +75,50 @@ namespace ValhallaGauntlet.Run
         private static readonly string[] BlizzardWeather = { "SnowStorm", "Twilight_SnowStorm", "Snow" };
         private static readonly string[] RainWeather = { "ThunderStorm", "Rain", "LightRain" };
 
+        /// <summary>Blackout: the weather made for it, and the game's own it's made from.</summary>
+        private const string BlackoutWeatherName = "ValhallaGauntlet_Blackout";
+        private static readonly string[] BlackoutBase = { "Clear", "Twilight_Clear", "Misty" };
+
+        /// <summary>Blackout: how much of the clear night's light is left.</summary>
+        private const float BlackoutLight = 0.45f;
+
+        /// <summary>Vampire: share of most health drained a second, never below <see cref="VampireFloor"/> of it.</summary>
+        private const float VampireDrain = 0.015f;
+        private const float VampireFloor = 0.25f;
+
+        /// <summary>Vampire: share of the damage a fighter's hit does that heals them.</summary>
+        private const float VampireBite = 0.33f;
+        private const float VampireTick = 0.5f;
+
+        /// <summary>Floor is Lava: seconds from one lava to the next, of lava, and of warning before it.</summary>
+        private const float LavaCycle = 18f;
+        private const float LavaSeconds = 4f;
+        private const float LavaWarning = 3f;
+
+        /// <summary>Floor is Lava: no lava this soon after the curse starts.</summary>
+        private const float LavaGrace = 6f;
+
+        /// <summary>Floor is Lava: share of most health burned each tick on the floor (half for a boss).</summary>
+        private const float LavaBurn = 0.02f;
+        private const float LavaTick = 0.5f;
+
+        /// <summary>What the floor is doing, for the screen.</summary>
+        public enum LavaState
+        {
+            None,
+            Warning,
+            Lava,
+        }
+
+        /// <summary>Floor is Lava, as this game's player sees it: nothing away from the arena.</summary>
+        public static LavaState LocalLava { get; private set; }
+
+        private static double lavaStartedAt = double.NegativeInfinity;
+        private static float lavaTickAt;
+        private static float vampireTickAt;
+        private static int terrainLayer = -1;
+        private static MirrorView mirror;
+
         private static readonly HashSet<Curse> active = new HashSet<Curse>();
         private static ZDOID bait = ZDOID.None;
         private static Vector3 center;
@@ -91,6 +142,7 @@ namespace ValhallaGauntlet.Run
         /// <summary>A new world session: no curses.</summary>
         public static void Reset()
         {
+            if (mirror) mirror.enabled = false;
             active.Clear();
             bait = ZDOID.None;
             heardAt = float.NegativeInfinity;
@@ -99,9 +151,13 @@ namespace ValhallaGauntlet.Run
             windForced = false;
             hiccupAt.Clear();
             baitCharacter = null;
+            LocalLava = LavaState.None;
+            lavaStartedAt = double.NegativeInfinity;
+            lavaTickAt = vampireTickAt = 0f;
+            mirror = null;
         }
 
-        public static void Receive(List<Curse> curses, ZDOID newBait, Vector3 arenaCenter)
+        public static void Receive(List<Curse> curses, ZDOID newBait, Vector3 arenaCenter, double lavaStart)
         {
             foreach (Curse curse in new List<Curse>(active))
             {
@@ -115,6 +171,7 @@ namespace ValhallaGauntlet.Run
 
             active.Clear();
             foreach (Curse curse in curses) active.Add(curse);
+            lavaStartedAt = lavaStart;
             if (bait != newBait) baitLookup = 0f;
             bait = newBait;
             heardAt = Time.time;
@@ -186,11 +243,14 @@ namespace ValhallaGauntlet.Run
 
             UpdateWeather();
             UpdateWind();
+            UpdateMirror();
+            UpdateLava();
 
             Player player = Player.m_localPlayer;
             if (active.Count == 0 || !player) return;
 
             if (Has(Curse.Hiccups)) UpdateHiccups();
+            if (Has(Curse.Vampire)) UpdateVampire();
             if (!Subject(player)) return;
             if (Has(Curse.Butterfingers)) UpdateButterfingers(player);
         }
@@ -217,6 +277,7 @@ namespace ValhallaGauntlet.Run
             {
                 if (Has(Curse.Blizzard)) want = Weather(BlizzardWeather);
                 else if (Has(Curse.Rain)) want = Weather(RainWeather);
+                else if (Has(Curse.Blackout)) want = BlackoutWeather(env);
             }
 
             if (want == forcedWeather) return;
@@ -301,6 +362,128 @@ namespace ValhallaGauntlet.Run
             }
 
             return null;
+        }
+
+        // ---- Blackout
+
+        /// <summary>
+        /// Blackout's weather: the game's clear night, darker still, and dark all day. It's made
+        /// once on each game that needs it. Only the light changes: the world's clock goes on, so
+        /// nothing else in the world thinks it's night.
+        /// </summary>
+        private static string BlackoutWeather(EnvMan env)
+        {
+            if (env.GetEnv(BlackoutWeatherName) != null) return BlackoutWeatherName;
+            string from = Weather(BlackoutBase);
+            EnvSetup source = from != null ? env.GetEnv(from) : null;
+            if (source == null) return null;
+
+            EnvSetup dark = source.Clone();
+            dark.m_name = BlackoutWeatherName;
+            dark.m_default = false;
+            dark.m_alwaysDark = true;
+            dark.m_isCold = dark.m_isColdAtNight = dark.m_isFreezing = dark.m_isFreezingAtNight = dark.m_isWet = false;
+            dark.m_ambColorDay = dark.m_ambColorNight = source.m_ambColorNight * BlackoutLight;
+            dark.m_sunColorMorning = dark.m_sunColorEvening = dark.m_sunColorDay = dark.m_sunColorNight = source.m_sunColorNight * BlackoutLight;
+            dark.m_fogColorMorning = dark.m_fogColorEvening = dark.m_fogColorDay = dark.m_fogColorNight = source.m_fogColorNight * BlackoutLight;
+            dark.m_fogColorSunMorning = dark.m_fogColorSunEvening = dark.m_fogColorSunDay = dark.m_fogColorSunNight = source.m_fogColorSunNight * BlackoutLight;
+            dark.m_fogDensityMorning = dark.m_fogDensityEvening = dark.m_fogDensityDay = dark.m_fogDensityNight = source.m_fogDensityNight;
+            dark.m_lightIntensityDay = dark.m_lightIntensityNight = source.m_lightIntensityNight * BlackoutLight;
+            dark.m_auroraIntensityMorning = dark.m_auroraIntensityEvening = dark.m_auroraIntensityDay = dark.m_auroraIntensityNight = 0f;
+            dark.m_cloudOpacityMorning = dark.m_cloudOpacityEvening = dark.m_cloudOpacityDay = dark.m_cloudOpacityNight = Mathf.Max(source.m_cloudOpacityNight, 0.8f);
+            env.AppendEnvironment(dark);
+            return BlackoutWeatherName;
+        }
+
+        // ---- Mirror
+
+        /// <summary>Mirror: this game's picture flips while its player is in the cursed arena.</summary>
+        private static void UpdateMirror()
+        {
+            Player player = Player.m_localPlayer;
+            bool want = Has(Curse.Mirror) && player && InCursedArea(player.transform.position);
+            if (!want && !mirror) return;
+            if (!mirror)
+            {
+                Camera camera = GameCamera.instance ? GameCamera.instance.m_camera : null;
+                if (!camera) return;
+                mirror = camera.GetComponent<MirrorView>();
+                if (!mirror) mirror = camera.gameObject.AddComponent<MirrorView>();
+            }
+
+            if (mirror.enabled != want) mirror.enabled = want;
+        }
+
+        // ---- Vampire
+
+        /// <summary>Vampire: the player and the bots this game runs lose health, down to a quarter of it.</summary>
+        private static void UpdateVampire()
+        {
+            if (Time.time < vampireTickAt) return;
+            vampireTickAt = Time.time + VampireTick;
+            foreach (Character c in Character.GetAllCharacters())
+            {
+                if (c != Player.m_localPlayer && !GauntletBot.IsBot(c)) continue;
+                if (!Subject(c)) continue;
+                float most = c.GetMaxHealth();
+                float floor = most * VampireFloor;
+                float health = c.GetHealth();
+                if (health <= floor) continue;
+                c.SetHealth(Mathf.Max(floor, health - most * VampireDrain * VampireTick));
+            }
+        }
+
+        // ---- Floor is Lava
+
+        /// <summary>
+        /// Floor is Lava: what the floor is doing (from the world's clock, so every game agrees),
+        /// and on lava, a burn twice a second for everything this game runs that's on the ground.
+        /// </summary>
+        private static void UpdateLava()
+        {
+            LocalLava = LavaState.None;
+            if (!Has(Curse.FloorIsLava)) return;
+
+            LavaState now = LavaNow();
+            Player player = Player.m_localPlayer;
+            if (player && NearArena(player.transform.position)) LocalLava = now;
+            if (now != LavaState.Lava || Time.time < lavaTickAt) return;
+            lavaTickAt = Time.time + LavaTick;
+
+            foreach (Character c in new List<Character>(Character.GetAllCharacters()))
+            {
+                if (!Subject(c) || !c.IsOnGround() || c.IsFlying() || c.IsSwimming() || !OnFloor(c)) continue;
+                var hit = new HitData { m_point = c.transform.position + Vector3.up * 0.3f, m_dir = Vector3.up };
+                hit.m_damage.m_fire = c.GetMaxHealth() * LavaBurn * (c.IsBoss() ? 0.5f : 1f);
+                c.Damage(hit);
+            }
+        }
+
+        /// <summary>
+        /// The lava's clock: a warning, then lava, every <see cref="LavaCycle"/> seconds. A lava
+        /// whose warning began before the curse had been on <see cref="LavaGrace"/> seconds
+        /// doesn't come, so there's always a warning first.
+        /// </summary>
+        private static LavaState LavaNow()
+        {
+            double clock = ZNet.instance ? ZNet.instance.GetTimeSeconds() : Time.time;
+            float phase = (float)(clock % LavaCycle);
+            float warnAt = LavaCycle - LavaSeconds - LavaWarning;
+            if (phase < warnAt) return LavaState.None;
+            // Use the host's start time, not when this client first received the curse. Otherwise
+            // delivery latency can make different clients skip different entire lava cycles.
+            double warnedSince = clock - phase + warnAt;
+            if (warnedSince < lavaStartedAt + LavaGrace) return LavaState.None;
+            return phase >= LavaCycle - LavaSeconds ? LavaState.Lava : LavaState.Warning;
+        }
+
+        /// <summary>Standing on the ground itself, not on a piece (a wall, a column, a step).</summary>
+        private static bool OnFloor(Character c)
+        {
+            Collider ground = c.GetLastGroundCollider();
+            if (!ground) return false;
+            if (terrainLayer < 0) terrainLayer = LayerMask.NameToLayer("terrain");
+            return ground.gameObject.layer == terrainLayer || ground.GetComponentInParent<Heightmap>() != null;
         }
 
         // ---- Hiccups
@@ -560,5 +743,59 @@ namespace ValhallaGauntlet.Run
                 canSeeTarget = true;
             }
         }
+
+        /// <summary>
+        /// Glass Cannon and Vampire, on the game that takes the hit. Glass Cannon doubles every
+        /// hit on a fighter or an arena creature in the cursed arena. Vampire heals the fighter who
+        /// hit an arena creature for a share of the health it took.
+        /// </summary>
+        [HarmonyPatch(typeof(Character), nameof(Character.RPC_Damage))]
+        private static class CursedHits
+        {
+            private static void Prefix(Character __instance, object[] __args, out float __state)
+            {
+                __state = -1f;
+                if (!Has(Curse.GlassCannon) && !Has(Curse.Vampire)) return;
+                HitData hit = __args.Length > 1 ? __args[1] as HitData : null;
+                if (hit == null || hit.m_attacker.IsNone()) return;
+                ZNetView nview = __instance.m_nview;
+                if (!nview || !nview.IsValid() || !nview.IsOwner() || __instance.IsDead()) return;
+                if (!InCursedArea(__instance.transform.position)) return;
+
+                bool fighter = __instance.IsPlayer() || GauntletBot.IsBot(__instance);
+                bool creature = !fighter && GauntletSpawner.GetRunId(__instance) != 0;
+                if (!fighter && !creature) return;
+                if (Has(Curse.GlassCannon)) hit.ApplyModifier(2f);
+                if (Has(Curse.Vampire) && creature) __state = __instance.GetHealth();
+            }
+
+            private static void Postfix(Character __instance, object[] __args, float __state)
+            {
+                if (__state <= 0f) return;
+                HitData hit = __args[1] as HitData;
+                if (hit == null) return;
+
+                ZNetView nview = __instance.m_nview;
+                float after = nview && nview.IsValid() ? Mathf.Max(0f, __instance.GetHealth()) : 0f;
+                float dealt = __state - after;
+                if (dealt <= 0f) return;
+
+                GameObject go = ZNetScene.instance ? ZNetScene.instance.FindInstance(hit.m_attacker) : null;
+                Character attacker = go ? go.GetComponent<Character>() : null;
+                if (!attacker || attacker.IsDead() || (!attacker.IsPlayer() && !GauntletBot.IsBot(attacker))) return;
+                if (!InCursedArea(attacker.transform.position)) return;
+                attacker.Heal(dealt * VampireBite, true);
+            }
+        }
+    }
+
+    /// <summary>Mirror: flips the camera's finished picture left to right. The HUD is drawn after it, so it reads as usual.</summary>
+    internal class MirrorView : MonoBehaviour
+    {
+        private static readonly Vector2 Flip = new Vector2(-1f, 1f);
+        private static readonly Vector2 Shift = new Vector2(1f, 0f);
+
+        private void OnRenderImage(RenderTexture source, RenderTexture destination) =>
+            Graphics.Blit(source, destination, Flip, Shift);
     }
 }

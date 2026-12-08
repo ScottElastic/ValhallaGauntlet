@@ -50,6 +50,17 @@ namespace ValhallaGauntlet.Run
         /// <summary>Seconds at most until the wave's next group comes out; below 0, no more to come.</summary>
         public float NextGroupSeconds = -1f;
 
+        /// <summary>The wave's biome, as a tier (0 = the Meadows): picks the music.</summary>
+        public int Tier;
+
+        /// <summary>The arena's centre, so a game knows when its player is near it.</summary>
+        public Vector3 Center;
+
+        /// <summary>In an intermission: fighters who have rung the ready bell, and how many it takes.</summary>
+        public int Ready;
+
+        public int ReadyNeeded;
+
         public ZPackage Write()
         {
             var pkg = new ZPackage();
@@ -72,6 +83,10 @@ namespace ValhallaGauntlet.Run
             pkg.Write(Fighters);
             pkg.Write((int)Difficulty);
             pkg.Write(NextGroupSeconds);
+            pkg.Write(Tier);
+            pkg.Write(Center);
+            pkg.Write(Ready);
+            pkg.Write(ReadyNeeded);
             return pkg;
         }
 
@@ -96,6 +111,10 @@ namespace ValhallaGauntlet.Run
             Fighters = pkg.ReadInt(),
             Difficulty = (Difficulty)pkg.ReadInt(),
             NextGroupSeconds = pkg.ReadSingle(),
+            Tier = pkg.ReadInt(),
+            Center = pkg.ReadVector3(),
+            Ready = pkg.ReadInt(),
+            ReadyNeeded = pkg.ReadInt(),
         };
     }
 
@@ -226,6 +245,7 @@ namespace ValhallaGauntlet.Run
     internal static class GauntletScore
     {
         public const string HitRpc = "ValhallaGauntlet_Hit";
+        private const string TreasureDeathRpc = "ValhallaGauntlet_TreasureDeath";
 
         /// <summary>The highest wave beaten in an arena on Normal, kept on its table, and who beat it.</summary>
         private static readonly int BestWaveKey = "ValhallaGauntlet.BestWave".GetStableHashCode();
@@ -279,17 +299,51 @@ namespace ValhallaGauntlet.Run
             ZRoutedRpc.instance.Register<ZPackage>(HitRpc, (sender, pkg) =>
             {
                 if (!ZNet.instance || !ZNet.instance.IsServer() || !GauntletRun.Instance) return;
-                GauntletRun.Instance.RecordHit(pkg.ReadZDOID(), pkg.ReadInt(), pkg.ReadSingle(), pkg.ReadBool());
+                GauntletRun.Instance.RecordHit(pkg.ReadZDOID(), pkg.ReadZDOID(), pkg.ReadInt(), pkg.ReadSingle(), pkg.ReadBool());
+            });
+            ZRoutedRpc.instance.Register<ZPackage>(TreasureDeathRpc, (sender, pkg) =>
+            {
+                ZNet net = ZNet.instance;
+                if (!net || !net.IsServer() || !GauntletRun.Instance || net.GetPeer(sender) == null) return;
+                ZDOID victim = pkg.ReadZDOID();
+                int run = pkg.ReadInt();
+                if (victim.IsNone() || run == 0) return;
+
+                // The owner reports before destroying the creature, but its deletion can arrive
+                // first. Check ownership while that evidence still exists; the run also accepts
+                // only its exact outstanding runner and pays once.
+                ZDO zdo = ZDOMan.instance?.GetZDO(victim);
+                if (zdo != null && (zdo.GetOwner() != sender || zdo.GetInt(GauntletSpawner.RunKey) != run)) return;
+                GauntletRun.Instance.RecordTreasureDeath(victim, run);
             });
         }
 
-        private static void Report(ZDOID attacker, int run, float damage, bool kill)
+        /// <summary>A real runner death, including damage over time and environmental damage with no attacker.</summary>
+        public static void ReportTreasureDeath(ZDOID victim, int run)
+        {
+            ZNet net = ZNet.instance;
+            if (!net || victim.IsNone() || run == 0) return;
+            if (net.IsServer())
+            {
+                if (GauntletRun.Instance) GauntletRun.Instance.RecordTreasureDeath(victim, run);
+                return;
+            }
+
+            ZNetPeer server = net.GetServerPeer();
+            if (server == null || ZRoutedRpc.instance == null) return;
+            var pkg = new ZPackage();
+            pkg.Write(victim);
+            pkg.Write(run);
+            ZRoutedRpc.instance.InvokeRoutedRPC(server.m_uid, TreasureDeathRpc, pkg);
+        }
+
+        private static void Report(ZDOID attacker, ZDOID victim, int run, float damage, bool kill)
         {
             ZNet net = ZNet.instance;
             if (!net) return;
             if (net.IsServer())
             {
-                if (GauntletRun.Instance) GauntletRun.Instance.RecordHit(attacker, run, damage, kill);
+                if (GauntletRun.Instance) GauntletRun.Instance.RecordHit(attacker, victim, run, damage, kill);
                 return;
             }
 
@@ -297,6 +351,7 @@ namespace ValhallaGauntlet.Run
             if (server == null || ZRoutedRpc.instance == null) return;
             var pkg = new ZPackage();
             pkg.Write(attacker);
+            pkg.Write(victim);
             pkg.Write(run);
             pkg.Write(damage);
             pkg.Write(kill);
@@ -308,6 +363,7 @@ namespace ValhallaGauntlet.Run
             public float Health;
             public int Run;
             public bool Joined;
+            public ZDOID Id;
         }
 
         /// <summary>
@@ -327,6 +383,7 @@ namespace ValhallaGauntlet.Run
                 if (__state.Run == 0) return;
                 __state.Health = __instance.GetHealth();
                 __state.Joined = GauntletSpawner.IsJoined(__instance);
+                __state.Id = nview.GetZDO().m_uid;
             }
 
             private static void Postfix(Character __instance, object[] __args, Before __state)
@@ -342,7 +399,7 @@ namespace ValhallaGauntlet.Run
                 bool kill = (gone || after <= 0f) && !__state.Joined;
                 float damage = __state.Health - after;
                 if (damage <= 0f && !kill) return;
-                Report(hit.m_attacker, __state.Run, damage, kill);
+                Report(hit.m_attacker, __state.Id, __state.Run, damage, kill);
             }
         }
     }

@@ -1,5 +1,42 @@
 # Changelog
 
+## 0.7.0 (Rune stone, ready bell, treasure and five more curses)
+
+- **Rune stone:** start a run without the console, on the difficulty displayed beside the
+  armory gate. E starts, Shift+E cycles difficulties while idle, and Shift+E twice within five
+  seconds ends an active run. The stone shows the arena's record for the selected difficulty.
+- **Ready bell:** during a break, each living player can ring the bell by the gate. Once all
+  have rung, the countdown shortens to five seconds (`3 - Timing / ReadySeconds`). Bots are
+  always ready. The bell and HUD show how many players are ready.
+- **Empty-arena warning:** living fighters outside the walls are warned before the run ends
+  because nobody is left inside.
+- **Sound and music:** a generated war horn at wave start and victory call at wave end; a bell
+  sound when the ready bell is rung; biome music for the current wave and boss music on boss
+  waves. `11 - Sound` has per-player `ArenaMusic`, `Horns` and `HornVolume` settings.
+- **Golden Fuling:** a glowing gold treasure runner that flees and never attacks. From wave 2,
+  it has a 25% chance to appear partway through a wave. Kill it within 30 seconds for bonus
+  spoils; otherwise it escapes. It is not required to clear the wave and vanishes at wave end.
+  The hoard has two items per fighter (at least three), with a 50% chance per item of upgraded
+  gear. Tune its `Chance`, `FirstWave` and `Seconds` in `10 - Golden Fuling`.
+- **Five more curses** bring the total to sixteen:
+  - **Glass Cannon:** hits on fighters and arena creatures do double damage.
+  - **Blackout:** dark night over the arena, with torches on the table before the wave.
+  - **Mirror:** the world is mirrored horizontally while the HUD stays readable.
+  - **Vampire:** fighters lose 1.5% of maximum health per second, down to 25%; hits on arena
+    creatures heal the attacker by 33% of damage dealt.
+  - **Floor is Lava:** every 18 seconds, ground contact burns for four seconds after a
+    three-second warning. Jumping or standing on cover avoids it; monsters burn too.
+  - Force them with `arena curse glass`, `dark`, `mirror`, `vampire` or `lava`. Each has its
+    own switch in `9 - Curse list`. Blackout shares the one-weather-curse limit with Rain
+    and Blizzard.
+- **Upgrade:** run `arena rebuild` once in an older arena to add the rune stone and bell.
+- **Roadmap:** the root `ROADMAP.md` records the next features in priority order and the
+  ideas deferred from this feature pass.
+- **Reliability:** validate nearby rune-stone and bell callers, recalculate readiness after
+  disconnects, pay confirmed treasure kills before wave cleanup, release runner materials,
+  clear Mirror on session reset, synchronize lava's grace period and darken Blackout at dawn
+  and dusk as well as day and night.
+
 ## 0.6.0 (Harpoons, curses, Easy and the break room)
 
 - **Harpooned waves:** chained waves are now called harpooned waves.

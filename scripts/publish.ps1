@@ -40,15 +40,15 @@ if ($Target -eq 'Debug') {
 }
 
 if ($Target -eq 'Release') {
-    $staging = Join-Path $TargetPath 'thunderstore'
-    if (Test-Path $staging) { Remove-Item $staging -Recurse -Force }
-    New-Item -Type Directory -Path (Join-Path $staging 'plugins') -Force | Out-Null
-
-    Copy-Item -Path (Join-Path $ProjectPath 'Package\manifest.json') -Destination $staging
-    Copy-Item -Path (Join-Path $ProjectPath 'Package\icon.png') -Destination $staging
-    Copy-Item -Path (Join-Path $ProjectPath 'README.md') -Destination $staging
-    Copy-Item -Path (Join-Path $ProjectPath 'CHANGELOG.md') -Destination $staging
-    Copy-Item -Path (Join-Path $TargetPath $TargetAssembly) -Destination (Join-Path $staging 'plugins')
+    # Write directly from the build inputs. Staging adds enough path depth to break
+    # Windows PowerShell's Copy-Item in long checkouts, producing a file named plugins.
+    $entries = @{
+        'manifest.json' = (Join-Path $ProjectPath 'Package\manifest.json')
+        'icon.png' = (Join-Path $ProjectPath 'Package\icon.png')
+        'README.md' = (Join-Path $ProjectPath 'README.md')
+        'CHANGELOG.md' = (Join-Path $ProjectPath 'CHANGELOG.md')
+        "plugins/$TargetAssembly" = (Join-Path $TargetPath $TargetAssembly)
+    }
 
     # Build the zip by hand: Windows PowerShell's Compress-Archive writes backslash paths,
     # which Thunderstore and mod managers don't handle reliably.
@@ -57,10 +57,8 @@ if ($Target -eq 'Release') {
     if (Test-Path $zip) { Remove-Item $zip -Force }
     $archive = [System.IO.Compression.ZipFile]::Open($zip, [System.IO.Compression.ZipArchiveMode]::Create)
     try {
-        $stagingFull = (Resolve-Path $staging).Path.TrimEnd('\') + '\'
-        Get-ChildItem $staging -Recurse -File | ForEach-Object {
-            $entry = $_.FullName.Substring($stagingFull.Length).Replace('\', '/')
-            [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $_.FullName, $entry)
+        foreach ($entry in $entries.GetEnumerator()) {
+            [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $entry.Value, $entry.Key)
         }
     }
     finally {

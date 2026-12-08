@@ -36,6 +36,16 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The game's Unity modules are built against netstandard 2.1; the horns use the audio one,
+         which won't compile against the net48 facade (2.0). Use the game's own. -->
+    <Reference Include="netstandard">
+      <HintPath>$(VALHEIM_MANAGED)/netstandard.dll</HintPath>
+      <SpecificVersion>False</SpecificVersion>
+      <Private>False</Private>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
     <None Include="README.md" />
     <None Include="CHANGELOG.md" />
     <None Include="Package\**" />

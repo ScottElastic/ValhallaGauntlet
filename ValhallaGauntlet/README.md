@@ -5,10 +5,12 @@ after wave of monsters pours through the gates. Some waves chain you all togethe
 cursed: drunk, on ice, swapping places. Between waves, the armory restocks with better gear,
 the dining table fills with food and meads, and the break room's hearth gets you Rested.
 
-**Status: 0.6.0, early development.** You can build the arena and run the gauntlet: waves,
+**Status: 0.7.0, early development.** You can build the arena and run the gauntlet: waves,
 bosses, an armory that restocks gear, staves and food, a spoils chest, stations to repair your
-gear, a break room to rest in, bots to fill out your team, harpooned waves and eleven curses. An
-on-screen display follows the wave, and a score screen sums up the run. Your own gear and
+gear, a break room to rest in, bots to fill out your team, harpooned waves and sixteen curses.
+Start at the rune stone, ring the ready bell to shorten breaks, and chase a Golden Fuling for
+bonus treasure. Horns and biome music follow the waves. An on-screen display follows the wave,
+and a score screen sums up the run. Your own gear and
 skills are put aside for the run, every skill is 100 while it lasts, and you get it all back
 when it ends.
 
@@ -24,9 +26,11 @@ console (F5) and type `arena build`. You get:
   (an armor stand and two item stands), a spoils chest, a barrel of Bukeperries, and a
   workbench, forge, black forge and galdr table for repairs. It doubles as a break room, with
   a hearth, rugs, a throne, a chair, a bench, banners, a maypole and a jack-o-turnip.
+- A rune stone and ready bell, one on either side of the armory gate.
 
 Built an arena with an older version? Stand within 150 m of it and type `arena rebuild` to
-rebuild it in place with the current layout. That's how an older arena gets the break room.
+rebuild it in place with the current layout. That's how an older arena gets the rune stone,
+ready bell and break room.
 
 Nothing in the arena can be damaged or taken apart with the hammer, and its fires never go
 out, not even in rain or wind. No wild creatures spawn inside it or within 20 m of its walls.
@@ -36,15 +40,20 @@ or a trader, in water, or where the ground inside the walls varies by more than 
 
 ## Running the gauntlet
 
-Gather everyone in the arena and have the host type `arena start` (or `arena start easy`,
-`arena start hard`). Everyone standing inside the walls (up to one player per gear station) is
-taken to the armory, with their own gear and skills put aside for the run (see below). Then,
-round after round:
+Gather everyone in the arena or armory and use the **rune stone** by the armory gate. Press E
+to start on the difficulty it shows, or Shift+E to cycle Easy, Normal and Hard. It also shows
+the arena's best wave for the selected difficulty. Any player can use it; starting a run needs
+no console or admin rights. During a run, Shift+E twice within five seconds ends it.
+
+The host can still type `arena start` (or `arena start easy`, `arena start hard`). Everyone
+in the arena or armory (up to one player per gear station) is taken to their station, with
+their own gear and skills put aside for the run (see below). Then, round after round:
 
 1. **Intermission.** The gate is open. Take your gear from your station: E on the armor stand
    takes what it wears or holds, hold E on a wall hook to take its weapon, E on items on the
    floor and table. Eat, drink, warm up by the hearth, get ready. The next wave starts after
-   90 seconds.
+   90 seconds. Ring the **ready bell** by the gate when you are ready: once every living
+   player has rung it, the countdown shortens to five seconds. Bots are always ready.
 2. **The wave.** The gate shuts and stays locked, and anyone still inside the armory is put out
    in front of it. The wave comes out of the pens in four groups, one at a time. The next group
    comes once you've nearly cleared the last one, or after 20 seconds at most.
@@ -66,10 +75,12 @@ beaten when its own monsters are, and whatever company is left goes with it.
 `arena start 4 hard`), or set what runs start on with `arena difficulty easy`. Each arena keeps
 a separate record for each difficulty.
 
-The run ends when nobody is left fighting inside the walls, or when the host types `arena stop`.
+The run ends when nobody is left fighting inside the walls for ten seconds, when the host
+types `arena stop`, or when a player ends it at the rune stone. Living fighters who have left
+the arena get a warning so they can return before that countdown runs out.
 
 **On screen.** During a run, a box at the top of the screen shows the wave and its biome. Under
-that is the countdown to the next wave, or the monsters left and your kills. Below that you see
+that is the countdown to the next wave and the ready count, or the monsters left and your kills. Below that you see
 whether the next wave is harpooned or cursed during an intermission. During a wave you see who
 you're chained to, the curse, who smells delicious and when the next swap is. The last line
 shows how many fighters are still standing when some are down.
@@ -129,10 +140,27 @@ wave is beaten.
 | Delicious | One fighter smells delicious and every monster goes for them. When they fall, it's the next one's turn. |
 | Musical Chairs | Every 30 seconds the fighters in the arena swap places. You get a 5-second warning. |
 | Gale | A howling wind pushes everyone along, monsters too: walk into it and you barely move, run with it and you fly. It comes slowly round the compass, so it's in your face, then at your back, then from the side. |
+| Glass Cannon | Hits on fighters and arena creatures do double damage. |
+| Blackout | A dark night falls over the arena. Use the braziers, or take a torch from the table before the wave. |
+| Mirror | The world is mirrored left to right, so turning and strafing feel reversed. The HUD stays readable. |
+| Vampire | Fighters lose 1.5% of maximum health per second, down to a quarter of it. Hits on arena creatures heal the attacker by 33% of the damage dealt. |
+| Floor is Lava | Every 18 seconds, the ground burns for four seconds after a three-second warning. Fighters and monsters on the ground take fire damage; jump or get onto cover to avoid it. |
 
 Delicious and Musical Chairs only come up with at least two fighters, and bots count.
 `9 - Curse list` in the config turns any curse off, and the host can curse the next wave with
-`arena curse <name>`.
+`arena curse <name>`. For the new curses, the short names are `glass`, `dark`, `mirror`,
+`vampire` and `lava`. Blizzard, Rain and Blackout cannot share the same wave.
+
+**Golden Fuling.** From wave 2 on, each wave has a 25% chance of a glowing gold Fuling appearing
+partway through. It runs away from fighters and never attacks. Kill it within 30 seconds to
+add bonus treasure to the spoils chest: two items per fighter, at least three in all, with a
+50% chance per item of upgraded gear. It is separate from the wave's required monsters; it
+vanishes if its time runs out or the wave ends first.
+
+**Sound and music.** A war horn marks each wave's start, and a victory call marks its defeat.
+Near the arena during a run, music follows the wave's biome, with the boss's music during boss
+waves. Each player can disable arena music or horns, or adjust horn volume, in `11 - Sound`.
+The game's own music and sound effects volume controls still apply.
 
 **The break room.** The armory counts as a warm shelter, roof or no roof. Stay in it between
 waves and you get Resting, then Rested. The hearth, rugs, seats and banners make Rested last
@@ -220,7 +248,8 @@ Open the console with F5 (start Valheim with `-console` to enable it).
 ## Configuration
 
 `BepInEx/config/com.valhallagauntlet.valheim.cfg`. The host's values apply to everyone, and
-only admins can change them in game.
+only admins can change them in game. The `11 - Sound` settings are the exception: each
+player chooses their own, and they are not synced from the host.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -246,7 +275,8 @@ only admins can change them in game.
 | `3 - Timing / GroupInterval` | 20 | Most seconds between groups. |
 | `3 - Timing / NextGroupWhenLeft` | 0.25 | The next group comes early once what's left in the arena is no more than this share of a group. |
 | `3 - Timing / MaxAlive` | 20 | Most of a wave's monsters in the arena at once. Company they bring, like the Elder's roots, doesn't count. |
-| `3 - Timing / WipeGraceSeconds` | 10 | Seconds with nobody alive in the arena before the run ends. |
+| `3 - Timing / WipeGraceSeconds` | 10 | Seconds with nobody alive in the arena before the run ends. Fighters outside the walls are warned. |
+| `3 - Timing / ReadySeconds` | 5 | Countdown once every living player has rung the ready bell; never lengthens a shorter countdown. |
 | `4 - Armory / FoodsPerPlayer` | 3 | Different foods on the table per player. |
 | `4 - Armory / EitrFoodsPerPlayer` | 2 | From the Mistlands on, different eitr foods per player on top of the usual food. |
 | `4 - Armory / ExtraMeadChance` | 0.35 | Chance per player of a bonus mead. |
@@ -268,7 +298,13 @@ only admins can change them in game.
 | `8 - Curses / DoubleCurseChance` | 0.2 | Chance that a cursed wave gets a second curse. |
 | `8 - Curses / MusicalChairsSeconds` | 30 | Musical Chairs: seconds between swaps. |
 | `8 - Curses / IceSlide` | 1.8 | Ice Rink: seconds to get two thirds of the way to full speed, or to a stop. Higher is slipperier. From a jog you glide about 4 m per second of it. |
-| `9 - Curse list / <curse>` | true | One setting per curse (`Blizzard`, `Rain`, `Hiccups`, `Drunk`, `Butterfingers`, `IceRink`, `MoonGravity`, `Yeet`, `Delicious`, `MusicalChairs`, `Gale`): false keeps it from coming up. `arena curse` can still force it. |
+| `9 - Curse list / <curse>` | true | One setting per curse (`Blizzard`, `Rain`, `Hiccups`, `Drunk`, `Butterfingers`, `IceRink`, `MoonGravity`, `Yeet`, `Delicious`, `MusicalChairs`, `Gale`, `GlassCannon`, `Blackout`, `Mirror`, `Vampire`, `FloorIsLava`): false keeps it from coming up. `arena curse` can still force it. |
+| `10 - Golden Fuling / Chance` | 0.25 | Chance of a treasure runner partway through a wave. 0 disables it. |
+| `10 - Golden Fuling / FirstWave` | 2 | First wave that can have a Golden Fuling. |
+| `10 - Golden Fuling / Seconds` | 30 | Time to kill it before it escapes. |
+| `11 - Sound / ArenaMusic` | true | Play the wave's biome or boss music near the arena during a run. Local to your game. |
+| `11 - Sound / Horns` | true | Play the wave-start horn and victory call. Local to your game. |
+| `11 - Sound / HornVolume` | 0.8 | Horn volume from 0 to 1, in addition to the game's sound effects volume. Local to your game. |
 
 ## License
 

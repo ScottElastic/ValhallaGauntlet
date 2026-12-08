@@ -116,7 +116,7 @@ namespace ValhallaGauntlet
         }
 
         /// <summary>What a difficulty does to the waves, in a sentence.</summary>
-        private static string DescribeDifficulty(Difficulty difficulty) => difficulty switch
+        internal static string DescribeDifficulty(Difficulty difficulty) => difficulty switch
         {
             Difficulty.Easy => $"Easy waves have {GauntletConfig.SizeFor(Difficulty.Easy):0%} of Normal's creatures, in smaller groups.",
             Difficulty.Hard => $"Hard waves have {GauntletConfig.SizeFor(Difficulty.Hard):0.##} times as many creatures, in bigger groups.",
