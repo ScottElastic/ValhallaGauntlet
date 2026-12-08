@@ -222,6 +222,7 @@ namespace ValhallaGauntlet.Run
                 });
                 GauntletChains.RegisterRpc();
                 GauntletCurses.RegisterRpc();
+                GauntletTraps.RegisterRpc();
                 GauntletScore.RegisterRpc();
                 Ui.GauntletHud.RegisterRpc();
                 Arena.ArenaProps.RegisterRpc();

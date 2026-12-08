@@ -167,6 +167,26 @@ namespace ValhallaGauntlet.Run
         /// <summary><c>arena chain none</c> asked for the next wave that's rolled not to be harpooned.</summary>
         private bool harpoonOff;
 
+        /// <summary>The coming wave's traps through the break, then the wave's own (see <see cref="TrapPlan"/>).</summary>
+        private readonly List<PlacedTrap> traps = new List<PlacedTrap>();
+
+        /// <summary>Traps <c>arena trap</c> asked for, for the next wave that's rolled.</summary>
+        private readonly List<TrapKind> forcedTraps = new List<TrapKind>();
+
+        /// <summary><c>arena trap none</c> asked for the next wave that's rolled to get no traps from the dice.</summary>
+        private bool trapsOff;
+
+        /// <summary>Whether the traps hurt: from the wave's start, on <see cref="GauntletTraps.Now"/>.</summary>
+        private bool trapsArmed;
+        private double trapsArmedAt;
+        private int trapTier;
+
+        /// <summary>Changes whenever the traps do, so every game knows to build them again. 0 before the first.</summary>
+        private int trapPlan;
+
+        /// <summary>The last traps announced, so a break with the same traps as the wave before doesn't say it again.</summary>
+        private string trapsAnnounced = "";
+
         private readonly System.Random rng = new System.Random();
 
         private ArenaSite site;
@@ -587,6 +607,82 @@ namespace ValhallaGauntlet.Run
             return string.Join("\n", lines.ToArray());
         }
 
+        /// <summary>
+        /// <c>arena trap [name|random|none]</c>: puts a trap in the next wave, keeps the dice's
+        /// traps off it, or lists the traps. During a break the coming wave gets it straight away;
+        /// otherwise the next wave that's rolled does.
+        /// </summary>
+        public string TrapNextWave(string arg)
+        {
+            if (string.IsNullOrEmpty(arg)) return TrapStatus();
+            if (!ZNet.instance || !ZNet.instance.IsServer()) return "Only the host can set the traps.";
+
+            string typed = arg.Trim().ToLowerInvariant();
+            bool intermission = Phase == RunPhase.Intermission;
+            if (typed == "none" || typed == "clear" || typed == "off")
+            {
+                forcedTraps.Clear();
+                if (!intermission)
+                {
+                    trapsOff = true;
+                    return IsActive ? "The next wave won't have traps." : "The first wave of the next run won't have traps.";
+                }
+
+                if (traps.Count == 0) return $"Wave {Wave} has no traps.";
+                ClearTraps();
+                trapsAnnounced = "";
+                Announce($"The traps are taken out of wave {Wave}.");
+                return $"Wave {Wave} has no traps now.";
+            }
+
+            TrapKind kind;
+            if (typed == "random") kind = TrapPlan.All[rng.Next(TrapPlan.All.Length)];
+            else if (!TrapPlan.TryParse(arg, out kind)) return $"There's no trap called '{arg}'. The traps: {TrapPlan.Names}.";
+
+            string name = TrapPlan.Name(kind);
+            if (!intermission)
+            {
+                forcedTraps.Add(kind);
+                return IsActive ? $"The next wave will have a {name}." : $"The first wave of the next run will have a {name}.";
+            }
+
+            if (!TrapPlan.TryAdd(traps, kind, rng)) return $"There's no room for another {name} in wave {Wave}.";
+            NewTraps();
+            trapsAnnounced = TrapPlan.Describe(traps);
+            Announce($"A {name} is added to wave {Wave}: {TrapPlan.Blurb(kind)}.");
+            return $"Wave {Wave}'s traps: {TrapPlan.Describe(traps)}.";
+        }
+
+        /// <summary><c>arena trap</c> with nothing after it: the traps, how many come, and what's coming.</summary>
+        private string TrapStatus()
+        {
+            TrapSettings s = GauntletConfig.ToTrapSettings();
+            var lines = new List<string>
+            {
+                "Traps: spike strips, fire vents and sweeping logs. They hurt monsters and fighters alike.",
+            };
+            if (!s.Enabled)
+            {
+                lines.Add("They're off in the config ('13 - Traps'), but 'arena trap <name>' still puts one in.");
+            }
+            else
+            {
+                string spikes = s.SpikeStrips > 0 ? TrapPlan.Count(TrapKind.Spikes, s.SpikeStrips) : "no spike strips";
+                string more = s.MaxTraps > 0
+                    ? $", and fire vents and sweeping logs: one at first, one more every {Mathf.Max(1, s.MoreEvery)} wave(s), up to {s.MaxTraps}"
+                    : "";
+                lines.Add($"From wave {s.FirstWave}: {spikes} on every wave{more} ('13 - Traps' in the config).");
+            }
+
+            if (traps.Count > 0) lines.Add(trapsArmed ? $"This wave: {TrapPlan.Describe(traps)}." : $"Wave {Wave}: {TrapPlan.Describe(traps)}.");
+            else if (Phase == RunPhase.Intermission) lines.Add($"Wave {Wave} has no traps.");
+            List<PlacedTrap> asked = forcedTraps.Select(k => new PlacedTrap(k, 0)).ToList();
+            if (asked.Count > 0) lines.Add($"Asked for, for the next wave: {TrapPlan.Describe(asked)}{(trapsOff ? " and no other trap" : "")}.");
+            else if (trapsOff) lines.Add("Asked for, for the next wave: no traps.");
+            lines.Add("Add a trap to the next wave with: arena trap <spikes|vent|log|random|none>");
+            return string.Join("\n", lines.ToArray());
+        }
+
         public string StopRun()
         {
             if (!IsActive) return "No run is on.";
@@ -626,6 +722,7 @@ namespace ValhallaGauntlet.Run
             if (activeCurses.Count > 0) timer += $" | CURSED: {GauntletCurses.List(activeCurses)}";
             else if (nextCurses.Count > 0 && Phase == RunPhase.Intermission) timer += $" | next wave cursed: {GauntletCurses.List(nextCurses)}";
             if (!bait.IsNone()) timer += $" | delicious: {baitName}";
+            if (traps.Count > 0) timer += trapsArmed ? $" | traps: {TrapPlan.Describe(traps)}" : $" | next wave's traps: {TrapPlan.Describe(traps)}";
             string paused = Paused ? " | PAUSED: the host is too far away to spawn" : "";
             if (queue.Count > 0 && Phase == RunPhase.Spawning) timer += $" | next group of {groupSize} within {Mathf.CeilToInt(Mathf.Max(0f, groupTimer))}s";
             string fighting = string.Join(", ", fighters.Select(f => f.Name + (f.InFight ? "" : " (out)")).ToArray());
@@ -689,6 +786,7 @@ namespace ValhallaGauntlet.Run
                 Maintain();
                 if (Chained) MaintainChains();
                 if (activeCurses.Count > 0) MaintainCurses();
+                if (traps.Count > 0) SendTraps();
                 SendHud();
             }
 
@@ -768,6 +866,7 @@ namespace ValhallaGauntlet.Run
             Jotunn.Logger.LogInfo($"{WavePlanner.Describe(CurrentPlan)} ({Difficulty}, sized for {count} fighter(s) in the fight, " +
                                   $"groups of {groupSize}, the next when {nextGroupWhenLeft} or fewer are left; run: {FighterNames()})");
 
+            ArmTraps();
             string cursed = StartHarpoon() + StartCurses();
             challengeTaken = acceptedCurse.HasValue && activeCurses.Contains(acceptedCurse.Value);
             if (!challengeTaken) curseReward = 0;
@@ -793,6 +892,7 @@ namespace ValhallaGauntlet.Run
         private void RollNextWave()
         {
             RollHarpoon();
+            RollTraps();
             RollCurses();
             OfferCurseVote();
             HandOutTorches();
@@ -1153,6 +1253,7 @@ namespace ValhallaGauntlet.Run
         private void AnnounceNextWave()
         {
             if (harpoonNext) Announce(HarpoonAnnouncement());
+            AnnounceTraps();
             AnnounceCurses();
             AnnounceCurseVote();
         }
@@ -1431,6 +1532,74 @@ namespace ValhallaGauntlet.Run
             bait = ZDOID.None;
             baitName = "";
             if (had && site != null) GauntletCurses.Send(activeCurses, bait, site.Center);
+        }
+
+        // ---- Traps (see TrapPlan; every game draws them and makes them hurt, see TrapEffects)
+
+        /// <summary>
+        /// The coming wave's traps, rolled at the start of the break: they show, harmless, until
+        /// the wave starts. <c>arena trap none</c> keeps the dice's off it; what <c>arena trap</c>
+        /// asked for comes on top.
+        /// </summary>
+        private void RollTraps()
+        {
+            bool off = trapsOff;
+            trapsOff = false;
+            List<PlacedTrap> rolled = TrapPlan.Roll(Wave, GauntletConfig.ToTrapSettings(), forcedTraps, off, rng);
+            forcedTraps.Clear();
+            bool had = traps.Count > 0;
+            traps.Clear();
+            traps.AddRange(rolled);
+            trapsArmed = false;
+            trapTier = WavePlanner.TierFor(Wave, GauntletConfig.ToWaveSettings(Difficulty));
+            if (traps.Count > 0 || had) NewTraps();
+        }
+
+        /// <summary>The traps are new: every game builds them again.</summary>
+        private void NewTraps()
+        {
+            trapPlan = rng.Next(1, int.MaxValue);
+            SendTraps();
+        }
+
+        private void SendTraps()
+        {
+            if (site != null) GauntletTraps.Send(site, traps, trapPlan, trapsArmed, trapsArmedAt, trapTier, GauntletConfig.TrapDamage.Value);
+        }
+
+        /// <summary>The wave starts: its traps work, after a few seconds' grace.</summary>
+        private void ArmTraps()
+        {
+            if (traps.Count == 0) return;
+            trapsArmed = true;
+            trapsArmedAt = GauntletTraps.Now;
+            if (CurrentPlan != null) trapTier = CurrentPlan.Tier;
+            SendTraps();
+            Jotunn.Logger.LogInfo($"Traps armed: {TrapPlan.Describe(traps)}, at tier {trapTier} x{GauntletConfig.TrapDamage.Value:0.##}.");
+        }
+
+        /// <summary>The run is over, or <c>arena trap none</c>: the traps go.</summary>
+        private void ClearTraps()
+        {
+            bool had = traps.Count > 0;
+            traps.Clear();
+            trapsArmed = false;
+            if (had) NewTraps();
+        }
+
+        /// <summary>The coming wave's traps, as announced: not again if they're what the last wave had.</summary>
+        private void AnnounceTraps()
+        {
+            if (traps.Count == 0)
+            {
+                trapsAnnounced = "";
+                return;
+            }
+
+            string described = TrapPlan.Describe(traps);
+            if (described == trapsAnnounced) return;
+            trapsAnnounced = described;
+            Announce(TrapPlan.Announcement(Wave, traps));
         }
 
         // ---- Chains (harpooned waves)
@@ -1887,6 +2056,7 @@ namespace ValhallaGauntlet.Run
             DespawnAll();
             FulingEscapes(null);
             LiftCurses();
+            ClearTraps();
             foreach (Fighter bot in fighters.Where(f => f.IsBot)) GauntletBot.Despawn(bot.Body);
             if (site != null)
             {
@@ -2060,6 +2230,9 @@ namespace ValhallaGauntlet.Run
             activeCurses.Clear();
             bait = ZDOID.None;
             baitName = "";
+            traps.Clear();
+            trapsArmed = false;
+            trapsAnnounced = "";
             queue.Clear();
             mobs.Clear();
             fighters.Clear();
