@@ -1,13 +1,12 @@
 # Changelog
 
-## Unreleased (Fallen fighters' gallery)
+## 0.11.0 (Fallen fighters' gallery)
 
 - Fallen fighters watch the rest of the wave from an overlook above the armory, a bounded
   free camera, or a living teammate's follow camera. Bots can be followed too.
 - Normal death and tombstones are preserved. Respawning resumes at the break or run end;
   a missing host heartbeat releases the gallery after six seconds of game time.
 - Works with existing arenas without rebuilding. Keyboard/mouse controls appear while watching.
-- Implementation builds successfully; in-game and multiplayer validation is still pending.
 
 ## 0.10.0 (Arena traps)
 

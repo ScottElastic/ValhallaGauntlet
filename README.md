@@ -32,6 +32,7 @@ ValhallaGauntlet/              the BepInEx plugin
     Breakroom.cs               the armory as a warm shelter, so players get Rested between waves (patches on Player cover and rest)
   Run/
     GauntletRun.cs             the round loop, run by the host: intermission, wave, restock, end
+    GauntletRun.Gallery.cs     the host's side of the gallery: who may watch, from where, and whom they can follow
     ArenaSite.cs               a built arena found in the world: layout, transforms, gate and stations
     ArenaGate.cs               opens, shuts and locks the armory gate (lock patch on Door.Interact)
     GauntletSpawner.cs         spawns wave creatures in the pens and keeps them arena creatures
@@ -46,6 +47,8 @@ ValhallaGauntlet/              the BepInEx plugin
     GauntletTraps.cs           the traps RPC: the host sends where they are and whether they're armed
     TrapEffects.cs             every game's side of the traps: draws and moves them, hurts what it owns that's in them
     TrapModels.cs              the traps' looks: the game's stakes, fire pit and logs, stripped to their looks
+    FallenGallery.cs           every game's side of the gallery: holds the respawn, the overlook, free and follow cameras
+    GalleryLease.cs            the host's short, ordered permission to watch; pure, no Unity
     GoldenFuling.cs            the treasure runner: fleeing AI, gold appearance and network tags
     GauntletSounds.cs          generated horns, bell and treasure effects, biome and boss music
     GauntletChains.cs          harpooned waves: the host's chain list, the pull on each game's own characters, the drawn line
@@ -66,7 +69,7 @@ ValhallaGauntlet/              the BepInEx plugin
     WavePlanner.cs             wave number -> spawn list; pure, no Unity
   Package/                     Thunderstore manifest + icon
 scripts/publish.ps1            post-build: deploy (Debug) or package (Release)
-tests/                         console test programs that need no game (CurseBallot.Tests, PerkSheet.Tests, TrapPlan.Tests)
+tests/                         console test programs that need no game (CurseBallot.Tests, PerkSheet.Tests, TrapPlan.Tests, GalleryLease.Tests)
 ```
 
 ## Setup
@@ -282,6 +285,7 @@ to `ValhallaGauntlet/bin/Release/`.
 8. The curse challenge: vote to take on an extra curse for treasure (0.8.0).
 9. Perks between waves, and perk picks for curses (0.9.0).
 10. Arena traps: spike strips, fire vents and sweeping logs (0.10.0).
+11. The fallen fighters' gallery: watch the rest of the wave when you fall (0.11.0).
 
 See [ROADMAP.md](ROADMAP.md) for the next features in priority order and the deferred ideas.
 
