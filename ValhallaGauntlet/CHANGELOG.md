@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.9.0 (Perks between waves)
+
+- **Perks:** every wave you beat earns each player a perk pick. Between waves, press P to open
+  the perk panel and take one of three perks. The offer stays until you pick, the next one comes
+  up straight away, and picks you don't spend carry over. Perks last the rest of the run, keep
+  through a reconnect, and go when the run ends. Bots don't take perks.
+- Ten perks, each takeable a few times: Berserker (+10% damage to the arena's monsters),
+  Thick Skin (8% less damage from them), Hearty (+15 health), Deep Lungs (+15 stamina), Second
+  Wind (stamina back 20% faster), Featherweight (10% less stamina use), Fleet-footed (+5% jog and
+  run speed), Bloodthirst (heal 4% of the damage you deal), Mending (1 health a second) and Eitr
+  Well (+25 eitr, from the Mistlands waves on).
+- **Curses pay in perks:** beating a wave with its curse challenge on gives everyone an extra
+  pick on top of the treasure, and every curse on a beaten wave (harpooned included) has a 25%
+  chance of paying off with one more pick for everyone. The HUD and the rune stone show the
+  challenge's full reward.
+- A run started past wave 1 begins with the picks the earlier waves would have earned.
+- The HUD shows your picks to spend. `arena perks` lists your perks, picks, health, stamina and
+  eitr, and the offer; `arena perk <1-3|name>` picks from the console. `arena status` and the
+  end-of-run log list everyone's perks.
+- Glass Cannon now doubles all of a hit's damage, including the plain damage that a few attacks
+  deal, which it used to leave alone.
+- New settings in `12 - Perks`: `Perks` (on), `PicksPerWave` (1), `ChallengePerkPicks` (1),
+  `CursePerkChance` (0.25), and each player's own `PerkKey` (P).
+
 ## 0.8.0 (The curse challenge)
 
 - **Curse challenge:** from wave 2, each break offers one extra curse on top of whatever the

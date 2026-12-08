@@ -1,7 +1,7 @@
 {
   "name": "ValhallaGauntlet",
   "description": "An arena horde mode: survive round after round in a walled arena with your friends, gearing up and resting between waves. Some waves chain you together, some are cursed: drunk, on ice. Everyone needs the mod.",
-  "version_number": "0.8.0",
+  "version_number": "0.9.0",
   "website_url": "https://github.com/ScottElastic/ValhallaGauntlet",
   "dependencies": [
     "denikson-BepInExPack_Valheim-5.4.2360",

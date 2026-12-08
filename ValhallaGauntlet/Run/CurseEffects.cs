@@ -765,7 +765,7 @@ namespace ValhallaGauntlet.Run
                 bool fighter = __instance.IsPlayer() || GauntletBot.IsBot(__instance);
                 bool creature = !fighter && GauntletSpawner.GetRunId(__instance) != 0;
                 if (!fighter && !creature) return;
-                if (Has(Curse.GlassCannon)) hit.ApplyModifier(2f);
+                if (Has(Curse.GlassCannon)) hit.m_damage.Modify(2f);
                 if (Has(Curse.Vampire) && creature) __state = __instance.GetHealth();
             }
 

@@ -5,14 +5,14 @@ after wave of monsters pours through the gates. Some waves chain you all togethe
 cursed: drunk, on ice, swapping places. Between waves, the armory restocks with better gear,
 the dining table fills with food and meads, and the break room's hearth gets you Rested.
 
-**Status: 0.8.0, early development.** You can build the arena and run the gauntlet: waves,
+**Status: 0.9.0, early development.** You can build the arena and run the gauntlet: waves,
 bosses, an armory that restocks gear, staves and food, a spoils chest, stations to repair your
 gear, a break room to rest in, bots to fill out your team, harpooned waves and sixteen curses.
-Start at the rune stone, ring the ready bell to shorten breaks, vote to take on an extra curse
-for treasure, and chase a Golden Fuling for bonus treasure. Horns and biome music follow the waves. An on-screen display follows the wave,
-and a score screen sums up the run. Your own gear and
-skills are put aside for the run, every skill is 100 while it lasts, and you get it all back
-when it ends.
+Start at the rune stone, ring the ready bell to shorten breaks, pick a perk after every wave
+you beat, vote to take on an extra curse for treasure and more perks, and chase a Golden Fuling
+for bonus treasure. Horns and biome music follow the waves. An on-screen display follows the
+wave, and a score screen sums up the run. Your own gear and skills are put aside for the run,
+every skill is 100 while it lasts, and you get it all back when it ends.
 
 ## The arena
 
@@ -83,7 +83,8 @@ the arena get a warning so they can return before that countdown runs out.
 that is the countdown to the next wave and the ready count, or the monsters left and your kills. Below that you see
 whether the next wave is harpooned or cursed during an intermission. During a wave you see who
 you're chained to, the curse, who smells delicious and when the next swap is. The last line
-shows how many fighters are still standing when some are down.
+shows how many fighters are still standing when some are down. When you have perk picks to
+spend, a yellow line says how many and which key opens the perk panel.
 
 **The score.** When the run ends, a score screen shows the waves beaten, the kills, the time,
 and each fighter's kills, damage and deaths. Each arena keeps its best wave and who reached it,
@@ -156,9 +157,33 @@ coming wave's own, announced with the rest of the wave and shown on the HUD. Wan
 rune stone by the gate (E) to vote for it, and E again to take your vote back. If more than half
 of the run's players who are alive at the arena are for it when the wave starts, the wave gets
 the curse too, and beating the wave puts one extra treasure per fighter (bots count) in the
-spoils chest. Not voting counts as no and a tie fails, so nobody is cursed without agreeing to
-it. Playing alone, it's your call. Leaving the arena, dying or disconnecting takes your vote
-with you.
+spoils chest and gives every player an extra perk pick. Not voting counts as no and a tie
+fails, so nobody is cursed without agreeing to it. Playing alone, it's your call. Leaving the
+arena, dying or disconnecting takes your vote with you.
+
+**Perks.** Every wave you beat earns each player a perk pick. Between waves, press P to open the
+perk panel and pick one of three perks; it stays on offer until you pick, and the next three
+come up as soon as you do. Picks you don't spend carry over to later breaks. Perks last the rest
+of the run and go when it ends; bots don't take them. Each perk can be taken a few times:
+
+| Perk | Each time you take it | Most times |
+| --- | --- | --- |
+| Berserker | +10% damage to the arena's monsters | 5 |
+| Thick Skin | 8% less damage from the arena's monsters | 4 |
+| Hearty | +15 health | 5 |
+| Deep Lungs | +15 stamina | 5 |
+| Second Wind | Stamina comes back 20% faster | 5 |
+| Featherweight | Everything costs 10% less stamina | 4 |
+| Fleet-footed | +5% jog and run speed | 4 |
+| Bloodthirst | Heal 4% of the damage you deal to the arena's monsters | 4 |
+| Mending | Heal 1 health a second | 3 |
+| Eitr Well | +25 eitr (offered from the Mistlands waves on) | 4 |
+
+Curses pay in perks too. Beat a wave with its curse challenge on and everyone gets an extra
+pick. Every curse on a beaten wave, harpooned included, also has a 25% chance to pay off with
+one more pick for everyone. A run started past wave 1 begins with the picks the waves before it
+would have earned. `arena perks` lists yours and what's on offer, and `arena perk 2` or
+`arena perk berserker` picks from the console.
 
 **Golden Fuling.** From wave 2 on, each wave has a 25% chance of a glowing gold Fuling appearing
 partway through. It runs away from fighters and never attacks. Kill it within 30 seconds to
@@ -246,6 +271,8 @@ Open the console with F5 (start Valheim with `-console` to enable it).
 | `arena skip` | Ends the intermission now, or abandons the current wave and moves to the next (the run then can't set the arena's record). Host only. |
 | `arena status` | Shows the wave, phase, monsters left, kills and fighters. |
 | `arena score` | Shows the last run's score screen again, or hides it. |
+| `arena perks` | Shows your perks, your picks to spend, your health, stamina and eitr, and the three perks on offer. |
+| `arena perk <1-3\|name>` | Picks a perk from the offer, like the perk panel does. Between waves only. |
 | `arena bots [count]` | Sets how many bots join the next run, or shows the count. Host only. |
 | `arena chain [none]` | Harpoons the next wave whatever the odds, or keeps the harpoon off it. Works before a run, during a wave or in the break before the wave. Host only. |
 | `arena curse [name\|random\|none]` | Curses the next wave whatever the odds (run it twice for two curses), picks a random curse, or keeps the curses off it (`none`, then a name, gives only that curse). Works before a run, during a wave or in the break before the wave. On its own it lists the curses and the odds. Host only. |
@@ -257,8 +284,8 @@ Open the console with F5 (start Valheim with `-console` to enable it).
 ## Configuration
 
 `BepInEx/config/com.valhallagauntlet.valheim.cfg`. The host's values apply to everyone, and
-only admins can change them in game. The `11 - Sound` settings are the exception: each
-player chooses their own, and they are not synced from the host.
+only admins can change them in game. The `11 - Sound` settings and `12 - Perks / PerkKey` are
+the exception: each player chooses their own, and they are not synced from the host.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -317,6 +344,11 @@ player chooses their own, and they are not synced from the host.
 | `11 - Sound / ArenaMusic` | true | Play the wave's biome or boss music near the arena during a run. Local to your game. |
 | `11 - Sound / Horns` | true | Play the wave-start horn and victory call. Local to your game. |
 | `11 - Sound / HornVolume` | 0.8 | Horn volume from 0 to 1, in addition to the game's sound effects volume. Local to your game. |
+| `12 - Perks / Perks` | true | Perks between waves. False turns picks, the panel and the perks off. |
+| `12 - Perks / PicksPerWave` | 1 | Perk picks each player earns for every wave beaten (0 to 3). |
+| `12 - Perks / ChallengePerkPicks` | 1 | Extra perk picks each player earns for beating a wave with its curse challenge on (0 to 3). |
+| `12 - Perks / CursePerkChance` | 0.25 | For each curse on a beaten wave (harpooned counts), the chance that it pays off with one more perk pick for everyone. 0 turns it off. |
+| `12 - Perks / PerkKey` | P | Opens and closes the perk panel between waves. Local to your game. |
 
 ## License
 

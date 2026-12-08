@@ -69,6 +69,19 @@ namespace ValhallaGauntlet.Run
         public bool MyVote;
         public int ChallengeReward;
 
+        /// <summary>Extra perk picks each the curse challenge is worth, on offer or on, like <see cref="ChallengeReward"/>.</summary>
+        public int ChallengePicks;
+
+        // This player's perks (each game gets its own): picks not spent yet, the perks on offer
+        // and the offer's id (0 for none), and every perk's steps by its number.
+        public int PerkPicks;
+        public int PerkOfferId;
+        public int[] PerkOffer = new int[0];
+        public int[] PerkSteps = new int[0];
+
+        /// <summary>Steps this player has of a perk.</summary>
+        public int Steps(Perk perk) => (int)perk < PerkSteps.Length ? PerkSteps[(int)perk] : 0;
+
         public ZPackage Write()
         {
             var pkg = new ZPackage();
@@ -102,10 +115,41 @@ namespace ValhallaGauntlet.Run
             pkg.Write(CanVote);
             pkg.Write(MyVote);
             pkg.Write(ChallengeReward);
+            pkg.Write(ChallengePicks);
+            pkg.Write(PerkPicks);
+            pkg.Write(PerkOfferId);
+            WriteInts(pkg, PerkOffer);
+            WriteInts(pkg, PerkSteps);
             return pkg;
         }
 
-        public static HudState Read(ZPackage pkg) => new HudState
+        public static HudState Read(ZPackage pkg)
+        {
+            HudState hud = ReadFixed(pkg);
+            hud.ChallengePicks = pkg.ReadInt();
+            hud.PerkPicks = pkg.ReadInt();
+            hud.PerkOfferId = pkg.ReadInt();
+            hud.PerkOffer = ReadInts(pkg);
+            hud.PerkSteps = ReadInts(pkg);
+            return hud;
+        }
+
+        private static void WriteInts(ZPackage pkg, int[] values)
+        {
+            values ??= new int[0];
+            pkg.Write(values.Length);
+            foreach (int v in values) pkg.Write(v);
+        }
+
+        private static int[] ReadInts(ZPackage pkg)
+        {
+            int count = Mathf.Clamp(pkg.ReadInt(), 0, 64);
+            var values = new int[count];
+            for (int i = 0; i < count; i++) values[i] = pkg.ReadInt();
+            return values;
+        }
+
+        private static HudState ReadFixed(ZPackage pkg) => new HudState
         {
             Active = pkg.ReadBool(),
             Wave = pkg.ReadInt(),

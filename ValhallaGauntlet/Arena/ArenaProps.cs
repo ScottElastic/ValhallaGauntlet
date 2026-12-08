@@ -142,7 +142,7 @@ namespace ValhallaGauntlet.Arena
 
         public static void AskVote(int ballot, bool accept, Vector3 at) => ToHost(VoteRpc, ballot, accept, at);
 
-        private static void ToHost(string rpc, params object[] args)
+        internal static void ToHost(string rpc, params object[] args)
         {
             ZNet net = ZNet.instance;
             if (!net || ZRoutedRpc.instance == null) return;
@@ -187,7 +187,7 @@ namespace ValhallaGauntlet.Arena
                     int need = run.VoteEligible / 2 + 1;
                     lines.Add($"Curse challenge: <color=orange>{run.VoteCurse}</color>");
                     if (GauntletCurses.TryParse(run.VoteCurse, out Curse curse)) lines.Add($"<size=14>{GauntletCurses.Blurb(curse)}</size>");
-                    lines.Add($"Beat wave {run.Wave} with it: {GauntletCurses.Treasures(run.ChallengeReward)}");
+                    lines.Add($"Beat wave {run.Wave} with it: {GauntletHud.ChallengeReward(run)}");
                     lines.Add($"For it: {run.VoteYes} of {run.VoteEligible} (it takes {need})");
                     if (run.CanVote) lines.Add($"{ArenaProps.Key(false)} " + (run.MyVote ? "Take your vote back" : "Vote for it"));
                     else lines.Add("<size=14>Only the run's players, alive at the arena, can vote.</size>");
