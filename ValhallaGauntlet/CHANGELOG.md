@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (Ragnarök waves)
+## 0.12.0 (Ragnarök waves)
 
 - Every fifth wave mixes up to three unlocked biomes. The newest available biome joins
   randomly selected older ones, each guaranteed a monster before the rest of the budget is
@@ -10,7 +10,6 @@
 - Synced `RagnarokEvery` (5; 0 disables) and `RagnarokBiomes` (3; range 2–8) settings.
 - The HUD and announcements flag Ragnarök; wave previews and start announcements list its
   actual biomes. No rebuild or network-message format change is required.
-- Planner tests and builds pass; in-game balance and multiplayer playtesting remain pending.
 
 ## 0.11.0 (Fallen fighters' gallery)
 
