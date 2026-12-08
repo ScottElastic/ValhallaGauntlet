@@ -212,7 +212,7 @@ namespace ValhallaGauntlet.Run
         }
 
         /// <summary>
-        /// A hit from a trap, before armor and resistances, in the wave's biome tier (0 the Meadows):
+        /// A hit from a trap, before resistances (armor doesn't soften it), in the wave's biome tier (0 the Meadows):
         /// spikes pierce once a second, a vent burns twice a second in its flames, a log hits once
         /// a pass and knocks you down. Bosses take half.
         /// </summary>

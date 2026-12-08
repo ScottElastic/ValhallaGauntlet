@@ -16,7 +16,7 @@ empty-arena warning, war horns and biome/boss music, the Golden Fuling, and five
    and sweeping logs that grow in number as the waves go on. They hurt monsters and fighters
    alike, show harmless through the break before their wave, and the host can add or clear
    them with `arena trap`.
-4. ~~**Gallery for fallen fighters.**~~ Done in 0.11.0, still to try in game: an arena
+4. ~~**Gallery for fallen fighters.**~~ Done in 0.11.0, tried in game in 0.13.0: an arena
    overlook, a bounded free camera, and a camera that follows a living teammate or bot.
    Fallen fighters stay out of combat until respawning resumes at the next break.
 5. ~~**Ragnarök waves.**~~ Done in 0.12.0, still to try in game: every fifth

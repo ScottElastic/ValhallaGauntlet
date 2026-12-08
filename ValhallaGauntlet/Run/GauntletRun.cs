@@ -115,6 +115,10 @@ namespace ValhallaGauntlet.Run
             public Quaternion DestinationFacing;
             public float DestinationGiveUp;
             public float DestinationRetry;
+            public float DestinationSent;
+
+            /// <summary>Into the armory (true) or out of it (false): being there counts as arriving. Null: only the spot does.</summary>
+            public bool? DestinationArmory;
 
             /// <summary>What the bot has taken from the armory so far.</summary>
             public readonly List<string> Gear = new List<string>();
@@ -1984,7 +1988,7 @@ namespace ValhallaGauntlet.Run
         {
             Vector3 local = site.Layout.ArmoryEntry + new Vector3(-3f + 2f * (f.Station % 4), 0.2f, 0f);
             f.Position = site.ToWorld(local);
-            Teleport(f, f.Position, site.Rotation(Vector3.forward));
+            Teleport(f, f.Position, site.Rotation(Vector3.forward), toArmory: true);
         }
 
         /// <summary>
@@ -2034,11 +2038,12 @@ namespace ValhallaGauntlet.Run
             {
                 if (!f.WasAlive || !site.InArmory(f.Position)) continue;
                 Vector3 local = site.Layout.GateFront + new Vector3(-3f + 2f * (n++ % 4), 0.2f, 0f);
-                Teleport(f, site.ToWorld(local), facing);
+                Teleport(f, site.ToWorld(local), facing, toArmory: false);
             }
         }
 
-        private void Teleport(Fighter f, Vector3 position, Quaternion rotation)
+        /// <param name="toArmory">Into the armory (true) or out of it (false): being there counts as arriving.</param>
+        private void Teleport(Fighter f, Vector3 position, Quaternion rotation, bool? toArmory = null)
         {
             if (f.IsBot)
             {
@@ -2048,23 +2053,31 @@ namespace ValhallaGauntlet.Run
 
             f.Destination = position;
             f.DestinationFacing = rotation;
+            f.DestinationArmory = toArmory;
+            f.DestinationSent = Time.time;
             f.DestinationGiveUp = Time.time + TeleportGiveUpSeconds;
             f.DestinationRetry = Time.time + TeleportRetrySeconds;
             GauntletPlayers.Teleport(new GauntletPlayer { PeerId = f.PeerId, Name = f.Name }, position, rotation);
         }
 
-        /// <summary>Sends a player who hasn't got where they were sent once more, until they're there or it's no use.</summary>
+        /// <summary>
+        /// Watches a player on their way somewhere, every maintenance tick: once they're seen there
+        /// (or in, or out of, the armory, if that's what they were sent for), they're left to go
+        /// where they like. Until then they're sent again now and then, until it's no use. Checking
+        /// only now and then let a player who got there and ran on be sent back again and again.
+        /// </summary>
         private void KeepSending(Fighter f, bool alive)
         {
-            // Checked only once the first try has had time to land: f.Position is where they were sent until then.
-            if (f.Destination == null || Time.time < f.DestinationRetry) return;
+            // Not in the tick that sent them: f.Position may be where they were sent, not where they are.
+            if (f.Destination == null || Time.time - f.DestinationSent < MaintenanceInterval / 2f) return;
             Vector3 to = f.Destination.Value;
-            if (!alive || Utils.DistanceXZ(f.Position, to) < TeleportArrivedDistance)
+            if (!alive || Arrived(f, to))
             {
                 f.Destination = null;
                 return;
             }
 
+            if (Time.time < f.DestinationRetry) return;
             if (Time.time >= f.DestinationGiveUp)
             {
                 Jotunn.Logger.LogWarning($"Couldn't move {f.Name} to {to}: still at {f.Position}.");
@@ -2075,6 +2088,10 @@ namespace ValhallaGauntlet.Run
             f.DestinationRetry = Time.time + TeleportRetrySeconds;
             GauntletPlayers.Teleport(new GauntletPlayer { PeerId = f.PeerId, Name = f.Name }, to, f.DestinationFacing);
         }
+
+        private bool Arrived(Fighter f, Vector3 to) =>
+            Utils.DistanceXZ(f.Position, to) < TeleportArrivedDistance ||
+            (f.DestinationArmory.HasValue && site != null && site.InArmory(f.Position) == f.DestinationArmory.Value);
 
         private void End(string message)
         {

@@ -6,8 +6,8 @@ namespace ValhallaGauntlet.Arena
     /// <summary>
     /// The armory is the fighters' break room: on every game it counts as a warm shelter, so
     /// players in it get the game's Resting, and then Rested, between waves (the game wants a
-    /// fire nearby and a roof overhead, and the armory has no roof). Its comfort pieces (a hearth,
-    /// rugs, seats, banners: see <see cref="ArenaLayout"/>) set how long Rested lasts. Rain stays
+    /// fire nearby and a roof overhead, and the armory has no roof). Its comfort pieces (rugs,
+    /// seats, banners: see <see cref="ArenaLayout"/>) set how long Rested lasts. Rain stays
     /// out of it too.
     ///
     /// Where the armories are comes from <see cref="KnownArenas"/>.
@@ -26,7 +26,7 @@ namespace ValhallaGauntlet.Arena
             }
         }
 
-        /// <summary>A fire's warmth reaches you through its heat area; the whole armory counts as near the hearth.</summary>
+        /// <summary>A fire's warmth reaches you through its heat area; the whole armory counts as near a fire.</summary>
         [HarmonyPatch(typeof(Player), nameof(Player.UpdateEnvStatusEffects))]
         private static class Warmth
         {

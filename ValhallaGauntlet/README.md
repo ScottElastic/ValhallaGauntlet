@@ -3,12 +3,12 @@
 An arena survival mode for Valheim. You and your friends hold an octagonal arena while wave
 after wave of monsters pours through the gates. Some waves chain you all together, and some are
 cursed: drunk, on ice, swapping places. Between waves, the armory restocks with better gear,
-the dining table fills with food and meads, and the break room's hearth gets you Rested.
+the dining table fills with food and meads, and the break room gets you Rested.
 
-**Status: 0.13.0, early development.** You can build the arena and run the gauntlet: waves,
-bosses, an armory that restocks gear, staves and food, a spoils chest, stations to repair your
-gear, a break room to rest in, bots to fill out your team, harpooned waves, sixteen curses and
-traps that hurt monsters as well as you. Fall in a wave and you watch the rest from the gallery.
+**Status: 0.14.0, early development.** You can build the arena and run the gauntlet: waves,
+bosses, an armory that restocks gear, staves and food, a wardrobe of spoils, stations to repair
+your gear, a break room to rest in, a portal to it from wherever you like, bots to fill out your
+team, harpooned waves, sixteen curses and traps that hurt monsters as well as you. Fall in a wave and you watch the rest from the gallery.
 Start at the rune stone, ring the ready bell to shorten breaks, pick a perk after every wave
 you beat, vote to take on an extra curse for treasure and more perks, and chase a Golden Fuling
 for bonus treasure. Horns and biome music follow the waves. An on-screen display follows the
@@ -24,14 +24,20 @@ console (F5) and type `arena build`. You get:
   for cover, and a brazier in every corner.
 - Four walled pens on the diagonals, where the waves come from.
 - The armory behind an iron gate: a long dining table, a gear station for each player
-  (an armor stand and two item stands), a spoils chest, a barrel of Bukeperries, and a
-  workbench, forge, black forge and galdr table for repairs. It doubles as a break room, with
-  a hearth, rugs, a throne, a chair, a bench, banners, a maypole and a jack-o-turnip.
+  (an armor stand and two item stands), a wardrobe of spoils, a barrel of Bukeperries, a
+  workbench, forge, black forge and galdr table for repairs, and a portal out. It doubles as a
+  break room, with rugs, a throne, a chair, a bench, banners, a maypole and a jack-o-turnip.
 - A rune stone and ready bell, one on either side of the armory gate.
 
 Built an arena with an older version? Stand within 150 m of it and type `arena rebuild` to
 rebuild it in place with the current layout. That's how an older arena gets the rune stone,
-ready bell and break room.
+ready bell, break room, wardrobe and portal.
+
+**The portal.** The armory's portal goes to one other portal, which the host puts up wherever
+they like: stand at the world's spawn, say, and type `arena portal`. It goes up a few metres
+ahead of you, facing you. Walk through either to travel between them, with anything you
+carry, metal included. Neither can be broken, taken down or renamed, and there's only one far
+end: `arena portal` somewhere else moves it, and `arena portal remove` takes it down.
 
 Nothing in the arena can be damaged or taken apart with the hammer, and its fires never go
 out, not even in rain or wind. No wild creatures spawn inside it or within 20 m of its walls.
@@ -52,14 +58,14 @@ their own gear and skills put aside for the run (see below). Then, round after r
 
 1. **Intermission.** The gate is open. Take your gear from your station: E on the armor stand
    takes what it wears or holds, hold E on a wall hook to take its weapon, E on items on the
-   floor and table. Eat, drink, warm up by the hearth, get ready. The next wave starts after
+   floor and table. Eat, drink, get ready. The next wave starts after
    90 seconds. Ring the **ready bell** by the gate when you are ready: once every living
    player has rung it, the countdown shortens to five seconds. Bots are always ready.
 2. **The wave.** The gate shuts and stays locked, and anyone still inside the armory is put out
    in front of it. The wave comes out of the pens in four groups, one at a time. The next group
    comes once you've nearly cleared the last one, or after 20 seconds at most.
 3. **Beaten.** When the last one dies, the gate opens, the armory restocks for the next wave
-   and the spoils chest fills up.
+   and the spoils wardrobe fills up.
 
 Every three waves the monsters move up a biome: waves 1-3 are the Meadows, 4-6 the Black
 Forest, 7-9 the Swamp, and so on. The third wave of each biome is led by its boss. Eikthyr and
@@ -148,7 +154,7 @@ is left fighting, the run ends and everyone respawns normally; watching cannot k
 Stopping or skipping the wave also releases the gallery. Tombstones and anything dropped during
 the run are cleared away when it ends.
 
-**Harpooned waves.** From wave 2 on, a wave can be harpooned (a 33% chance by default). You're
+**Harpooned waves.** From wave 2 on, a wave is harpooned half the time (by default). You're
 told at the start of the intermission before it. When the wave starts, every fighter is chained
 to the next in a line, with 8 m of chain. Within that the chain hangs slack. Pull further and it
 slows you down and drags your partner after you. A few metres past its length it stops you. A
@@ -163,8 +169,8 @@ sweeps; if only you run, the half nearest you does. A jog is enough, and a monst
 the chain makes it easier, but a chain held still knocks nothing down. The same monster can't be
 knocked down again for a few seconds, and bosses take longer.
 
-**Curses.** From wave 2 on, a wave can also be cursed (a 66% chance by default), and a cursed
-wave can have a second curse (20%). The harpoon and the curses are rolled apart, so a wave can
+**Curses.** From wave 2 on, every wave is also cursed (by default), and a third of them get a
+second curse. The harpoon and the curses are rolled apart, so a wave can
 be both. You're told at the start of the intermission before it, and the curse lifts when the
 wave is beaten.
 
@@ -185,7 +191,7 @@ wave is beaten.
 | Blackout | A dark night falls over the arena. Use the braziers, or take a torch from the table before the wave. |
 | Mirror | The world is mirrored left to right, so turning and strafing feel reversed. The HUD stays readable. |
 | Vampire | Fighters lose 1.5% of maximum health per second, down to a quarter of it. Hits on arena creatures heal the attacker by 33% of the damage dealt. |
-| Floor is Lava | Every 18 seconds, the ground burns for four seconds after a three-second warning. Fighters and monsters on the ground take fire damage; jump or get onto cover to avoid it. |
+| Floor is Lava | Every 18 seconds, the ground burns for four seconds after a three-second warning. Fighters and monsters on the ground take fire damage, which armor doesn't soften; jump or get onto cover to avoid it. |
 
 Delicious and Musical Chairs only come up with at least two fighters, and bots count.
 `9 - Curse list` in the config turns any curse off, and the host can curse the next wave with
@@ -237,7 +243,9 @@ gets fire vents and sweeping logs: one at first, then one more every three waves
 
 A wave's traps appear, harmless, at the start of the break before it, so you can plan around
 them. They switch on three seconds after the wave starts and go when it ends. Bosses take half
-damage and aren't knocked down; the Golden Fuling is never hurt. The host can add a trap with
+damage and aren't knocked down; the Golden Fuling is never hurt. Armor doesn't soften a trap,
+though resistances (a fire resistance mead against a vent, say) still count. The log's post is
+solid; the rest you can walk into, and get hurt. The host can add a trap with
 `arena trap vent` or clear them with `arena trap none`.
 
 **Golden Fuling.** From wave 2 on, each wave has a 25% chance of a glowing gold Fuling appearing
@@ -252,7 +260,7 @@ waves. Each player can disable arena music or horns, or adjust horn volume, in `
 The game's own music and sound effects volume controls still apply.
 
 **The break room.** The armory counts as a warm shelter, roof or no roof. Stay in it between
-waves and you get Resting, then Rested. The hearth, rugs, seats and banners make Rested last
+waves and you get Resting, then Rested. The rugs, seats and banners make Rested last
 longer. Rain doesn't reach it either, and being wet stops you resting.
 
 **Bukeperries.** The barrel by the gate holds three Bukeperries per fighter, topped up every
@@ -319,6 +327,7 @@ Open the console with F5 (start Valheim with `-console` to enable it).
 | `arena build` | Builds the arena around you, with the armory the way you're facing. Host or admin only. |
 | `arena rebuild` | Rebuilds the arena in place with the current layout (for arenas built with an older version). Host or admin only. |
 | `arena clear` | Removes the arena within 150 m of you. The ground stays level and paved. Host or admin only. |
+| `arena portal [remove]` | Puts up the far end of the armory's portal a few metres ahead of you, facing you (moving it if it stood elsewhere), or takes it down. Host or admin only. |
 | `arena info` | Shows where the arena is and how much of it is loaded. |
 | `arena start [wave] [easy\|normal\|hard]` | Starts a run with everyone in the arena, at wave 1 or the wave you give (with the newest gear for each slot up to it), on the difficulty you give or the default. Host only. |
 | `arena difficulty [easy\|normal\|hard]` | Sets the difficulty runs start on when `arena start` doesn't say, or shows it. Host only. |
@@ -382,15 +391,15 @@ the exception: each player chooses their own, and they are not synced from the h
 | `5 - Bots / BotDamageTaken` | 0.5 | Share of the damage bots take from monsters. Raise it to make them more fragile. |
 | `6 - Fighters / SkillLevel` | 100 | Every fighter's skills are raised to at least this for the run, and put back when it ends. 0 leaves skills alone. |
 | `6 - Fighters / PutGearAside` | true | Fighters' own inventories are put aside for the run. Off: they bring their own gear and keep what they take. |
-| `7 - Harpooned / HarpoonedChance` | 0.33 | Chance that a wave is harpooned. 0 turns harpoons off, 1 harpoons every wave. |
+| `7 - Harpooned / HarpoonedChance` | 0.5 | Chance that a wave is harpooned. 0 turns harpoons off, 1 harpoons every wave. |
 | `7 - Harpooned / FirstHarpoonedWave` | 2 | The first wave that can be harpooned. |
 | `7 - Harpooned / ChainLength` | 8 | Length of a chain in metres. |
 | `7 - Harpooned / Clothesline` | true | A chain swept into a monster knocks it down. |
 | `7 - Harpooned / ClotheslineSpeed` | 2 | How fast (m/s) the chain and a monster must meet to knock it down, counting the monster's own run at the chain. Each part of the chain moves as fast as the partners either side of it; players jog at 4 and sprint at 7. |
 | `7 - Harpooned / ClotheslineDamage` | 0.05 | Damage of a knockdown, as a share of the monster's full health. |
-| `8 - Curses / CurseChance` | 0.66 | Chance that a wave is cursed. 0 turns curses off, 1 curses every wave. |
+| `8 - Curses / CurseChance` | 1 | Chance that a wave is cursed. 0 turns curses off, 1 curses every wave. |
 | `8 - Curses / FirstCursedWave` | 2 | The first wave that can be cursed. |
-| `8 - Curses / DoubleCurseChance` | 0.2 | Chance that a cursed wave gets a second curse. |
+| `8 - Curses / DoubleCurseChance` | 0.33 | Chance that a cursed wave gets a second curse. |
 | `8 - Curses / CurseVote` | true | The curse challenge: an extra curse each break that the players can vote to take on for treasure. |
 | `8 - Curses / CurseVoteFirstWave` | 2 | The first wave the curse challenge is offered for. |
 | `8 - Curses / CurseVoteTreasure` | 1 | Treasures per fighter (bots count) for beating a wave with its curse challenge on. |

@@ -12,7 +12,8 @@ namespace ValhallaGauntlet.Run
     /// only pictures, and <see cref="TrapEffects"/> does the hurting. A spike strip is a row of
     /// sharpened stakes, a fire vent an iron fire pit whose fire smoulders, then flares, and a
     /// sweeping log a log turning on a post. They aren't networked: every game builds its own from
-    /// what the host says. If a piece is missing, plain shapes stand in.
+    /// what the host says. If a piece is missing, plain shapes stand in. Only a sweeping log's post is
+    /// solid: you go round it.
     /// </summary>
     internal static class TrapModels
     {
@@ -325,6 +326,17 @@ namespace ValhallaGauntlet.Run
         private static void BuildSweeper(LiveTrap trap, Transform root)
         {
             Place(post ?? cylinder, root, new Vector3(0f, PostHeight / 2f, 0f), new Vector3(PostWidth, PostHeight, PostWidth), keepUp: true);
+
+            // The post is solid: you go round it. The log isn't: it knocks you down instead.
+            var solid = new GameObject("post_solid");
+            int layer = LayerMask.NameToLayer("piece");
+            if (layer >= 0) solid.layer = layer;
+            solid.transform.SetParent(root, false);
+            solid.transform.localPosition = new Vector3(0f, PostHeight / 2f, 0f);
+            var capsule = solid.AddComponent<CapsuleCollider>();
+            capsule.direction = 1;
+            capsule.radius = PostWidth / 2f;
+            capsule.height = PostHeight;
 
             var beam = new GameObject("beam").transform;
             beam.SetParent(root, false);

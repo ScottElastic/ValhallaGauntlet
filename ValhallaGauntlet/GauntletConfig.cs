@@ -227,7 +227,7 @@ namespace ValhallaGauntlet
                 "fights with what the armory hands out. Off: fighters bring their own gear and keep what they take.");
 
             const string harpoon = "7 - Harpooned";
-            HarpoonedChance = Synced(cfg, harpoon, "HarpoonedChance", 0.33f, new AcceptableValueRange<float>(0f, 1f),
+            HarpoonedChance = Synced(cfg, harpoon, "HarpoonedChance", 0.5f, new AcceptableValueRange<float>(0f, 1f),
                 "Chance that a wave is harpooned: every fighter is chained to the next. It's rolled apart from the curses, so " +
                 "a wave can be both. Announced at the start of the intermission before the wave. 0 turns it off, 1 harpoons " +
                 "every wave. Takes two fighters (bots count). 'arena chain' harpoons the next wave whatever the chance.");
@@ -248,13 +248,13 @@ namespace ValhallaGauntlet
                 "armor and resistances apply).");
 
             const string curses = "8 - Curses";
-            CurseChance = Synced(cfg, curses, "CurseChance", 0.66f, new AcceptableValueRange<float>(0f, 1f),
+            CurseChance = Synced(cfg, curses, "CurseChance", 1f, new AcceptableValueRange<float>(0f, 1f),
                 "Chance that a wave is cursed: a blizzard, hiccups, ice and so on ('9 - Curse list'). It's announced at the " +
-                "start of the intermission before the wave. 0 turns curses off, 1 curses every wave. " +
+                "start of the intermission before the wave (from FirstCursedWave on). 0 turns curses off, 1 (the default) curses every wave. " +
                 "'arena curse <name>' curses the next wave whatever the chance.");
             FirstCursedWave = Synced(cfg, curses, "FirstCursedWave", 2, new AcceptableValueRange<int>(1, 100),
                 "The first wave that can be cursed.");
-            DoubleCurseChance = Synced(cfg, curses, "DoubleCurseChance", 0.2f, new AcceptableValueRange<float>(0f, 1f),
+            DoubleCurseChance = Synced(cfg, curses, "DoubleCurseChance", 0.33f, new AcceptableValueRange<float>(0f, 1f),
                 "Chance that a cursed wave gets a second curse on top of the first.");
             CurseVote = Synced(cfg, curses, "CurseVote", true, null,
                 "The curse challenge: between waves, one more curse is offered on top of the coming wave's own. The " +

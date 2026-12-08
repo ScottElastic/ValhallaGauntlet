@@ -53,11 +53,12 @@ namespace ValhallaGauntlet.Arena
         public const string Forge = "forge";              // 1.8 x 1 m
         public const string BlackForge = "blackforge";    // 3.6 x 1 m, centred 0.05 m right of its pivot
         public const string MageTable = "piece_magetable"; // 2.65 x 2.2 m, reaching 1.4 m behind its pivot
-        public const string Chest = "piece_chest";        // reinforced chest, 1.85 x 0.95 m
+        public const string Chest = "piece_chest";        // reinforced chest, 1.85 x 0.95 m, if there's no wardrobe
+        public const string Wardrobe = "piece_chest_warderobe"; // 1.35 x 0.85 m, 2.1 m tall
+        public const string Portal = "portal_wood";       // 4.2 x 1.2 m, 3.3 m tall, facing +z
         public const string Barrel = "piece_chest_barrel"; // 0.8 x 0.8 m, pivot at its foot
 
-        // The break room's comfort, one piece or more from each of the game's comfort groups.
-        public const string Hearth = "hearth";
+        // The break room's comfort.
         public const string LoxRug = "rug_fur";
         public const string WolfRug = "rug_wolf";
         public const string Throne = "piece_throne01";
@@ -78,6 +79,7 @@ namespace ValhallaGauntlet.Arena
         public const string RoleArmorStand = "armor";     // "armor:<station>"
         public const string RoleItemStand = "item";       // "item:<station>:<slot>"
         public const string RoleChest = "chest";
+        public const string RolePortal = "portal";
         public const string RoleBerries = "berries";
 
         /// <summary>The armory's crafting stations, where gear is repaired. Recipes name them by prefab.</summary>
@@ -292,8 +294,8 @@ namespace ValhallaGauntlet.Arena
         /// <summary>
         /// A 16 x 12 m room behind side 0 (inside: 8 m either side of the gate, 1 to 13 m out),
         /// with the gear stations along its walls, the dining table in the middle, crafting
-        /// stations either side of the gate, and the Galdr table and spoils chest halfway along
-        /// the side walls.
+        /// stations either side of the gate, the Galdr table and the spoils wardrobe halfway along
+        /// the side walls, and the portal out between the table and the back stations.
         /// </summary>
         private void AddArmory()
         {
@@ -339,24 +341,29 @@ namespace ValhallaGauntlet.Arena
             // and eat something else.
             Add(Barrel, OnSide(0, 2.2f, 1.6f, 0f), 0f, RoleBerries);
 
-            // Halfway along the side walls, between the side stations, facing into the room.
+            // Halfway along the side walls, between the side stations, facing into the room: the
+            // Galdr table, and the spoils in a wardrobe (ArenaPieces makes it hold plenty).
             Add(MageTable, OnSide(0, -6.5f, 7f, 0f), 90f);
-            Add(Chest, OnSide(0, 7.4f, 7f, 0f), -90f, RoleChest);
+            Add(Wardrobe, OnSide(0, 7.45f, 7f, 0f), -90f, RoleChest);
+
+            // Between the table and the back stations, facing them: the portal out, linked to
+            // the one the host puts up elsewhere (at the world's spawn, say) with 'arena portal'.
+            // Who comes through it from there steps out towards the gear.
+            Add(Portal, OnSide(0, 0f, 9.5f, 0f), 0f, RolePortal);
 
             AddBreakroom();
         }
 
         /// <summary>
-        /// Comfort, for the Rested the armory gives between waves (<see cref="Breakroom"/>): a
-        /// hearth between the table and the back stations, a lox rug where players arrive, a wolf
-        /// rug and a chair at the left end of the table, a throne at its right end and a bench
-        /// along its front, banners high on the side walls, a maypole and a jack-o-turnip. All of
-        /// it keeps to the middle of the room, within reach of every corner, and clear of the
-        /// stations' spots (the side stations included) and the paths to them.
+        /// Comfort, for the Rested the armory gives between waves (<see cref="Breakroom"/>): a lox
+        /// rug where players arrive, a wolf rug and a chair at the left end of the table, a throne
+        /// at its right end and a bench along its front, banners high on the side walls, a maypole
+        /// and a jack-o-turnip. All of it keeps to the middle of the room, within reach of every
+        /// corner, and clear of the stations' spots (the side stations included) and the paths to
+        /// them. (A hearth stood between the table and the back stations, and made the room tight.)
         /// </summary>
         private void AddBreakroom()
         {
-            Add(Hearth, OnSide(0, 0f, 10f, 0f), 0f);
             Add(LoxRug, OnSide(0, 0f, 3.9f, 0.03f), 0f);
             Add(WolfRug, OnSide(0, -4.6f, 7f, 0.03f), 90f);
             Add(Chair, OnSide(0, -4.4f, 7f, 0f), 90f);          // facing the table

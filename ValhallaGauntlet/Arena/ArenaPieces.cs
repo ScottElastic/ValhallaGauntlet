@@ -23,6 +23,19 @@ namespace ValhallaGauntlet.Arena
         public static readonly int RowsKey = "ValhallaGauntlet.Rows".GetStableHashCode();
         public static readonly int StationsKey = "ValhallaGauntlet.Stations".GetStableHashCode();
 
+        /// <summary>Set (to 1) on the far end of the armory's portal (see <see cref="ArenaPortal"/>): kept intact too, but not part of the arena.</summary>
+        public static readonly int OuterPortalKey = "ValhallaGauntlet.OuterPortal".GetStableHashCode();
+
+        /// <summary>
+        /// The tag the armory's portal and its far end share, which is how the game pairs portals.
+        /// Nobody can change it on either.
+        /// </summary>
+        public const string PortalTag = "Valhalla Gauntlet";
+
+        /// <summary>The spoils wardrobe holds at least this much, whatever it's built from.</summary>
+        private const int SpoilsWidth = 8;
+        private const int SpoilsHeight = 4;
+
         public static bool IsArena(ZNetView nview)
         {
             if (!nview) return false;
@@ -30,14 +43,34 @@ namespace ValhallaGauntlet.Arena
             return zdo != null && zdo.GetInt(ArenaKey) == 1;
         }
 
+        /// <summary>The portal at the far end of the armory's: not part of the arena (rebuilds and clears leave it be).</summary>
+        public static bool IsOuterPortal(ZNetView nview)
+        {
+            if (!nview) return false;
+            ZDO zdo = nview.GetZDO();
+            return zdo != null && zdo.GetInt(OuterPortalKey) == 1;
+        }
+
+        /// <summary>What can't be hurt or taken down: the arena, and the far end of its portal.</summary>
+        public static bool IsProtected(ZNetView nview) => IsArena(nview) || IsOuterPortal(nview);
+
         /// <summary>Marks a piece this game has just created and owns.</summary>
         public static void Tag(GameObject piece, string role)
         {
             ZDO zdo = piece.GetComponent<ZNetView>().GetZDO();
             zdo.Set(ArenaKey, 1);
             if (!string.IsNullOrEmpty(role)) zdo.Set(RoleKey, role);
+            if (role == ArenaLayout.RolePortal) SetPortalTag(zdo);
             Harden(piece);
             if (role == ArenaLayout.RoleTable) KnownArenas.Register(piece.GetComponent<ZNetView>());
+        }
+
+        /// <summary>Gives a portal the gauntlet's tag; the host pairs it with the other one that has it.</summary>
+        public static void SetPortalTag(ZDO zdo)
+        {
+            zdo.Set(ZDOVars.s_tag, PortalTag);
+            zdo.Set(ZDOVars.s_tagauthor, "");
+            if (ZNet.instance && ZNet.instance.IsServer()) ZDOMan.instance.SetDirtyPortals();
         }
 
         /// <summary>Per-instance settings that aren't saved, so they're reapplied whenever a piece loads.</summary>
@@ -69,6 +102,28 @@ namespace ValhallaGauntlet.Arena
                 station.m_craftRequireRoof = false;
                 station.m_craftRequireFire = false;
             }
+
+            // The gauntlet's portals only go between the arena and the one spot, so anything
+            // can go through them, metal included, as through the game's stone portal.
+            foreach (TeleportWorld portal in piece.GetComponentsInChildren<TeleportWorld>())
+            {
+                portal.m_allowAllItems = true;
+            }
+
+            // The spoils: room for a good haul, however small the piece it's in.
+            Container container = piece.GetComponentInChildren<Container>();
+            ZDO zdo = nview ? nview.GetZDO() : null;
+            if (container && zdo != null && zdo.GetString(RoleKey) == ArenaLayout.RoleChest)
+            {
+                container.m_width = Mathf.Max(container.m_width, SpoilsWidth);
+                container.m_height = Mathf.Max(container.m_height, SpoilsHeight);
+                Inventory inventory = container.GetInventory();
+                if (inventory != null)
+                {
+                    inventory.m_width = Mathf.Max(inventory.m_width, container.m_width);
+                    inventory.m_height = Mathf.Max(inventory.m_height, container.m_height);
+                }
+            }
         }
 
         /// <summary>
@@ -92,7 +147,7 @@ namespace ValhallaGauntlet.Arena
         {
             private static void Postfix(Piece __instance)
             {
-                if (!IsArena(__instance.m_nview)) return;
+                if (!IsProtected(__instance.m_nview)) return;
                 Harden(__instance.gameObject);
                 if (__instance.m_nview.GetZDO().GetString(RoleKey) == ArenaLayout.RoleTable) KnownArenas.Register(__instance.m_nview);
             }
@@ -100,7 +155,7 @@ namespace ValhallaGauntlet.Arena
 
         /// <summary>
         /// Rain and strong wind put out a fire with no roof over it. The arena's fires burn on: the
-        /// braziers are the warm spots in a blizzard, and the armory's hearth keeps the break room warm.
+        /// braziers are the warm spots in a blizzard, and the armory's torches stay lit.
         /// </summary>
         [HarmonyPatch(typeof(Fireplace), nameof(Fireplace.CheckWet))]
         private static class FiresStayLit
@@ -117,7 +172,7 @@ namespace ValhallaGauntlet.Arena
         [HarmonyPatch(typeof(WearNTear), nameof(WearNTear.RPC_Damage))]
         private static class NoHits
         {
-            private static bool Prefix(WearNTear __instance) => !IsArena(__instance.m_nview);
+            private static bool Prefix(WearNTear __instance) => !IsProtected(__instance.m_nview);
         }
 
         /// <summary>Covers the damage that doesn't come from hits: fire, rain, ash, snow.</summary>
@@ -126,7 +181,7 @@ namespace ValhallaGauntlet.Arena
         {
             private static bool Prefix(WearNTear __instance, ref bool __result)
             {
-                if (!IsArena(__instance.m_nview)) return true;
+                if (!IsProtected(__instance.m_nview)) return true;
                 __result = false;
                 return false;
             }
@@ -136,7 +191,7 @@ namespace ValhallaGauntlet.Arena
         [HarmonyPatch(typeof(WearNTear), nameof(WearNTear.RPC_Remove))]
         private static class NoRemove
         {
-            private static bool Prefix(WearNTear __instance) => !IsArena(__instance.m_nview);
+            private static bool Prefix(WearNTear __instance) => !IsProtected(__instance.m_nview);
         }
     }
 }

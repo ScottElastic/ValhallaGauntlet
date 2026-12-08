@@ -15,7 +15,8 @@ namespace ValhallaGauntlet.Run
     /// - A sweeping log knocks down whatever it hits that isn't above it, once a pass; jump it,
     ///   or roll through it.
     ///
-    /// Bosses take half and aren't knocked about; the Golden Fuling is never hurt.
+    /// Bosses take half and aren't knocked about; the Golden Fuling is never hurt. Armor doesn't
+    /// soften a trap (see <see cref="Hazards"/>).
     /// </summary>
     internal class TrapEffects : MonoBehaviour
     {
@@ -224,7 +225,7 @@ namespace ValhallaGauntlet.Run
                     break;
             }
 
-            c.Damage(hit);
+            Hazards.Hurt(c, hit);
 #if DEBUG
             if (trap.Hits++ < 3) Jotunn.Logger.LogInfo($"Trap {TrapPlan.Name(trap.Kind)} {trap.Slot}: hit {c.m_name} for {damage:0.#}.");
 #endif

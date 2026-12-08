@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.14.0 (Playtest fixes and the arena portal)
+
+- **The arena portal.** The armory has a portal now, where the hearth stood, and the host puts
+  up its other end wherever they like with `arena portal` (stand at the world's spawn, say). It
+  goes up a few metres ahead of you, facing you. They're the game's own wooden portals, paired
+  by a shared tag. Anything goes through, metal included, and neither can be broken, taken
+  down or renamed. There's one far end: `arena portal` elsewhere moves it, and
+  `arena portal remove` takes it down. **Older arenas get their portal with `arena rebuild`.**
+- **Armory:** the hearth is gone, and the room is roomier for it. Rested still comes from being
+  in the armory, but lasts a little less without the hearth's comfort. The spoils chest is now
+  a wardrobe that holds 32 stacks (a reinforced chest, as big, where there's no wardrobe).
+  Rebuild to get them.
+- **Odds:** from wave 2, every wave is cursed, and a third of them get a second curse (were 66%
+  and 20%). Half the waves are harpooned (was 33%). The curse challenge's odds are unchanged.
+  Existing config files keep their old values: change `CurseChance`, `DoubleCurseChance` and
+  `HarpoonedChance` to match.
+- **Fix: traps and Floor is Lava barely hurt players.** The game takes armor off every hit on a
+  player, and takes nearly all of a small one: against 40 armor a 6-point spike was 0.2, and a
+  lava burn too small even to set you alight. Bots and monsters wear none, so they took it all.
+  Armor no longer softens traps or lava; resistances still count.
+- **The sweeping log's post is solid.** The rest of a trap you can still walk into, and get hurt.
+- **Fix: pulled back to the armory gate again and again at the start of a wave.** A player put
+  out of the armory was checked only once, 2.5 s later, and sent back if they'd already run off.
+  Now they're checked every second, and being out of the armory counts as arriving.
+- **Fix: a black screen that never ends when put out of the armory.** Moves within the arena
+  (out of the armory, Musical Chairs, gathering in the armory) now happen at once, with no
+  black screen. The game's teleport is still used from far away, and a teleport into the arena
+  still on its black screen after 10 s (20 s through a portal) is let go once there's floor.
+
 ## 0.13.0 (Twin bosses)
 
 - Boss waves have a configurable 25% chance to bring two copies of their boss. The pair shares

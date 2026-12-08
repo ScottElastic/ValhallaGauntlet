@@ -27,7 +27,8 @@ ValhallaGauntlet/              the BepInEx plugin
     ArenaLayout.cs             where every piece goes: pure geometry, no world access
     ArenaProps.cs              the rune stone and ready bell: custom prefabs, interactions and host RPCs
     ArenaBuilder.cs            `arena build / rebuild / clear / info`: site check, clearing, terrain, placement
-    ArenaPieces.cs             marks arena pieces, keeps them intact and their fires lit, crafting stations at level 4 (Harmony patches)
+    ArenaPieces.cs             marks arena pieces, keeps them intact and their fires lit, crafting stations at level 4, the spoils wardrobe's size, the portals' tag (Harmony patches)
+    ArenaPortal.cs             `arena portal`: the far end of the armory's portal; the portals' hover text, and no renaming them
     KnownArenas.cs             the arenas each game has loaded, found by their tables; no wild spawns in or near an arena (patch on SpawnSystem)
     Breakroom.cs               the armory as a warm shelter, so players get Rested between waves (patches on Player cover and rest)
   Run/
@@ -36,7 +37,7 @@ ValhallaGauntlet/              the BepInEx plugin
     ArenaSite.cs               a built arena found in the world: layout, transforms, gate and stations
     ArenaGate.cs               opens, shuts and locks the armory gate (lock patch on Door.Interact)
     GauntletSpawner.cs         spawns wave creatures in the pens and keeps them arena creatures
-    GauntletPlayers.cs         players as the host sees them; vanilla message and teleport RPCs, join/leave run RPCs
+    GauntletPlayers.cs         players as the host sees them; message, move and join/leave run RPCs; instant moves, stuck-teleport fix
     RunSnapshot.cs             every player's side of a run: puts gear and skills aside, gives them back, tags tombstones and drops
     GauntletCurses.cs          the curse list: names, announcements, parsing `arena curse`, the curses RPC
     CurseBallot.cs             the curse challenge's vote: who may vote, who's for, majority; pure, no Unity
@@ -47,6 +48,7 @@ ValhallaGauntlet/              the BepInEx plugin
     GauntletTraps.cs           the traps RPC: the host sends where they are and whether they're armed
     TrapEffects.cs             every game's side of the traps: draws and moves them, hurts what it owns that's in them
     TrapModels.cs              the traps' looks: the game's stakes, fire pit and logs, stripped to their looks
+    Hazards.cs                 traps and lava hurt players as much as they say, armor or not
     FallenGallery.cs           every game's side of the gallery: holds the respawn, the overlook, free and follow cameras
     GalleryLease.cs            the host's short, ordered permission to watch; pure, no Unity
     GoldenFuling.cs            the treasure runner: fleeing AI, gold appearance and network tags
@@ -289,6 +291,8 @@ to `ValhallaGauntlet/bin/Release/`.
 11. The fallen fighters' gallery: watch the rest of the wave when you fall (0.11.0).
 12. Ragnarök waves: every fifth wave mixes unlocked biomes (0.12.0).
 13. Twin bosses: a boss wave can bring two of its boss, sharing its health (0.13.0).
+14. Playtest fixes: the arena portal, a roomier armory with a spoils wardrobe, a curse on every
+    wave, and traps and lava that hurt through armor (0.14.0).
 
 See [ROADMAP.md](ROADMAP.md) for the next features in priority order and the deferred ideas.
 

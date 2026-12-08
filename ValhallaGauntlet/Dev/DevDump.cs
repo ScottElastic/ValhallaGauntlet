@@ -64,7 +64,7 @@ namespace ValhallaGauntlet
                 sb.AppendLine("# break room pieces: prefab | comfort | group | collider bounds");
                 foreach (string name in new[]
                          {
-                             ArenaLayout.Hearth, ArenaLayout.LoxRug, ArenaLayout.WolfRug, ArenaLayout.Throne, ArenaLayout.Bench,
+                             ArenaLayout.LoxRug, ArenaLayout.WolfRug, ArenaLayout.Throne, ArenaLayout.Bench,
                              ArenaLayout.Chair, ArenaLayout.Banner, ArenaLayout.Banner2, ArenaLayout.Maypole, ArenaLayout.JackOTurnip,
                              ArenaLayout.Table, ArenaLayout.Brazier, ArenaLayout.Torch,
                          })

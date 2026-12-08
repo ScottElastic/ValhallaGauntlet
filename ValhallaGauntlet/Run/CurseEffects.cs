@@ -26,7 +26,8 @@ namespace ValhallaGauntlet.Run
     ///   from the game's clear night, darker); the world's clock isn't touched.
     /// - Mirror flips this game's picture left to right while its player is in the arena.
     /// - Floor is Lava burns everything this game simulates that's standing on the arena's
-    ///   ground while the floor is lava, on a clock every game shares.
+    ///   ground while the floor is lava, on a clock every game shares. Armor doesn't soften the burn
+    ///   (see <see cref="Hazards"/>).
     /// </summary>
     internal class CurseEffects : MonoBehaviour
     {
@@ -455,7 +456,7 @@ namespace ValhallaGauntlet.Run
                 if (!Subject(c) || !c.IsOnGround() || c.IsFlying() || c.IsSwimming() || !OnFloor(c)) continue;
                 var hit = new HitData { m_point = c.transform.position + Vector3.up * 0.3f, m_dir = Vector3.up };
                 hit.m_damage.m_fire = c.GetMaxHealth() * LavaBurn * (c.IsBoss() ? 0.5f : 1f);
-                c.Damage(hit);
+                Hazards.Hurt(c, hit);
             }
         }
 

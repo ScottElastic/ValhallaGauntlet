@@ -297,6 +297,7 @@ namespace ValhallaGauntlet.Arena
             foreach (ZNetView nview in Within(center, radius))
             {
                 if (nview.GetComponent<Character>()) continue;
+                if (ArenaPieces.IsOuterPortal(nview)) continue;
                 Piece piece = nview.GetComponent<Piece>();
                 bool ruin = piece && !piece.IsPlacedByPlayer();
                 if (ruin || Clearable.Any(t => nview.GetComponent(t))) doomed.Add(nview);
@@ -357,6 +358,8 @@ namespace ValhallaGauntlet.Arena
             foreach (Placement p in layout.Pieces)
             {
                 GameObject prefab = ZNetScene.instance.GetPrefab(p.Prefab);
+                // The wardrobe came with the Deep North; without it the spoils go in a reinforced chest.
+                if (!prefab && p.Prefab == ArenaLayout.Wardrobe) prefab = ZNetScene.instance.GetPrefab(ArenaLayout.Chest);
                 if (!prefab)
                 {
                     missing.Add(p.Prefab);

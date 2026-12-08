@@ -8,13 +8,14 @@ using ValhallaGauntlet.Run;
 
 namespace ValhallaGauntlet
 {
-    /// <summary><c>arena build | rebuild | clear | info | start | stop | skip | status | score | difficulty | bots | curse | chain | trap | restore | plan | items | pieces</c> in the F5 console.</summary>
+    /// <summary><c>arena build | rebuild | clear | portal | info | start | stop | skip | status | score | difficulty | bots | curse | chain | trap | restore | plan | items | pieces</c> in the F5 console.</summary>
     internal class ArenaCommand : ConsoleCommand
     {
         public override string Name => "arena";
 
         public override string Help =>
             "Valhalla Gauntlet: build (arena around you, armory the way you face) | rebuild (in place, with the current layout) | clear | info | " +
+            "portal [remove] (the far end of the armory's portal, a few metres ahead of you) | " +
             "start [wave] [easy|normal|hard] | stop | skip | status | score (the last run's score) | difficulty [easy|normal|hard] (for runs started without one) | " +
             "perks (yours, and what's on offer) | perk <1-3|name> (pick one, between waves) | " +
             "bots [count] (stand-in fighters for the next run) | chain [none] (harpoon the next wave together) | curse [name|random|none] (curse the next wave, or list the curses) | " +
@@ -22,7 +23,7 @@ namespace ValhallaGauntlet
             "restore (get back gear a run put aside, if it didn't come back) | plan [wave] [easy|normal|hard] | items [filter] | pieces [filter]";
 
         public override List<string> CommandOptionList() =>
-            new List<string> { "build", "rebuild", "clear", "info", "start", "stop", "skip", "status", "score", "difficulty", "perks", "perk", "bots", "curse", "chain", "trap", "restore", "plan", "items", "pieces" };
+            new List<string> { "build", "rebuild", "clear", "portal", "info", "start", "stop", "skip", "status", "score", "difficulty", "perks", "perk", "bots", "curse", "chain", "trap", "restore", "plan", "items", "pieces" };
 
         public override void Run(string[] args)
         {
@@ -39,6 +40,9 @@ namespace ValhallaGauntlet
                     break;
                 case "clear":
                     ArenaBuilder.Clear();
+                    break;
+                case "portal":
+                    Print(arg != null && arg.ToLowerInvariant() == "remove" ? ArenaPortal.Remove() : ArenaPortal.Place());
                     break;
                 case "bots":
                     Print(run.SetBots(arg));
