@@ -31,7 +31,8 @@
     - **Hiccups:** players and bots jump every few seconds, whatever they're doing.
     - **Drunk:** your walk wobbles from side to side.
     - **Butterfingers:** every 12 to 25 seconds you drop the weapon in your hands.
-    - **Ice Rink:** everyone slides: slow to get going, slow to stop.
+    - **Ice Rink:** everyone slides: slow to get going, slow to stop. Let go from a jog and you
+      glide about 7 m.
     - **Moon Gravity:** slow falls and high jumps, with no fall damage.
     - **Yeet:** every hit pushes four times as hard and lifts its target off the ground.
     - **Delicious:** every monster goes for one fighter, and for another one when they fall.
@@ -52,8 +53,8 @@
   - `7 - Harpooned` replaces `7 - Chains`. It holds `HarpoonedChance`, `FirstHarpoonedWave`,
     `ChainLength` and the clothesline settings. `ChainedWaveChance` and `FirstChainedWave` are
     gone.
-  - The new section `8 - Curses` holds `CurseChance`, `FirstCursedWave`, `DoubleCurseChance`
-    and `MusicalChairsSeconds`.
+  - The new section `8 - Curses` holds `CurseChance`, `FirstCursedWave`, `DoubleCurseChance`,
+    `MusicalChairsSeconds` and `IceSlide` (how slippery the ice is).
   - The new section `9 - Curse list` turns each curse on or off.
 - **The break room:** you can get Rested between waves.
   - The armory now has a hearth, two rugs, a throne, a chair, a bench, two banners, a maypole
@@ -62,12 +63,30 @@
     Resting, then Rested. The comfort pieces make Rested last longer.
   - Rain doesn't reach the armory, and the arena's fires no longer go out in rain or wind.
   - An arena built with an older version gets the new pieces with `arena rebuild`.
+- **Weaker late bosses:** every boss from Bonemass on arrives with 25% of its health. Eikthyr
+  and the Elder still arrive with 50%. The new setting `2 - Waves / LateBossHealth` sets it.
+- **Meads against the boss:**
+  - Before Bonemass's wave, the table has a Poison Resistance mead for every fighter.
+  - Before Yagluth's and Fader's waves, it has a Fire Resistance barley wine for every fighter.
+  - In each of the two waves before those, there's a 50% chance of them too
+    (`4 - Armory / BossMeadChance`).
+  - An announcement says when they're on the table, and `arena plan` shows them.
 - **Longer breaks:** every intermission is now 90 seconds. Before, it was 60 seconds before
   wave 1 and 45 after that.
 - **Fixes:**
   - Wild creatures no longer spawn in an arena or within 20 m of its walls.
   - Only creatures inside the walls join a wave. Before, wild ones that spawned just outside
     joined it, and the wave couldn't end until they wandered off.
+  - Creatures that join a wave on their own, such as the Elder's roots and a Gjall's ticks, no
+    longer count. They aren't in the monsters left, and they aren't kills. The wave is beaten when
+    its own monsters are, and whatever joined it goes too. Before, the Elder's roots could double
+    a boss wave's count and pad the kills as they died off on their own.
+  - `MaxAlive` counts only a wave's own monsters, so a crowd of roots no longer holds back the
+    next group.
+  - `arena curse none` and `arena chain none` typed before a run or during a wave now keep the
+    next wave clean. Before, they only cancelled a curse or harpoon you'd asked for, and the
+    dice could still roll one. `arena curse none` followed by `arena curse <name>` gives the
+    next wave only that curse.
 
 ## 0.5.0 (HUD, score screen, difficulty and magic)
 

@@ -52,8 +52,13 @@ round after round:
    and the spoils chest fills up.
 
 Every three waves the monsters move up a biome: waves 1-3 are the Meadows, 4-6 the Black
-Forest, 7-9 the Swamp, and so on. The third wave of each biome is led by its boss, who arrives
-with half health. Waves get bigger every round and with every extra player.
+Forest, 7-9 the Swamp, and so on. The third wave of each biome is led by its boss. Eikthyr and
+the Elder arrive with half health, and every boss from Bonemass on with a quarter. Waves get
+bigger every round and with every extra player.
+
+Some monsters bring company: the Elder raises roots, and a Gjall spits out ticks. They fight
+for the wave, but they aren't counted: not in the monsters left, and not as kills. The wave is
+beaten when its own monsters are, and whatever company is left goes with it.
 
 **Difficulty.** A run is on Easy, Normal or Hard. Easy waves have 60% of Normal's monsters
 (`2 - Waves / EasyWaveSize`), in smaller groups. Hard waves have one and a half times as many
@@ -118,7 +123,7 @@ wave is beaten.
 | Hiccups | Players and bots jump every few seconds, whatever they're doing. |
 | Drunk | Your walk wobbles from side to side. |
 | Butterfingers | Every 12 to 25 seconds you drop the weapon in your hands. Pick it up quick. |
-| Ice Rink | Everyone slides: slow to get going, slow to stop. |
+| Ice Rink | Everyone slides: slow to get going, slow to stop. Let go from a jog and you glide about 7 m. |
 | Moon Gravity | Slow falls and high jumps, with no fall damage. |
 | Yeet | Every hit pushes four times as hard and lifts its target off the ground. Monsters too. |
 | Delicious | One fighter smells delicious and every monster goes for them. When they fall, it's the next one's turn. |
@@ -147,6 +152,9 @@ round. Eat one to throw up your food, then eat something better from the table.
 - **The table:** three different foods from the current biome for each player, a healing mead
   each, and sometimes a bonus mead. From the Mistlands on, two eitr foods each as well, for the
   staves.
+- **Meads against the boss:** before Bonemass's wave, everyone gets a Poison Resistance mead.
+  Before Yagluth's and Fader's, everyone gets a Fire Resistance barley wine. In the two waves
+  before each of those, there's a 50% chance of them too. You're told when they're on the table.
 - **Spoils**, after every beaten wave: two random extras per fighter in the chest. They are
   the biome's other armor sets (berserker, root, fenris, lox, eitr-weave...), odd weapons,
   bombs, arrows and meads, or a 2-3 star copy of the biome's gear. First come, first served.
@@ -202,8 +210,8 @@ Open the console with F5 (start Valheim with `-console` to enable it).
 | `arena status` | Shows the wave, phase, monsters left, kills and fighters. |
 | `arena score` | Shows the last run's score screen again, or hides it. |
 | `arena bots [count]` | Sets how many bots join the next run, or shows the count. Host only. |
-| `arena chain [none]` | Harpoons the next wave whatever the odds, or takes the harpoon off it. Host only. |
-| `arena curse [name\|random\|none]` | Curses the next wave whatever the odds (run it twice for two curses), picks a random curse, or takes them off. On its own it lists the curses and the odds. Host only. |
+| `arena chain [none]` | Harpoons the next wave whatever the odds, or keeps the harpoon off it. Works before a run, during a wave or in the break before the wave. Host only. |
+| `arena curse [name\|random\|none]` | Curses the next wave whatever the odds (run it twice for two curses), picks a random curse, or keeps the curses off it (`none`, then a name, gives only that curse). Works before a run, during a wave or in the break before the wave. On its own it lists the curses and the odds. Host only. |
 | `arena restore` | Gives back the gear and skills a run put aside, if they didn't come back on their own. |
 | `arena plan [wave] [easy\|normal\|hard]` | Shows what a wave would bring and in how many groups, and the gear handed out before it. |
 | `arena items [filter]` | Lists item names and types, and any armory item the game doesn't have. |
@@ -221,7 +229,8 @@ only admins can change them in game.
 | `1 - Arena / Stations` | 4 | Gear stations in the armory, so the most players a run supports. |
 | `2 - Waves / WavesPerTier` | 3 | Waves in each biome before the next biome's monsters and gear. |
 | `2 - Waves / BossWaves` | true | The last wave of each biome is led by its boss. |
-| `2 - Waves / BossHealth` | 0.5 | Share of its health a boss arrives with. |
+| `2 - Waves / BossHealth` | 0.5 | Share of their health Eikthyr and the Elder arrive with. |
+| `2 - Waves / LateBossHealth` | 0.25 | Share of its health a boss arrives with from Bonemass on. |
 | `2 - Waves / BaseBudget` | 20 | Size of wave 1 for one player (a Greyling costs 1, a Troll 18). |
 | `2 - Waves / BudgetGrowth` | 1.15 | Each wave is this many times bigger than the last. |
 | `2 - Waves / PerExtraPlayer` | 0.5 | Extra wave size per player after the first. |
@@ -236,11 +245,12 @@ only admins can change them in game.
 | `3 - Timing / GroupsPerWave` | 4 | A wave comes out in this many groups, one at a time. 1: all at once. |
 | `3 - Timing / GroupInterval` | 20 | Most seconds between groups. |
 | `3 - Timing / NextGroupWhenLeft` | 0.25 | The next group comes early once what's left in the arena is no more than this share of a group. |
-| `3 - Timing / MaxAlive` | 20 | Most monsters in the arena at once. |
+| `3 - Timing / MaxAlive` | 20 | Most of a wave's monsters in the arena at once. Company they bring, like the Elder's roots, doesn't count. |
 | `3 - Timing / WipeGraceSeconds` | 10 | Seconds with nobody alive in the arena before the run ends. |
 | `4 - Armory / FoodsPerPlayer` | 3 | Different foods on the table per player. |
 | `4 - Armory / EitrFoodsPerPlayer` | 2 | From the Mistlands on, different eitr foods per player on top of the usual food. |
 | `4 - Armory / ExtraMeadChance` | 0.35 | Chance per player of a bonus mead. |
+| `4 - Armory / BossMeadChance` | 0.5 | Chance of the mead against Bonemass, Yagluth or Fader in each of the two waves before theirs. Before the boss's own wave it's always there. |
 | `4 - Armory / Arrows` | 40 | Arrows per station each round, once a bow has been handed out. |
 | `4 - Armory / SpoilsPerPlayer` | 2 | Random extras per fighter in the spoils chest after every beaten wave. |
 | `4 - Armory / CreatureLoot` | false | Monsters drop their usual loot. |
@@ -257,6 +267,7 @@ only admins can change them in game.
 | `8 - Curses / FirstCursedWave` | 2 | The first wave that can be cursed. |
 | `8 - Curses / DoubleCurseChance` | 0.2 | Chance that a cursed wave gets a second curse. |
 | `8 - Curses / MusicalChairsSeconds` | 30 | Musical Chairs: seconds between swaps. |
+| `8 - Curses / IceSlide` | 1.8 | Ice Rink: seconds to get two thirds of the way to full speed, or to a stop. Higher is slipperier. From a jog you glide about 4 m per second of it. |
 | `9 - Curse list / <curse>` | true | One setting per curse (`Blizzard`, `Rain`, `Hiccups`, `Drunk`, `Butterfingers`, `IceRink`, `MoonGravity`, `Yeet`, `Delicious`, `MusicalChairs`, `Gale`): false keeps it from coming up. `arena curse` can still force it. |
 
 ## License
