@@ -118,6 +118,11 @@ namespace ValhallaGauntlet
         /// <summary>Each player's own key for the perk panel; not synced.</summary>
         public static ConfigEntry<KeyboardShortcut> PerkKey;
 
+        // 15 - Ultimates
+        public static ConfigEntry<bool> Ultimates;
+        public static ConfigEntry<int> FirstUltimateWave;
+        public static ConfigEntry<KeyboardShortcut> UltimateKey;
+
         // 13 - Traps
         public static ConfigEntry<bool> Traps;
         public static ConfigEntry<int> FirstTrapWave;
@@ -332,6 +337,18 @@ namespace ValhallaGauntlet
                 $"The tier odds from wave {Run.GauntletPerks.LateOddsWave} on (Common, Rare, Epic, Legendary).");
             PerkKey = cfg.Bind(perks, "PerkKey", new KeyboardShortcut(UnityEngine.KeyCode.P),
                 "Opens and closes the perk panel between waves. Only your own game.");
+
+            const string ultimates = "15 - Ultimates";
+            Ultimates = Synced(cfg, ultimates, "Ultimates", true, null,
+                "Ultimates: in the break before FirstWave, every player chooses one of three big moves (Berserker, Berserk " +
+                "Shout, Fimbulwinter, Skjaldborg, Hel's Bargain) in the perk panel. It's theirs for the rest of the run, " +
+                "to use once a wave in the fight with UltimateKey. Bots don't get one.");
+            FirstUltimateWave = Synced(cfg, ultimates, "FirstWave", 10, new AcceptableValueRange<int>(1, 100),
+                "The first wave ultimates can be used in. They're chosen in the break before it; a run started at or past it " +
+                "chooses them at once.");
+            UltimateKey = cfg.Bind(ultimates, "UltimateKey", new KeyboardShortcut(UnityEngine.KeyCode.R),
+                "Unleashes your ultimate, once a wave, in the fight. In the arena it takes the key over from the game " +
+                "(R normally puts your weapons away); anywhere else the key works as usual. Only your own game.");
 
             const string traps = "13 - Traps";
             Traps = Synced(cfg, traps, "Traps", true, null,

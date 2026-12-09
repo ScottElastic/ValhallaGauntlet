@@ -40,6 +40,19 @@ namespace ValhallaGauntlet.Arena
         /// <summary>Whether a point is inside an arena this game has loaded, or within <paramref name="margin"/> of its walls.</summary>
         public static bool Near(Vector3 position, float margin) => Any(position, margin, site => site.Contains(position, margin));
 
+        /// <summary>The arena a point is in (or within <paramref name="margin"/> of), of those this game has loaded, or null.</summary>
+        public static ArenaSite SiteAt(Vector3 position, float margin = 0f)
+        {
+            ArenaSite found = null;
+            Any(position, margin, site =>
+            {
+                if (!site.Contains(position, margin)) return false;
+                found = site;
+                return true;
+            });
+            return found;
+        }
+
         private static bool Any(Vector3 position, float margin, Func<ArenaSite, bool> test)
         {
             for (int i = tables.Count - 1; i >= 0; i--)

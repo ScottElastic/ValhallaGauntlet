@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.17.0 (Ultimates)
+
+- **Ultimates.** In the break before wave 10, the perk panel offers each player three
+  ultimates; the one you take is yours for the rest of the run. Once a wave, in the fight, press
+  R to unleash it. A glowing bar above the stamina bar says when it's ready.
+- **Seventeen ultimates:** Berserker (10 s of endless stamina and 5% health back a second), Berserk
+  Shout (flings every monster to the arena's walls; bosses are shoved back), Fimbulwinter (every
+  monster frozen solid for 5 s, bosses 2.5 s), Skjaldborg (75% less damage for you and every
+  player within 10 m, for 8 s), Hel's Bargain (the first friend to fall this wave comes back
+  at their tombstone, untouchable for 5 s, for half your health), Thor's Wrath (three lightning
+  strikes on every monster, 12% of its health each, 4% on bosses), Ginnungagap (every monster
+  pulled into a heap in front of you), Gleipnir (the biggest monster bound in chains for 8 s),
+  Huginn's Mark (the three toughest monsters take double damage for 15 s, bosses 50% more),
+  Gjallarhorn (every fighter berserk for 6 s), Call of the Einherjar (three draugr fight for
+  you for 20 s), TrollHeim (10 s as a huge, unhurtable troll whose hits knock monsters flat),
+  Mana Hoarder (10 s of endless eitr), Valkyrie (20 s of flight inside the arena, with a soft
+  landing), Surtr's Ring (a ring of fire 8 m round you for 10 s), Rune of Unbinding (the wave's
+  curses and traps lifted for 20 s) and Loki's Dice (a random ultimate, or one time in six a
+  curse on you alone for 10 s). Hel's Bargain and Gjallarhorn are only offered with another
+  player in the run, and Mana Hoarder from the Mistlands waves on.
+- In the arena R belongs to the ultimate and no longer puts your weapons away; elsewhere it
+  does. An ultimate that would do nothing (no monsters out, nobody to bring back) isn't spent.
+- `arena ult` shows yours or the offer, `arena ult <1-3|name>` chooses, `arena ult use` is the
+  key, and `arena ult give <name>` (host) hands you any ultimate at once, for testing.
+- Config: `15 - Ultimates / Ultimates`, `FirstWave` (10) and `UltimateKey` (R, your own).
+- Everyone in the world needs 0.17.0: the HUD message carries the ultimate now.
+
 ## 0.16.0 (Monster traits and Horde curses)
 
 - **Monster traits.** From wave 4, each non-boss wave monster has a 20% chance of a trait: Fast

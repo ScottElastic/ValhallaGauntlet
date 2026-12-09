@@ -64,6 +64,20 @@ namespace ValhallaGauntlet.Run
 
         public bool InArmory(Vector3 world) => Layout.InArmory(ToLocal(world));
 
+        /// <summary>
+        /// The spot <paramref name="gap"/> metres short of the arena's wall, going from
+        /// <paramref name="from"/> along <paramref name="dir"/>, at the same height. Where it's
+        /// already that close (or outside), where it is.
+        /// </summary>
+        public Vector3 WallPoint(Vector3 from, Vector3 dir, float gap)
+        {
+            dir.y = 0f;
+            if (dir.sqrMagnitude < 0.0001f) return from;
+            dir.Normalize();
+            float distance = Layout.DistanceToWall(ToLocal(from), Quaternion.Inverse(Facing) * dir) - gap;
+            return distance > 0f ? from + dir * distance : from;
+        }
+
         /// <summary>How far a run looks for its pieces and items.</summary>
         public float Radius => Layout.Footprint + 5f;
 

@@ -112,6 +112,78 @@ namespace ValhallaGauntlet.Ui
             UpdateHud();
             UpdateScore();
             UpdateLava();
+            UpdateUltimate();
+        }
+
+        // ---- The ultimate
+
+        /// <summary>Above the stamina bar, from the bottom of the screen.</summary>
+        private const float UltimateFromBottom = 190f;
+
+        private GameObject ultimateRoot;
+        private Image ultimateGlow;
+        private Text ultimateText;
+
+        /// <summary>
+        /// This player's ultimate, at the bottom of the screen: glowing with its key while it's
+        /// ready in a wave, greyed out once it's spent, quiet between waves.
+        /// </summary>
+        private void UpdateUltimate()
+        {
+            HudState hud = Current;
+            Player player = Player.m_localPlayer;
+            bool show = hud != null && player && !player.IsDead() && hud.PerkSteps.Length > 0 && GauntletUltimates.Valid(hud.Ultimate);
+            if (!show)
+            {
+                if (ultimateRoot) ultimateRoot.SetActive(false);
+                return;
+            }
+
+            if (!BuildUltimate()) return;
+            ultimateRoot.SetActive(true);
+            string name = GauntletUltimates.NameOf(hud.Ultimate).ToUpperInvariant();
+            bool waveOn = hud.Phase == RunPhase.Spawning || hud.Phase == RunPhase.Fighting;
+            if (!waveOn)
+            {
+                ultimateText.text = $"Ultimate: {name}   ·   ready for the wave";
+                ultimateText.color = Faint;
+                ultimateGlow.color = new Color(0f, 0f, 0f, 0.35f);
+            }
+            else if (hud.UltimateUsed)
+            {
+                ultimateText.text = $"{name}   ·   spent, back next wave";
+                ultimateText.color = Faint;
+                ultimateGlow.color = new Color(0f, 0f, 0f, 0.35f);
+            }
+            else
+            {
+                float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * 4f);
+                ultimateText.text = $"[{UltimateEffects.KeyName}]  {name}  READY";
+                ultimateText.color = Color.Lerp(PerkPanel.UltimateColor, GUIManager.Instance.ValheimYellow, pulse);
+                ultimateGlow.color = new Color(0.45f, 0.08f, 0.04f, 0.45f + 0.2f * pulse);
+            }
+        }
+
+        private bool BuildUltimate()
+        {
+            if (ultimateRoot) return true;
+            if (!Hud.instance || !Hud.instance.m_rootObject) return false;
+            Font font = GUIManager.Instance.AveriaSerifBold;
+            if (!font) return false;
+
+            ultimateRoot = new GameObject("ValhallaGauntletUltimate", typeof(RectTransform));
+            var rect = (RectTransform)ultimateRoot.transform;
+            rect.SetParent(Hud.instance.m_rootObject.transform, false);
+            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0f);
+            rect.pivot = new Vector2(0.5f, 0f);
+            rect.anchoredPosition = new Vector2(0f, UltimateFromBottom);
+            rect.sizeDelta = new Vector2(380f, 34f);
+            ultimateGlow = ultimateRoot.AddComponent<Image>();
+            ultimateGlow.raycastTarget = false;
+            ultimateText = AddText(rect, font, 20, Faint, new Vector2(0f, -4f), new Vector2(-12f, 26f), TextAnchor.MiddleCenter);
+            ShrinkToFit(ultimateText);
+            ultimateRoot.SetActive(false);
+            return true;
         }
 
         // ---- Floor is Lava
@@ -220,6 +292,11 @@ namespace ValhallaGauntlet.Ui
             perks.text = intermission && PerkPanel.CanPick(state, out _)
                 ? $"{GauntletPerks.Picks(state.PerkPicks)} to spend: press [{PerkPanel.KeyName}]"
                 : "";
+            if (PerkPanel.CanChooseUltimate(state))
+            {
+                perks.text = $"Choose your ULTIMATE: press [{PerkPanel.KeyName}]" +
+                             (state.PerkPicks > 0 ? $"   ·   then {GauntletPerks.Picks(state.PerkPicks)} to spend" : "");
+            }
 
             // The lines below the first two stack up, with no gap for an empty one.
             float y = -60f;

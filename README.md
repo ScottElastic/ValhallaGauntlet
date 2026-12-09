@@ -4,7 +4,7 @@ An open-source Valheim mod: an arena survival mode. Players fight wave after wav
 in a walled octagon, sometimes chained together and sometimes under random curses (drunk, on
 ice...), restocking gear and food and getting Rested in the armory between waves.
 
-**Status: 0.16.0** (waves, bosses, armory restocks with staves and eitr food, bots, spoils chest,
+**Status: 0.17.0** (waves, bosses, armory restocks with staves and eitr food, bots, spoils chest,
 repair stations, gear and skills put aside for the run, death rules, harpooned waves whose chains
 knock monsters down, twenty wave curses, a break room to rest in, waves that come out in groups,
 Easy, Normal and Hard difficulty, an on-screen wave display and a score screen). A rune stone
@@ -38,6 +38,7 @@ ValhallaGauntlet/              the BepInEx plugin
     GauntletRun.Gallery.cs     the host's side of the gallery: who may watch, from where, and whom they can follow
     GauntletRun.Perks.cs       the host's side of the rarer perks: Wolf Pack's wolves, Loki's Trick, Corpse Blast, Battle Cry
     GauntletRun.MonsterTraits.cs the host's side of Explosive monsters: checks each death report once, then sends the burst to everyone
+    GauntletRun.Ultimates.cs   the host's side of ultimates: offers, picks, checks each use, then flings, freezes, strikes, marks and burns monsters, summons einherjar, brings back Hel's Bargain's fallen, lifts curses and traps, and rolls Loki's Dice
     ArenaSite.cs               a built arena found in the world: layout, transforms, gate and stations
     ArenaGate.cs               opens, shuts and locks the armory gate (lock patch on Door.Interact)
     GauntletSpawner.cs         spawns wave creatures in the pens and keeps them arena creatures
@@ -51,7 +52,9 @@ ValhallaGauntlet/              the BepInEx plugin
     GauntletPerks.cs           the perks: names, tiers, steps and caps, the tier odds, and each player's picks and offer (PerkSheet); pure, no Unity
     PerkEffects.cs             every game's side of its player's perks: pools, stamina, speed, healing, damage taken, thorns, parries, Undying, air jumps, size
     PerkStrikes.cs             what perks add to a player's hits: harder hits, frost, poison and fire, chain lightning, launches, Loki's Trick, split arrows
-    PerkFx.cs                  what the rarer perks look like, on every game: borrowed game effects, drawn arcs and rings
+    PerkFx.cs                  what the rarer perks and the ultimates look like, on every game: borrowed game effects, drawn arcs and rings
+    GauntletUltimates.cs       the ultimates: names, numbers, and each player's choice and offer (UltimateSheet); pure, no Unity
+    UltimateEffects.cs         every game's side of ultimates: the R key, Berserker and Gjallarhorn, Skjaldborg, Hel's grace, TrollHeim, Mana Hoarder, Valkyrie's flight, and flinging, freezing and marking the monsters it runs
     MonsterTraitEffects.cs     every game's side of monster traits: name tags, Fast, Armored, Vampiric, Explosive's warning ring and burst
     TrapPlan.cs                the traps: spots, what each wave gets, damage, the vents' and logs' clocks, words; pure, no Unity
     GauntletTraps.cs           the traps RPC: the host sends where they are and whether they're armed
@@ -253,6 +256,31 @@ to `ValhallaGauntlet/bin/Release/`.
   needs the whole run (wolves, turned monsters, blasts, battle cries) from the kills it hears
   of, and every game draws the effects (`PerkFx`). Jotunn's Blood puts the player's size on
   their network object, and every game scales players to it.
+- **Ultimates** follow the perks: the host keeps each player's choice and offer (the offer's id
+  comes from the same counter as the perks'), sends them with the HUD, and checks every use
+  (the wave, a fight on, alive in the arena, not used this wave) before marking it used. What
+  happens to a player happens on their own game (Berserker's and Gjallarhorn's stamina and
+  healing, Skjaldborg's damage cut, Hel's price and grace). What happens to a monster happens
+  on the game that runs it, through RPCs on the monster's own network object: Berserk Shout's
+  and Ginnungagap's flings (the host works out where each lands; the owner works out the throw
+  from its gravity), Fimbulwinter's and Gleipnir's freeze, which writes until when into the
+  monster's ZDO so every game stops its animation and a new owner keeps it frozen, and Huginn's
+  Mark, kept the same way and applied where the hit lands. Thor's Wrath is the host's queue of
+  timed strikes, each the game's own lightning damage sent to the monster's owner in the
+  fighter's name, so the kills count for them; Surtr's Ring burns the same way, once a second,
+  round wherever the fighter's network object is. Call of the Einherjar raises tame draugr like
+  Wolf Pack's wolves, which the host sends back after a while. TrollHeim puts until when on the
+  player's own network object, and every game scales them up with Jotunn's Blood; their hits
+  get the game's forced stagger on the attacker's game, like the perks' hits. Valkyrie switches
+  on the game's own debug flight on the player's game, slowed down and held inside the walls
+  and under a ceiling, with the fall counted from where they are until they land. The Rune of
+  Unbinding has the host send no curses and disarmed traps for a while (the traps keep their
+  clock, so they pick up where they were), and Loki's Dice sends one player's game the wave's
+  curses with one more on top, after everyone's, until it wears off. Hel's Bargain takes the first fighter to fall
+  this wave out of the gallery (their game then respawns them) and, when they're back, sends
+  them to where they fell instead of the armory. R is the game's key for putting weapons away,
+  so in the arena, with an ultimate, `Humanoid.HideHandItems` is skipped on the frame it goes
+  down.
 - **No wild spawns near an arena:** every game knows the arena tables it has loaded, and the
   game's spawner (`SpawnSystem.IsSpawnPointGood`) passes over any spot inside an arena or within
   20 m of its walls. Only creatures inside the walls join a wave.
@@ -314,6 +342,7 @@ to `ValhallaGauntlet/bin/Release/`.
     wave, and traps and lava that hurt through armor (0.14.0).
 15. Perk tiers: sixteen Rare, Epic and Legendary perks that change how you fight (0.15.0).
 16. Monster traits: Fast, Armored, Explosive and Vampiric monsters, and a Horde curse for each (0.16.0).
+17. Ultimates from wave 10: seventeen big moves, from TrollHeim to Loki's Dice, once a wave with R (0.17.0).
 
 See [ROADMAP.md](ROADMAP.md) for the next features in priority order and the deferred ideas.
 

@@ -37,6 +37,9 @@ namespace ValhallaGauntlet.Ui
         private readonly List<Button> buttons = new List<Button>();
         private int shownOffer = -1;
         private int shownPicks = -1;
+
+        /// <summary>The panel shows the ultimates on offer, not perks.</summary>
+        private bool shownUltimate;
         private float pendingUntil;
         private bool blocking;
 
@@ -57,6 +60,20 @@ namespace ValhallaGauntlet.Ui
 
         /// <summary>Asks the host for the perk in <paramref name="slot"/> of offer <paramref name="offerId"/>.</summary>
         public static void Ask(int offerId, int slot) => ArenaProps.ToHost(PerkRpc, offerId, slot);
+
+        /// <summary>Asks the host for the ultimate in <paramref name="slot"/> of offer <paramref name="offerId"/>.</summary>
+        public static void AskUltimate(int offerId, int slot) => ArenaProps.ToHost(GauntletRun.UltimatePickRpc, offerId, slot);
+
+        /// <summary>The colour of an ultimate: a deep red, beyond Legendary's gold.</summary>
+        public static readonly Color UltimateColor = new Color(1f, 0.3f, 0.22f);
+
+        /// <summary>Whether this player can choose their ultimate now: they have some on offer, and it's between waves.</summary>
+        public static bool CanChooseUltimate(HudState hud)
+        {
+            Player player = Player.m_localPlayer;
+            return hud != null && player && !player.IsDead() && hud.PerkSteps.Length > 0 && hud.Phase == RunPhase.Intermission &&
+                   hud.UltimateOfferId != 0 && hud.UltimateOffer.Length > 0;
+        }
 
         /// <summary>
         /// <c>arena perks</c> lists this player's perks and what's on offer; <c>arena perk 2</c> or
@@ -138,7 +155,13 @@ namespace ValhallaGauntlet.Ui
         private void Update()
         {
             HudState hud = GauntletHud.Current;
-            bool can = CanPick(hud, out string why);
+            bool ultimate = CanChooseUltimate(hud);
+            bool can = ultimate | CanPick(hud, out string why);
+            if (!can && hud != null && hud.UltimateOfferId != 0 && hud.Phase != RunPhase.Intermission)
+            {
+                why = "Your ultimate is chosen between waves.";
+            }
+
             if (IsOpen && !can)
             {
                 Close();
@@ -154,7 +177,9 @@ namespace ValhallaGauntlet.Ui
             }
 
             if (!IsOpen) return;
-            if (hud.PerkOfferId != shownOffer || hud.PerkPicks != shownPicks) Build(hud);
+            bool changed = ultimate != shownUltimate ||
+                           (ultimate ? hud.UltimateOfferId != shownOffer : hud.PerkOfferId != shownOffer || hud.PerkPicks != shownPicks);
+            if (changed) Build(hud);
             else if (pendingUntil > 0f && Time.time >= pendingUntil) SetPending(false);
         }
 
@@ -223,6 +248,13 @@ namespace ValhallaGauntlet.Ui
                 new Vector2(0f, 20f), Width, Height, false);
             root.name = "ValhallaGauntletPerks";
             var rect = (RectTransform)root.transform;
+            if (CanChooseUltimate(hud))
+            {
+                BuildUltimates(rect, font, titleFont, hud);
+                return;
+            }
+
+            shownUltimate = false;
             shownOffer = hud.PerkOfferId;
             shownPicks = hud.PerkPicks;
 
@@ -308,6 +340,77 @@ namespace ValhallaGauntlet.Ui
             if (pendingUntil > 0f) return;
             SetPending(true);
             Ask(offer, slot);
+        }
+
+        // ---- Ultimates
+
+        /// <summary>The ultimates on offer: three cards, in the ultimate's red. The perk picks come after.</summary>
+        private void BuildUltimates(RectTransform rect, Font font, Font titleFont, HudState hud)
+        {
+            shownUltimate = true;
+            shownOffer = hud.UltimateOfferId;
+            shownPicks = hud.PerkPicks;
+
+            Label(rect, titleFont, 42, UltimateColor, new Vector2(0f, -16f), new Vector2(-40f, 46f), "Choose your ULTIMATE");
+            Label(rect, font, 20, GUIManager.Instance.ValheimBeige, new Vector2(0f, -66f), new Vector2(-40f, 28f),
+                $"One big move, yours for the rest of the run. Once a wave, in the fight, press [{UltimateEffects.KeyName}].");
+
+            int count = Mathf.Min(hud.UltimateOffer.Length, GauntletUltimates.OfferSize);
+            for (int slot = 0; slot < count; slot++)
+            {
+                if (!GauntletUltimates.Valid(hud.UltimateOffer[slot])) continue;
+                float x = (slot - (count - 1) / 2f) * (CardWidth + 20f);
+                UltimateCard(rect, font, (Ultimate)hud.UltimateOffer[slot], hud.UltimateOfferId, slot, x);
+            }
+
+            string after = hud.PerkPicks > 0 ? $" Then {GauntletPerks.Picks(hud.PerkPicks)} to spend." : "";
+            Label(rect, font, 18, Faint, new Vector2(0f, -378f), new Vector2(-60f, 48f),
+                $"You only choose once, so choose well.{after}", wrap: true);
+            Label(rect, font, 16, Faint, new Vector2(0f, -436f), new Vector2(-40f, 24f), $"[{KeyName}] or [Esc] to close");
+        }
+
+        private void UltimateCard(RectTransform panel, Font font, Ultimate ultimate, int offerId, int slot, float x)
+        {
+            var go = new GameObject("Ultimate", typeof(RectTransform));
+            var card = (RectTransform)go.transform;
+            card.SetParent(panel, false);
+            card.anchorMin = card.anchorMax = new Vector2(0.5f, 1f);
+            card.pivot = new Vector2(0.5f, 1f);
+            card.anchoredPosition = new Vector2(x, -106f);
+            card.sizeDelta = new Vector2(CardWidth, CardHeight);
+            Image background = go.AddComponent<Image>();
+            Color color = UltimateColor;
+            background.color = new Color(color.r * 0.3f, color.g * 0.3f, color.b * 0.3f, 0.5f);
+
+            var bar = new GameObject("Tier", typeof(RectTransform));
+            var barRect = (RectTransform)bar.transform;
+            barRect.SetParent(card, false);
+            barRect.anchorMin = new Vector2(0f, 1f);
+            barRect.anchorMax = new Vector2(1f, 1f);
+            barRect.pivot = new Vector2(0.5f, 1f);
+            barRect.anchoredPosition = Vector2.zero;
+            barRect.sizeDelta = new Vector2(0f, 5f);
+            Image barImage = bar.AddComponent<Image>();
+            barImage.color = color;
+            barImage.raycastTarget = false;
+
+            Label(card, font, 15, color, new Vector2(0f, -9f), new Vector2(-16f, 20f), "ULTIMATE");
+            Label(card, font, 25, color, new Vector2(0f, -30f), new Vector2(-16f, 34f), GauntletUltimates.Name(ultimate));
+            Label(card, font, 19, GUIManager.Instance.ValheimBeige, new Vector2(0f, -68f), new Vector2(-24f, 100f),
+                Capitalize(GauntletUltimates.Effect(ultimate)) + ".", wrap: true);
+            Label(card, font, 16, Faint, new Vector2(0f, -172f), new Vector2(-16f, 24f), $"Once a wave · [{UltimateEffects.KeyName}]");
+
+            GameObject button = GUIManager.Instance.CreateButton("Take it", card, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(0f, 34f), 190f, 44f);
+            Button b = button.GetComponent<Button>();
+            if (!b) return;
+            b.onClick.AddListener(() =>
+            {
+                if (pendingUntil > 0f) return;
+                SetPending(true);
+                AskUltimate(offerId, slot);
+            });
+            buttons.Add(b);
         }
 
         /// <summary>While a pick is on its way to the host, the buttons wait, so one click can't become two picks.</summary>

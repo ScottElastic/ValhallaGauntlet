@@ -18,12 +18,14 @@ namespace ValhallaGauntlet
             "portal [remove] (the far end of the armory's portal, a few metres ahead of you) | " +
             "start [wave] [easy|normal|hard] | stop | skip | status | score (the last run's score) | difficulty [easy|normal|hard] (for runs started without one) | " +
             "perks (yours, and what's on offer) | perk <1-3|name> (pick one, between waves) | perk give <name> (host, for testing) | " +
+            "ult (your ultimate, or the ones on offer) | ult <1-3|name> (choose one, between waves) | ult use (same as the key) | " +
+            "ult give <name> (host, for testing: yours at once, ready to use) | " +
             "bots [count] (stand-in fighters for the next run) | chain [none] (harpoon the next wave together) | curse [name|random|none] (curse the next wave, or list the curses) | " +
             "trap [spikes|vent|log|random|none] (add a trap to the next wave, or list the traps) | " +
             "restore (get back gear a run put aside, if it didn't come back) | plan [wave] [easy|normal|hard] | items [filter] | pieces [filter]";
 
         public override List<string> CommandOptionList() =>
-            new List<string> { "build", "rebuild", "clear", "portal", "info", "start", "stop", "skip", "status", "score", "difficulty", "perks", "perk", "bots", "curse", "chain", "trap", "restore", "plan", "items", "pieces" };
+            new List<string> { "build", "rebuild", "clear", "portal", "info", "start", "stop", "skip", "status", "score", "difficulty", "perks", "perk", "ult", "bots", "curse", "chain", "trap", "restore", "plan", "items", "pieces" };
 
         public override void Run(string[] args)
         {
@@ -88,6 +90,13 @@ namespace ValhallaGauntlet
                         Print(run.GivePerk(args.Length > 2 ? string.Join(" ", args.Skip(2).ToArray()) : null));
                     else
                         Print(Ui.PerkPanel.Command(args.Length > 1 ? string.Join(" ", args.Skip(1).ToArray()) : null));
+                    break;
+                case "ult":
+                case "ultimate":
+                    if (arg != null && arg.ToLowerInvariant() == "give")
+                        Print(run.GiveUltimate(args.Length > 2 ? string.Join(" ", args.Skip(2).ToArray()) : null));
+                    else
+                        Print(UltimateEffects.Command(args.Length > 1 ? string.Join(" ", args.Skip(1).ToArray()) : null));
                     break;
                 case "difficulty":
                     Print(SetDifficulty(ParseDifficulty(args)));

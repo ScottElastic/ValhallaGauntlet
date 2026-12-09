@@ -1,0 +1,283 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace ValhallaGauntlet.Run
+{
+    /// <summary>
+    /// Ultimates: one big move each fighter chooses (from <c>15 - Ultimates / FirstWave</c> on)
+    /// and uses once a wave with <c>UltimateKey</c> (R). Their numbers go over the network, so new
+    /// ones go at the end.
+    /// </summary>
+    internal enum Ultimate
+    {
+        Berserker,
+        BerserkShout,
+        Fimbulwinter,
+        Skjaldborg,
+        HelsBargain,
+        ThorsWrath,
+        Ginnungagap,
+        Gleipnir,
+        HuginnsMark,
+        Gjallarhorn,
+        Einherjar,
+        TrollHeim,
+        ManaHoarder,
+        Valkyrie,
+        SurtrsRing,
+        RuneOfUnbinding,
+        LokisDice,
+    }
+
+    /// <summary>
+    /// What each ultimate is called and does, and its numbers. No game code here; the effects are
+    /// in <see cref="UltimateEffects"/> (each player's own game, and the game that runs each
+    /// monster) and the host's part in <c>GauntletRun.Ultimates</c>.
+    /// </summary>
+    internal static class GauntletUltimates
+    {
+        /// <summary>Ultimates offered to choose from.</summary>
+        public const int OfferSize = 3;
+
+        /// <summary>No ultimate (yet), as the HUD sends it.</summary>
+        public const int None = -1;
+
+        /// <summary>Berserker: how long, and the share of the fighter's most health that comes back every second.</summary>
+        public const float BerserkerSeconds = 10f;
+        public const float BerserkerRegen = 0.05f;
+
+        /// <summary>Berserk Shout: how far short of the wall the monsters land, and how high they fly.</summary>
+        public const float ShoutWallGap = 2.5f;
+        public const float ShoutLift = 7f;
+
+        /// <summary>Berserk Shout: how hard a boss is shoved instead (bosses don't fly).</summary>
+        public const float ShoutBossPush = 120f;
+
+        /// <summary>Fimbulwinter: how long every monster is frozen solid; bosses thaw sooner.</summary>
+        public const float FreezeSeconds = 5f;
+        public const float BossFreezeSeconds = 2.5f;
+
+        /// <summary>Skjaldborg: who's inside the shield wall, how much less damage they take, and for how long.</summary>
+        public const float ShieldRange = 10f;
+        public const float ShieldBlock = 0.75f;
+        public const float ShieldSeconds = 8f;
+
+        /// <summary>Hel's Bargain: the share of their health it costs the one who strikes it, and how long the one brought back can't be hurt.</summary>
+        public const float HelPrice = 0.5f;
+        public const float HelGraceSeconds = 5f;
+
+        /// <summary>Thor's Wrath: strikes on every monster, a second apart, each a share of its most health as lightning (less on bosses).</summary>
+        public const int ThorStrikes = 3;
+        public const float ThorStrikeGap = 1f;
+        public const float ThorShare = 0.12f;
+        public const float ThorBossShare = 0.04f;
+
+        /// <summary>Ginnungagap: how far in front of the fighter the monsters are pulled to, and how tightly they bunch.</summary>
+        public const float VoidReach = 5f;
+        public const float VoidScatter = 1.5f;
+
+        /// <summary>Gleipnir: how long the biggest monster is bound.</summary>
+        public const float BindSeconds = 8f;
+
+        /// <summary>Huginn's Mark: how many monsters, for how long, and how much more damage they take (bosses less).</summary>
+        public const int MarkCount = 3;
+        public const float MarkSeconds = 15f;
+        public const float MarkDamage = 1f;
+        public const float MarkBossDamage = 0.5f;
+
+        /// <summary>Gjallarhorn: how long every fighter goes berserk.</summary>
+        public const float HornSeconds = 6f;
+
+        /// <summary>Call of the Einherjar: how many come, and for how long.</summary>
+        public const int EinherjarCount = 3;
+        public const float EinherjarSeconds = 20f;
+
+        /// <summary>TrollHeim: how long, how big, how much harder the fighter hits, and the shockwave round each hit.</summary>
+        public const float TrollSeconds = 10f;
+        public const float TrollScale = 1.8f;
+        public const float TrollDamage = 0.5f;
+        public const float TrollQuakeRadius = 3f;
+
+        /// <summary>Mana Hoarder: how long eitr is endless.</summary>
+        public const float ManaSeconds = 10f;
+
+        /// <summary>Valkyrie: how long the flight lasts, and how high over the arena floor it goes.</summary>
+        public const float ValkyrieSeconds = 20f;
+        public const float ValkyrieCeiling = 12f;
+
+        /// <summary>Surtr's Ring: how long, how far round the fighter, and each second's fire, as a share of a monster's most health (less on bosses).</summary>
+        public const float SurtrSeconds = 10f;
+        public const float SurtrRadius = 8f;
+        public const float SurtrShare = 0.04f;
+        public const float SurtrBossShare = 0.01f;
+
+        /// <summary>Rune of Unbinding: how long the curses and traps are lifted.</summary>
+        public const float UnbindSeconds = 20f;
+
+        /// <summary>Loki's Dice: one roll in this many turns on the fighter, with a curse on them alone for a while.</summary>
+        public const int DiceBackfire = 6;
+        public const float HexSeconds = 10f;
+
+        public static readonly Ultimate[] All = (Ultimate[])Enum.GetValues(typeof(Ultimate));
+
+        public static bool Valid(int id) => id >= 0 && id < All.Length;
+
+        public static string Name(Ultimate ultimate) => ultimate switch
+        {
+            Ultimate.Berserker => "Berserker",
+            Ultimate.BerserkShout => "Berserk Shout",
+            Ultimate.Fimbulwinter => "Fimbulwinter",
+            Ultimate.Skjaldborg => "Skjaldborg",
+            Ultimate.HelsBargain => "Hel's Bargain",
+            Ultimate.ThorsWrath => "Thor's Wrath",
+            Ultimate.Ginnungagap => "Ginnungagap",
+            Ultimate.Gleipnir => "Gleipnir",
+            Ultimate.HuginnsMark => "Huginn's Mark",
+            Ultimate.Gjallarhorn => "Gjallarhorn",
+            Ultimate.Einherjar => "Call of the Einherjar",
+            Ultimate.TrollHeim => "TrollHeim",
+            Ultimate.ManaHoarder => "Mana Hoarder",
+            Ultimate.Valkyrie => "Valkyrie",
+            Ultimate.SurtrsRing => "Surtr's Ring",
+            Ultimate.RuneOfUnbinding => "Rune of Unbinding",
+            Ultimate.LokisDice => "Loki's Dice",
+            _ => ultimate.ToString(),
+        };
+
+        /// <summary>"Berserker", or "none".</summary>
+        public static string NameOf(int id) => Valid(id) ? Name((Ultimate)id) : "none";
+
+        public static string Effect(Ultimate ultimate) => ultimate switch
+        {
+            Ultimate.Berserker => $"for {BerserkerSeconds:0} s your stamina never runs out and you heal " +
+                                  $"{Percent(BerserkerRegen)} of your health every second",
+            Ultimate.BerserkShout => "a roar that flings every monster in the arena to its walls (bosses are shoved back)",
+            Ultimate.Fimbulwinter => $"every monster in the arena freezes solid for {FreezeSeconds:0} s (bosses for {BossFreezeSeconds:0.#} s)",
+            Ultimate.Skjaldborg => $"a shield wall: you and every fighter within {ShieldRange:0} m take {Percent(ShieldBlock)} less damage " +
+                                   $"for {ShieldSeconds:0} s",
+            Ultimate.HelsBargain => $"a friend who fell this wave comes back at their tombstone, untouchable for {HelGraceSeconds:0} s " +
+                                    $"to grab their gear. Hel takes {Percent(HelPrice)} of your health for it",
+            Ultimate.ThorsWrath => $"lightning strikes every monster in the arena {ThorStrikes} times, each for {Percent(ThorShare)} " +
+                                   $"of its health ({Percent(ThorBossShare)} on bosses)",
+            Ultimate.Ginnungagap => "the void pulls every monster in the arena into a heap in front of you (bosses are dragged closer)",
+            Ultimate.Gleipnir => $"the biggest monster in the arena, boss or not, is bound in chains for {BindSeconds:0} s: " +
+                                 "it can't move or attack",
+            Ultimate.HuginnsMark => $"Odin's ravens mark the {MarkCount} toughest monsters: they take {Percent(MarkDamage)} more damage " +
+                                    $"for {MarkSeconds:0} s ({Percent(MarkBossDamage)} more for bosses)",
+            Ultimate.Gjallarhorn => $"Heimdall's horn: every fighter in the arena goes berserk for {HornSeconds:0} s, " +
+                                    "with endless stamina and fast healing",
+            Ultimate.Einherjar => $"{EinherjarCount} draugr warriors rise from Valhalla to fight beside you for {EinherjarSeconds:0} s",
+            Ultimate.TrollHeim => $"for {TrollSeconds:0} s you're a troll: huge, unhurt by anything, hitting {Percent(TrollDamage)} harder, " +
+                                  "and every hit knocks monsters flat",
+            Ultimate.ManaHoarder => $"endless eitr for {ManaSeconds:0} s: your staffs cast for free",
+            Ultimate.Valkyrie => $"fly for {ValkyrieSeconds:0} s (jump to rise, crouch to sink), and land softly",
+            Ultimate.SurtrsRing => $"a ring of fire {SurtrRadius:0} m round you for {SurtrSeconds:0} s: every monster inside burns",
+            Ultimate.RuneOfUnbinding => $"this wave's curses lift and its traps go harmless for {UnbindSeconds:0} s",
+            Ultimate.LokisDice => $"rolls a random ultimate. One roll in {DiceBackfire} the dice turn on you: " +
+                                  $"a curse on you alone for {HexSeconds:0} s",
+            _ => "",
+        };
+
+        /// <summary>Only worth offering with another player in the run.</summary>
+        public static bool NeedsTeam(Ultimate ultimate) => ultimate == Ultimate.HelsBargain || ultimate == Ultimate.Gjallarhorn;
+
+        /// <summary>The first tier it's offered in: eitr only matters from the Mistlands on.</summary>
+        public static int FirstTier(Ultimate ultimate) => ultimate == Ultimate.ManaHoarder ? GauntletPerks.MistlandsTier : 0;
+
+        /// <summary>Whether it's worth offering (or rolling on Loki's Dice) in a run like this one.</summary>
+        public static bool Fits(Ultimate ultimate, bool team, int tier) => (team || !NeedsTeam(ultimate)) && tier >= FirstTier(ultimate);
+
+        /// <summary>An ultimate by name, ignoring case, spaces, dashes and apostrophes: "fimbulwinter", "Hel's Bargain", "berserkshout".</summary>
+        public static bool TryParse(string text, out Ultimate ultimate)
+        {
+            string key = Squash(text);
+            foreach (Ultimate u in All)
+            {
+                if (Squash(Name(u)) != key && Squash(u.ToString()) != key) continue;
+                ultimate = u;
+                return true;
+            }
+
+            ultimate = default;
+            return false;
+        }
+
+        private static string Percent(float share) => $"{Math.Round(share * 100f):0}%";
+
+        private static string Squash(string text) =>
+            new string((text ?? "").Where(char.IsLetterOrDigit).ToArray()).ToLowerInvariant();
+    }
+
+    /// <summary>
+    /// One fighter's ultimate, kept by the host: the one they chose (kept for the run), or the
+    /// ones on offer until they do, and the wave they last used it in.
+    /// </summary>
+    internal sealed class UltimateSheet
+    {
+        private readonly List<Ultimate> offer = new List<Ultimate>();
+
+        /// <summary>The ultimate chosen, or <see cref="GauntletUltimates.None"/>.</summary>
+        public int Chosen { get; private set; } = GauntletUltimates.None;
+
+        public bool Has => GauntletUltimates.Valid(Chosen);
+
+        /// <summary>The offer's id; 0 while nothing is on offer.</summary>
+        public int OfferId { get; private set; }
+
+        public IReadOnlyList<Ultimate> Offer => offer;
+
+        /// <summary>The wave it was last used in; 0 for never.</summary>
+        public int UsedWave { get; set; }
+
+        public bool UsedIn(int wave) => UsedWave == wave;
+
+        /// <summary>
+        /// Three ultimates to choose from, for a fighter who has none yet. One that needs a
+        /// teammate is left out of a run without another player (<paramref name="team"/>), and
+        /// Mana Hoarder before the Mistlands' <paramref name="tier"/>.
+        /// </summary>
+        public void Roll(bool team, int tier, Random rng, Func<int> nextId)
+        {
+            offer.Clear();
+            OfferId = 0;
+            if (Has) return;
+            List<Ultimate> pool = GauntletUltimates.All.Where(u => GauntletUltimates.Fits(u, team, tier)).ToList();
+            while (offer.Count < GauntletUltimates.OfferSize && pool.Count > 0)
+            {
+                Ultimate pick = pool[rng.Next(pool.Count)];
+                offer.Add(pick);
+                pool.Remove(pick);
+            }
+
+            OfferId = offer.Count > 0 ? nextId() : 0;
+        }
+
+        /// <summary>Takes the ultimate in <paramref name="slot"/> of the offer the fighter was shown; nothing for an offer that's gone.</summary>
+        public bool Take(int offerId, int slot, out Ultimate taken)
+        {
+            taken = default;
+            if (Has || offerId == 0 || offerId != OfferId || slot < 0 || slot >= offer.Count) return false;
+            taken = offer[slot];
+            Give(taken);
+            return true;
+        }
+
+        /// <summary>Sets the ultimate outright (<c>arena ult give</c>), ready to use at once.</summary>
+        public void Give(Ultimate ultimate)
+        {
+            Chosen = (int)ultimate;
+            offer.Clear();
+            OfferId = 0;
+            UsedWave = 0;
+        }
+
+        public void Clear()
+        {
+            Chosen = GauntletUltimates.None;
+            offer.Clear();
+            OfferId = 0;
+            UsedWave = 0;
+        }
+    }
+}

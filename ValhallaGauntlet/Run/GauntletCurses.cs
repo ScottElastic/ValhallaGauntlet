@@ -150,8 +150,9 @@ namespace ValhallaGauntlet.Run
         /// An empty list lifts them all. The host sends it again every few seconds while a wave is
         /// cursed, so a game that missed it, or joined late, catches up.
         /// </summary>
-        public static void Send(IList<Curse> curses, ZDOID bait, Vector3 arenaCenter)
+        public static void Send(IList<Curse> curses, ZDOID bait, Vector3 arenaCenter, long target = 0L)
         {
+            if (target == 0L) target = ZRoutedRpc.Everybody;
             if (ZRoutedRpc.instance == null) return;
             if (!curses.Contains(Curse.FloorIsLava)) lavaStartedAt = double.NegativeInfinity;
             else if (double.IsNegativeInfinity(lavaStartedAt))
@@ -162,7 +163,7 @@ namespace ValhallaGauntlet.Run
             pkg.Write(curses.Count);
             foreach (Curse curse in curses) pkg.Write((int)curse);
             pkg.Write(lavaStartedAt);
-            ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.Everybody, CursesRpc, pkg);
+            ZRoutedRpc.instance.InvokeRoutedRPC(target, CursesRpc, pkg);
         }
 
         // ---- Every game

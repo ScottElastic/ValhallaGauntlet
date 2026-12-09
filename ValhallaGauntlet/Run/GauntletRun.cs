@@ -126,6 +126,16 @@ namespace ValhallaGauntlet.Run
             /// <summary>A player's perks, picks and offer (<see cref="GauntletPerks"/>). Bots don't take perks.</summary>
             public readonly PerkSheet Perks = new PerkSheet();
 
+            /// <summary>A player's ultimate (<see cref="GauntletUltimates"/>), or the ones on offer. Bots don't get one.</summary>
+            public readonly UltimateSheet Ultimates = new UltimateSheet();
+
+            /// <summary>Where and when they last fell, for Hel's Bargain: they come back there, the first to fall first.</summary>
+            public Vector3 FellAt;
+            public float FellTime;
+
+            /// <summary>Hel's Bargain let them go: when they respawn, they go back into the fight.</summary>
+            public bool Reviving;
+
             // For the score at the end.
             public int Kills;
             public float Damage;
@@ -371,11 +381,13 @@ namespace ValhallaGauntlet.Run
             // A late start catches up on the picks the waves before it would have earned.
             int catchUp = PerksOn ? (Wave - 1) * Mathf.Max(0, GauntletConfig.PicksPerWave.Value) : 0;
             GrantPerks(catchUp, 0);
+            bool ultimates = OfferUltimates();
 
             string mode = Difficulty == Difficulty.Normal ? "" : $" on {Difficulty.ToString().ToUpperInvariant()}";
             string perks = catchUp > 0 ? $" You start with {Picks(catchUp)} each." : "";
             Announce($"The gauntlet begins{mode}! Gear up in the armory, and ring the bell by the gate when you're ready.{perks} " +
                      $"Wave {Wave} in {Mathf.CeilToInt(PhaseTimer)}s.");
+            if (ultimates) AnnounceUltimates();
             AnnounceNextWave();
             AnnounceBossMead(bossMead);
             SendHud();
@@ -735,6 +747,8 @@ namespace ValhallaGauntlet.Run
             int joinedAlive = mobs.Count - AliveCount;
             string alive = joinedAlive > 0 ? $"{AliveCount} (+{joinedAlive} joined)" : $"{AliveCount}";
             string perks = PerksOn ? $" | perks: {PerkSummary()}" : "";
+            string ultimates = UltimateSummary();
+            if (ultimates.Length > 0) perks += $" | ultimates: {ultimates}";
             return $"Wave {Wave} ({Difficulty}){plan} | {Phase}{timer}{paused} | alive {alive} | queued {queue.Count} | kills {Kills} | fighters: {fighting}{perks}";
         }
 
@@ -794,10 +808,12 @@ namespace ValhallaGauntlet.Run
                 Maintain();
                 MaintainPerks();
                 if (Chained) MaintainChains();
-                if (activeCurses.Count > 0) MaintainCurses();
+                if (activeCurses.Count > 0 && !Unbound) MaintainCurses();
                 if (traps.Count > 0) SendTraps();
                 SendHud();
             }
+
+            if (Phase == RunPhase.Spawning || Phase == RunPhase.Fighting) UpdateUltimates();
 
             switch (Phase)
             {
@@ -1169,6 +1185,7 @@ namespace ValhallaGauntlet.Run
         private void FillPerks(HudState hud, long peer)
         {
             Fighter f = fighters.FirstOrDefault(x => !x.IsBot && x.PeerId == peer);
+            FillUltimate(hud, f, Wave);
             if (f == null)
             {
                 hud.PerkPicks = hud.PerkOfferId = 0;
@@ -1582,7 +1599,10 @@ namespace ValhallaGauntlet.Run
         private void SendCurses()
         {
             curseResendTimer = CurseResendSeconds;
-            if (site != null) GauntletCurses.Send(activeCurses, bait, site.Center);
+            if (site == null) return;
+            List<Curse> on = CursesOn(); // none under the Rune of Unbinding
+            GauntletCurses.Send(on, bait, site.Center);
+            SendHexes(on); // Loki's Dice: a curse on one fighter alone
         }
 
         /// <summary>The wave is over (or the run): its curses lift, chains and all.</summary>
@@ -1626,7 +1646,7 @@ namespace ValhallaGauntlet.Run
 
         private void SendTraps()
         {
-            if (site != null) GauntletTraps.Send(site, traps, trapPlan, trapsArmed, trapsArmedAt, trapTier, GauntletConfig.TrapDamage.Value);
+            if (site != null) GauntletTraps.Send(site, traps, trapPlan, TrapsBite, trapsArmedAt, trapTier, GauntletConfig.TrapDamage.Value);
         }
 
         /// <summary>The wave starts: its traps work, after a few seconds' grace.</summary>
@@ -1764,11 +1784,14 @@ namespace ValhallaGauntlet.Run
             string challenge = beaten ? PayCurseReward(Wave - 1) : "";
             curseReward = 0;
             ClearAllies();
+            ClearUltimates();
             GrantPerks(picks, boosted); // offers for the coming wave's tier
+            bool ultimates = OfferUltimates();
             ReadyBots();
             BeginIntermission(GauntletConfig.Intermission.Value);
             RollNextWave();
             Announce($"{headline}{challenge}{perks} The armory is open and restocked, with spoils in the chest. Wave {Wave} in {Mathf.CeilToInt(PhaseTimer)}s.");
+            if (ultimates) AnnounceUltimates();
             AnnounceNextWave();
             AnnounceBossMead(bossMead);
             SendHud();
@@ -1859,10 +1882,14 @@ namespace ValhallaGauntlet.Run
                 {
                     if (p.PeerId != f.PeerId) continue;
                     found = true;
+                    Vector3 before = f.Position;
                     f.Position = p.Position;
                     f.Character = p.Character;
                     if (f.WasAlive && !p.Alive)
                     {
+                        // Where their body is, if it's still there to see; otherwise where they last stood.
+                        f.FellAt = p.Character.IsNone() ? before : p.Position;
+                        f.FellTime = Time.time;
                         f.GalleryWave = waveOn ? Wave : 0;
                         ready.Remove(f);
                         lastDeathTime = Time.time;
@@ -2051,6 +2078,8 @@ namespace ValhallaGauntlet.Run
         /// </summary>
         private void Respawned(Fighter f, bool waveOn, bool rejoined = false)
         {
+            if (f.Reviving && !rejoined && Revive(f, waveOn)) return;
+            f.Reviving = false;
             SendToArmory(f);
             string where = rejoined ? "Welcome back to the gauntlet! You're in the armory" : "Back in the armory";
             string after = rejoined ? "Your station restocks every round." : "Your tombstone is where you fell.";
@@ -2273,7 +2302,8 @@ namespace ValhallaGauntlet.Run
                 Boss = WavePlanner.KindFor(Wave, settings) == WaveKind.Boss,
                 Chained = Chained,
                 HarpoonNext = !waveOn && harpoonNext,
-                Curses = GauntletCurses.List(waveOn ? activeCurses : nextCurses),
+                Curses = GauntletCurses.List(waveOn ? activeCurses : nextCurses) +
+                         (waveOn && Unbound && activeCurses.Count > 0 ? $" (lifted {Mathf.CeilToInt(unboundUntil - Time.time)}s)" : ""),
                 Bait = baitName,
                 SwapSeconds = waveOn && activeCurses.Contains(Curse.MusicalChairs) ? Mathf.Max(0f, swapTimer) : -1f,
                 Paused = Paused,
@@ -2336,6 +2366,7 @@ namespace ValhallaGauntlet.Run
             mobs.Clear();
             allies.Clear();
             charmed.Clear();
+            ClearUltimates();
             fighters.Clear();
             openPens.Clear();
             ready.Clear();

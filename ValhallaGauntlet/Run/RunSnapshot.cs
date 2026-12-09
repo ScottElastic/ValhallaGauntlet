@@ -234,6 +234,8 @@ namespace ValhallaGauntlet.Run
                 PerkEffects.RegisterRpc();
                 PerkFx.RegisterRpc();
                 GauntletRun.RegisterPerkRpc();
+                GauntletRun.RegisterUltimateRpc();
+                UltimateEffects.RegisterRpc();
                 PerkEffects.Reset();
                 FallenGallery.RegisterRpc();
             }

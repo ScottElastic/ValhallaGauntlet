@@ -198,6 +198,29 @@ namespace ValhallaGauntlet.Arena
         /// <summary>Outward direction of a side.</summary>
         private static Vector3 Normal(float yaw) => Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
 
+        /// <summary>
+        /// How far from <paramref name="p"/> (relative to the centre, inside the octagon) along
+        /// <paramref name="dir"/> the octagon's walls are. Height doesn't count.
+        /// </summary>
+        public float DistanceToWall(Vector3 p, Vector3 dir)
+        {
+            p.y = 0f;
+            dir.y = 0f;
+            if (dir.sqrMagnitude < 0.0001f) return 0f;
+            dir.Normalize();
+            float nearest = float.MaxValue;
+            for (int side = 0; side < 8; side++)
+            {
+                Vector3 n = Normal(side * 45f);
+                float toward = Vector3.Dot(dir, n);
+                if (toward <= 0.0001f) continue;
+                float t = (Apothem - Vector3.Dot(p, n)) / toward;
+                if (t < nearest) nearest = t;
+            }
+
+            return nearest == float.MaxValue ? 0f : Mathf.Max(0f, nearest);
+        }
+
         /// <summary>Along a side, left to right as seen from the centre.</summary>
         private static Vector3 Tangent(float yaw) => Quaternion.Euler(0f, yaw, 0f) * Vector3.right;
 

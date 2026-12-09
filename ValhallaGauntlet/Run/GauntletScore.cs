@@ -82,6 +82,13 @@ namespace ValhallaGauntlet.Run
         /// <summary>The offer was rolled for a curse challenge's pick: a tier better.</summary>
         public bool PerkBoosted;
 
+        // This player's ultimate: the one chosen (or GauntletUltimates.None), the ones on offer
+        // and the offer's id (0 for none), and whether it's been used this wave.
+        public int Ultimate = GauntletUltimates.None;
+        public int UltimateOfferId;
+        public int[] UltimateOffer = new int[0];
+        public bool UltimateUsed;
+
         /// <summary>Steps this player has of a perk.</summary>
         public int Steps(Perk perk) => (int)perk < PerkSteps.Length ? PerkSteps[(int)perk] : 0;
 
@@ -124,6 +131,10 @@ namespace ValhallaGauntlet.Run
             WriteInts(pkg, PerkOffer);
             WriteInts(pkg, PerkSteps);
             pkg.Write(PerkBoosted);
+            pkg.Write(Ultimate);
+            pkg.Write(UltimateOfferId);
+            WriteInts(pkg, UltimateOffer);
+            pkg.Write(UltimateUsed);
             return pkg;
         }
 
@@ -136,6 +147,10 @@ namespace ValhallaGauntlet.Run
             hud.PerkOffer = ReadInts(pkg);
             hud.PerkSteps = ReadInts(pkg);
             hud.PerkBoosted = pkg.ReadBool();
+            hud.Ultimate = pkg.ReadInt();
+            hud.UltimateOfferId = pkg.ReadInt();
+            hud.UltimateOffer = ReadInts(pkg);
+            hud.UltimateUsed = pkg.ReadBool();
             return hud;
         }
 

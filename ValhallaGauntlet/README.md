@@ -5,7 +5,7 @@ after wave of monsters pours through the gates. Some waves chain you all togethe
 cursed: drunk, on ice, swapping places. Between waves, the armory restocks with better gear,
 the dining table fills with food and meads, and the break room gets you Rested.
 
-**Status: 0.16.0, early development.** You can build the arena and run the gauntlet: waves,
+**Status: 0.17.0, early development.** You can build the arena and run the gauntlet: waves,
 bosses, an armory that restocks gear, staves and food, a wardrobe of spoils, stations to repair
 your gear, a break room to rest in, a portal to it from wherever you like, bots to fill out your
 team, harpooned waves, twenty curses and traps that hurt monsters as well as you. Fall in a wave and you watch the rest from the gallery.
@@ -299,6 +299,33 @@ taken everything from gives its share to the others.
 | Loki's Trick | Legendary | 5% of your hits turn a monster to your side for 10 s (not bosses) | 3 |
 | Undying | Legendary | Once a wave, a killing blow leaves you at 1 health and untouchable for 2 s | 2 |
 
+**Ultimates.** In the break before wave 10, every player chooses an ultimate: the perk panel (P)
+offers three, and you keep the one you take for the rest of the run. Once a wave, in the fight,
+press R to unleash it; the HUD above your stamina bar glows while it's ready. In the arena R is
+the ultimate's key, so it doesn't put your weapons away there (it still does everywhere else).
+An ultimate that would do nothing (no monsters out yet, nobody to bring back) isn't spent. Bots
+don't get one. A run started at wave 10 or later chooses them at once.
+
+| Ultimate | What it does |
+| --- | --- |
+| Berserker | For 10 s your stamina never runs out and you heal 5% of your health every second |
+| Berserk Shout | A roar that flings every monster in the arena away from you, to land by the wall behind it (bosses are shoved back) |
+| Fimbulwinter | Every monster in the arena freezes solid for 5 s: it can't move or attack (bosses for 2.5 s) |
+| Skjaldborg | A shield wall: you and every player within 10 m take 75% less damage for 8 s |
+| Hel's Bargain | The first friend to fall this wave comes back at their tombstone, untouchable for 5 s to grab their gear. Hel takes half your health for it. Only offered with another player in the run |
+| Thor's Wrath | Lightning strikes every monster in the arena three times, a second apart, each strike for 12% of its health (4% on bosses) |
+| Ginnungagap | The void pulls every monster in the arena into a heap a few metres in front of you (bosses are dragged closer) |
+| Gleipnir | The biggest monster in the arena, boss or not, is bound in chains for 8 s: it can't move or attack |
+| Huginn's Mark | Odin's ravens mark the three monsters with the most health left: for 15 s they take double damage from everything (bosses 50% more), and their names say MARKED |
+| Gjallarhorn | Heimdall's horn: every fighter in the arena goes berserk for 6 s, with endless stamina and fast healing. Only offered with another player in the run |
+| Call of the Einherjar | Three draugr warriors rise beside you and fight for you for 20 s, as tough as Wolf Pack's wolves |
+| TrollHeim | For 10 s you're a troll: nearly twice your size, unhurt by anything, hitting 50% harder, and every hit knocks its target and the monsters round it flat |
+| Mana Hoarder | Endless eitr for 10 s: your staffs cast for free. Only offered from the Mistlands waves on |
+| Valkyrie | Fly for 20 s: jump to rise, crouch to sink. You can't fly out over the walls or higher than 12 m, and the landing never hurts |
+| Surtr's Ring | A ring of fire 8 m round you for 10 s, moving with you: every monster inside burns each second (4% of its health, 1% for bosses, and the burning on top) |
+| Rune of Unbinding | This wave's curses lift and its traps go harmless for 20 s, then come back. Monsters a Horde curse changed stay changed. Not spent on a wave with no curse or trap |
+| Loki's Dice | Rolls one of the other ultimates at random. One roll in six the dice turn on you instead: a curse on you alone for 10 s |
+
 Frost, fire, poison and lightning go through the monsters' own resistances: frost does little to
 the Deep North's creatures, fire nothing to the Ashlands', and poison nothing to skeletons or
 Bonemass. A perk's own hits (an arc, a blast, thorns) don't set off other perks, so nothing
@@ -418,6 +445,10 @@ Open the console with F5 (start Valheim with `-console` to enable it).
 | `arena perks` | Shows your perks, your picks to spend, your health, stamina and eitr, and the three perks on offer. |
 | `arena perk <1-3\|name>` | Picks a perk from the offer, like the perk panel does. Between waves only. |
 | `arena perk give <name>` | Host only, for testing: gives you a step of any perk outright (up to its cap), without a pick or an offer. |
+| `arena ult` | Shows your ultimate and whether it's ready, or the three on offer. |
+| `arena ult <1-3\|name>` | Chooses an ultimate from the offer, like the perk panel does. Between waves only. |
+| `arena ult use` | Unleashes your ultimate, like the key. |
+| `arena ult give <name>` | Host only, for testing: makes any ultimate yours at once, ready to use, whatever the wave. |
 | `arena bots [count]` | Sets how many bots join the next run, or shows the count. Host only. |
 | `arena chain [none]` | Harpoons the next wave whatever the odds, or keeps the harpoon off it. Works before a run, during a wave or in the break before the wave. Host only. |
 | `arena curse [name\|random\|none]` | Curses the next wave whatever the odds (run it twice for two curses), picks a random curse, or keeps the curses off it (`none`, then a name, gives only that curse). Works before a run, during a wave or in the break before the wave. On its own it lists the curses and the odds. Host only. |
@@ -430,8 +461,9 @@ Open the console with F5 (start Valheim with `-console` to enable it).
 ## Configuration
 
 `BepInEx/config/com.valhallagauntlet.valheim.cfg`. The host's values apply to everyone, and
-only admins can change them in game. The `11 - Sound` settings and `12 - Perks / PerkKey` are
-the exception: each player chooses their own, and they are not synced from the host.
+only admins can change them in game. The `11 - Sound` settings, `12 - Perks / PerkKey` and
+`15 - Ultimates / UltimateKey` are the exception: each player chooses their own, and they are
+not synced from the host.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -508,6 +540,9 @@ the exception: each player chooses their own, and they are not synced from the h
 | `13 - Traps / TrapDamage` | 1 | Multiplies trap damage, which grows with the wave's biome (0 to 5). 0 makes the traps harmless. |
 | `14 - Monster traits / Chance` | 0.2 | Chance that a non-boss wave monster gets a random trait (Fast, Armored, Explosive or Vampiric). 0 turns random traits off; the Horde curses still work. |
 | `14 - Monster traits / FirstWave` | 4 | The first wave with random traits. The Horde curses can bring traits earlier. |
+| `15 - Ultimates / Ultimates` | true | Ultimates: a big move each player chooses once and uses once a wave. False turns them off. |
+| `15 - Ultimates / FirstWave` | 10 | The first wave ultimates can be used in; they're chosen in the break before it. |
+| `15 - Ultimates / UltimateKey` | R | Unleashes your ultimate in the fight. In the arena it takes the key over from the game. Local to your game. |
 
 ## License
 

@@ -23,6 +23,60 @@ namespace ValhallaGauntlet.Run
 
         /// <summary>Battle Cry: a fighter who heard it.</summary>
         BattleCry,
+
+        /// <summary>Berserker (the ultimate): a fighter going berserk.</summary>
+        Rage,
+
+        /// <summary>Berserk Shout: a shock ring, <c>b.x</c> metres across.</summary>
+        Shout,
+
+        /// <summary>Fimbulwinter: a ring of frost, <c>b.x</c> metres across.</summary>
+        Freeze,
+
+        /// <summary>Fimbulwinter: one monster frozen.</summary>
+        Frozen,
+
+        /// <summary>Skjaldborg: a shield wall, <c>b.x</c> metres across.</summary>
+        Shield,
+
+        /// <summary>Hel's Bargain: struck.</summary>
+        Hel,
+
+        /// <summary>Thor's Wrath: lightning from the sky onto a monster.</summary>
+        Thunder,
+
+        /// <summary>Ginnungagap: the void closing on the point the monsters are pulled to.</summary>
+        Void,
+
+        /// <summary>Gleipnir: chains around a monster, for <c>b.x</c> seconds.</summary>
+        Bind,
+
+        /// <summary>Huginn's Mark: the ravens set out from the fighter.</summary>
+        Ravens,
+
+        /// <summary>Huginn's Mark: one monster marked (above its head).</summary>
+        Marked,
+
+        /// <summary>Call of the Einherjar: a warrior rising, or going back.</summary>
+        Einherjar,
+
+        /// <summary>TrollHeim: a fighter turning troll.</summary>
+        Troll,
+
+        /// <summary>Mana Hoarder: a fighter's eitr overflowing.</summary>
+        Mana,
+
+        /// <summary>Valkyrie: a fighter taking wing.</summary>
+        Wings,
+
+        /// <summary>Surtr's Ring: a ring of fire <c>b.x</c> metres across for <c>b.y</c> seconds, lit with a burst if <c>b.z</c> is 1.</summary>
+        Surtr,
+
+        /// <summary>Rune of Unbinding: the whole arena, <c>b.x</c> metres across, freed.</summary>
+        Rune,
+
+        /// <summary>Loki's Dice turning on a fighter.</summary>
+        Hex,
     }
 
     /// <summary>
@@ -95,6 +149,80 @@ namespace ValhallaGauntlet.Run
                 case PerkFxKind.BattleCry:
                     if (!Borrowed(kind, a)) Ring(a, 2.5f, new Color(1f, 0.3f, 0.2f), 0.4f);
                     break;
+                case PerkFxKind.Rage:
+                    Borrowed(kind, a);
+                    Ring(a, 5f, new Color(1f, 0.15f, 0.1f), 0.6f);
+                    break;
+                case PerkFxKind.Shout:
+                    Borrowed(kind, a);
+                    Ring(a, Mathf.Max(4f, b.x), new Color(1f, 0.85f, 0.7f), 0.7f);
+                    break;
+                case PerkFxKind.Freeze:
+                    Borrowed(kind, a);
+                    Ring(a, Mathf.Max(4f, b.x), new Color(0.6f, 0.9f, 1f), 1f);
+                    break;
+                case PerkFxKind.Frozen:
+                    if (!Borrowed(kind, a)) Ring(a, 2f, new Color(0.7f, 0.95f, 1f), 0.5f);
+                    break;
+                case PerkFxKind.Shield:
+                    Borrowed(kind, a);
+                    Ring(a, Mathf.Max(2f, b.x), new Color(1f, 0.82f, 0.35f), 0.8f);
+                    break;
+                case PerkFxKind.Hel:
+                    Borrowed(kind, a);
+                    Ring(a, 6f, new Color(0.55f, 0.3f, 0.85f), 1f);
+                    break;
+                case PerkFxKind.Thunder:
+                    Vector3 sky = a + new Vector3(Random.Range(-2f, 2f), 18f, Random.Range(-2f, 2f));
+                    Bolt(sky, a + Vector3.up * 0.5f);
+                    Bolt(sky, a + Vector3.up * 0.5f);
+                    Borrowed(kind, a);
+                    break;
+                case PerkFxKind.Void:
+                    Borrowed(kind, a);
+                    Ring(a, 14f, new Color(0.35f, 0.1f, 0.55f), 0.8f, inward: true);
+                    break;
+                case PerkFxKind.Bind:
+                    Borrowed(kind, a);
+                    Shackles(a, Mathf.Max(1f, b.x));
+                    break;
+                case PerkFxKind.Ravens:
+                    Borrowed(kind, a);
+                    Ring(a, 6f, new Color(0.15f, 0.15f, 0.25f), 0.8f);
+                    break;
+                case PerkFxKind.Marked:
+                    Ring(a, 1.6f, new Color(1f, 0.82f, 0.3f), 1.2f, inward: true);
+                    break;
+                case PerkFxKind.Einherjar:
+                    Borrowed(kind, a);
+                    Ring(a, 2.5f, new Color(1f, 0.92f, 0.6f), 0.7f);
+                    break;
+                case PerkFxKind.Troll:
+                    Borrowed(kind, a);
+                    Ring(a, 6f, new Color(0.45f, 0.65f, 0.35f), 0.8f);
+                    break;
+                case PerkFxKind.Mana:
+                    Ring(a, 4f, new Color(0.55f, 0.45f, 1f), 0.8f);
+                    Ring(a, 2f, new Color(0.4f, 0.8f, 1f), 0.6f, inward: true);
+                    break;
+                case PerkFxKind.Wings:
+                    Borrowed(kind, a);
+                    Ring(a, 5f, new Color(0.95f, 0.95f, 1f), 0.7f);
+                    break;
+                case PerkFxKind.Surtr:
+                    if (b.z > 0.5f) Borrowed(kind, a);
+                    float seconds = Mathf.Max(0.3f, b.y);
+                    float radius = Mathf.Max(1f, b.x / 2f);
+                    Circle(a, radius, new Color(1f, 0.4f, 0.05f), seconds);
+                    Circle(a, Mathf.Max(0.5f, radius - 0.35f), new Color(1f, 0.8f, 0.2f), seconds);
+                    break;
+                case PerkFxKind.Rune:
+                    Borrowed(kind, a);
+                    Ring(a, Mathf.Max(10f, b.x), new Color(0.75f, 0.9f, 1f), 1.5f);
+                    break;
+                case PerkFxKind.Hex:
+                    Ring(a, 3f, new Color(0.35f, 0.9f, 0.3f), 0.8f, inward: true);
+                    break;
             }
         }
 
@@ -120,6 +248,21 @@ namespace ValhallaGauntlet.Run
                 PerkFxKind.Charm => TamedHearts("Boar") ?? TamedHearts("Wolf"),
                 PerkFxKind.Undying => PowerBurst("GP_Bonemass") ?? PowerBurst("GP_Moder"),
                 PerkFxKind.BattleCry => PowerBurst("GP_Eikthyr"),
+                PerkFxKind.Rage => PowerBurst("GP_Eikthyr"),
+                PerkFxKind.Shout => ItemEffects("SledgeStagbreaker") ?? PowerBurst("GP_Eikthyr"),
+                PerkFxKind.Freeze => PowerBurst("GP_Moder"),
+                PerkFxKind.Frozen => ProjectileHit("StaffIceShards"),
+                PerkFxKind.Shield => PowerBurst("GP_Bonemass"),
+                PerkFxKind.Hel => PowerBurst("GP_Yagluth") ?? PowerBurst("GP_TheElder"),
+                PerkFxKind.Thunder => ProjectileHit("StaffLightning") ?? ItemEffects("MaceSilver"),
+                PerkFxKind.Void => PowerBurst("GP_Fader") ?? PowerBurst("GP_TheElder"),
+                PerkFxKind.Bind => ItemEffects("SledgeIron"),
+                PerkFxKind.Ravens => PowerBurst("GP_Queen") ?? PowerBurst("GP_Eikthyr"),
+                PerkFxKind.Einherjar => ProjectileHit("StaffSkeleton") ?? PowerBurst("GP_Bonemass"),
+                PerkFxKind.Troll => Alerted("Troll") ?? PowerBurst("GP_Eikthyr"),
+                PerkFxKind.Wings => PowerBurst("GP_Moder"),
+                PerkFxKind.Surtr => ProjectileHit("StaffFireball"),
+                PerkFxKind.Rune => PowerBurst("GP_TheElder") ?? PowerBurst("GP_Bonemass"),
                 _ => null,
             };
 
@@ -158,6 +301,14 @@ namespace ValhallaGauntlet.Run
             GameObject prefab = ZNetScene.instance.GetPrefab(creature);
             Tameable tameable = prefab ? prefab.GetComponent<Tameable>() : null;
             return tameable ? NotEmpty(tameable.m_tamedEffect) : null;
+        }
+
+        /// <summary>The roar a creature gives when it spots someone: a troll's bellow.</summary>
+        private static EffectList Alerted(string creature)
+        {
+            GameObject prefab = ZNetScene.instance.GetPrefab(creature);
+            BaseAI ai = prefab ? prefab.GetComponent<BaseAI>() : null;
+            return ai ? NotEmpty(ai.m_alertedEffects) : null;
         }
 
         /// <summary>The burst a Forsaken power starts with.</summary>
@@ -200,24 +351,27 @@ namespace ValhallaGauntlet.Run
             Fade(line, 0.25f);
         }
 
-        /// <summary>A ring on the ground, spreading out to <paramref name="diameter"/> and fading.</summary>
-        private static void Ring(Vector3 at, float diameter, Color color, float seconds)
+        /// <summary>
+        /// A ring on the ground, spreading out to <paramref name="diameter"/> and fading (or, inward,
+        /// closing from it to a point).
+        /// </summary>
+        private static void Ring(Vector3 at, float diameter, Color color, float seconds, bool inward = false)
         {
             LineRenderer line = MakeLine("GauntletRing", color, 0.12f);
             if (!line || !instance) return;
             line.loop = true;
             line.positionCount = 32;
-            instance.StartCoroutine(Spread(line, at + Vector3.up * 0.15f, diameter / 2f, seconds));
+            instance.StartCoroutine(Spread(line, at + Vector3.up * 0.15f, diameter / 2f, seconds, inward));
             Flash(at + Vector3.up, color, seconds);
         }
 
-        private static IEnumerator Spread(LineRenderer line, Vector3 at, float radius, float seconds)
+        private static IEnumerator Spread(LineRenderer line, Vector3 at, float radius, float seconds, bool inward = false)
         {
             float t = 0f;
             Color start = line.startColor;
             while (line && t < seconds)
             {
-                float r = Mathf.Lerp(0.3f, radius, t / seconds);
+                float r = inward ? Mathf.Lerp(radius, 0.2f, t / seconds) : Mathf.Lerp(0.3f, radius, t / seconds);
                 for (int i = 0; i < line.positionCount; i++)
                 {
                     float a = i / (float)line.positionCount * Mathf.PI * 2f;
@@ -232,6 +386,57 @@ namespace ValhallaGauntlet.Run
             }
 
             if (line) Destroy(line.gameObject);
+        }
+
+        /// <summary>Gleipnir: three loops of chain around a monster, from its feet up, that hold for a while and then fade.</summary>
+        private static void Shackles(Vector3 at, float seconds)
+        {
+            if (!instance) return;
+            var steel = new Color(0.8f, 0.85f, 0.95f);
+            for (int i = 0; i < 3; i++)
+            {
+                LineRenderer line = MakeLine("GauntletChain", steel, 0.08f);
+                if (!line) return;
+                line.loop = true;
+                line.positionCount = 24;
+                float r = 1.3f - i * 0.2f;
+                Vector3 centre = at + Vector3.up * (0.5f + i * 0.7f);
+                float tilt = (i - 1) * 0.25f;
+                for (int k = 0; k < line.positionCount; k++)
+                {
+                    float a = k / (float)line.positionCount * Mathf.PI * 2f;
+                    line.SetPosition(k, centre + new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r * tilt, Mathf.Sin(a) * r));
+                }
+
+                instance.StartCoroutine(HoldThenFade(line, seconds));
+            }
+
+            Flash(at + Vector3.up, steel, 0.6f);
+        }
+
+        /// <summary>A ring on the ground that holds its size for a while and fades at the end: Surtr's fire.</summary>
+        private static void Circle(Vector3 at, float radius, Color color, float seconds)
+        {
+            if (!instance) return;
+            LineRenderer line = MakeLine("GauntletCircle", color, 0.18f);
+            if (!line) return;
+            line.loop = true;
+            line.positionCount = 48;
+            Vector3 centre = at + Vector3.up * 0.2f;
+            for (int k = 0; k < line.positionCount; k++)
+            {
+                float a = k / (float)line.positionCount * Mathf.PI * 2f;
+                line.SetPosition(k, centre + new Vector3(Mathf.Cos(a) * radius, 0f, Mathf.Sin(a) * radius));
+            }
+
+            Flash(at + Vector3.up, color, seconds);
+            instance.StartCoroutine(HoldThenFade(line, seconds, Mathf.Min(0.4f, seconds / 2f)));
+        }
+
+        private static IEnumerator HoldThenFade(LineRenderer line, float seconds, float fade = 1f)
+        {
+            yield return new WaitForSeconds(Mathf.Max(0f, seconds - fade));
+            if (line) yield return FadeOut(line, fade);
         }
 
         private static void Flash(Vector3 at, Color color, float seconds)

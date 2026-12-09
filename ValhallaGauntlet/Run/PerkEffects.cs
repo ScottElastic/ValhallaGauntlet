@@ -331,7 +331,7 @@ namespace ValhallaGauntlet.Run
                 if (!IsLocal(__instance)) return true;
                 int n = Steps(Perk.ValkyrieWings);
                 if (n <= 0 || airJumps >= n || __instance.IsOnGround() || __instance.InLiquidSwimDepth()) return true;
-                if (__instance.IsDead() || __instance.IsEncumbered() || __instance.InDodge() || __instance.IsKnockedBack() ||
+                if (__instance.IsDead() || __instance.IsDebugFlying() || __instance.IsEncumbered() || __instance.InDodge() || __instance.IsKnockedBack() ||
                     __instance.IsStaggering() || __instance.InAttack() || __instance.IsAttached() || GrapplingPoint.m_localGrappler)
                 {
                     return true;
@@ -373,10 +373,12 @@ namespace ValhallaGauntlet.Run
             {
                 if (!p || !p.m_nview || !p.m_nview.IsValid()) continue;
                 int n = p.m_nview.GetZDO().GetInt(GiantKey);
-                if (n <= 0 && !giants.Contains(p)) continue;
-                float size = 1f + Mathf.Max(0, n) * GauntletPerks.GiantScale;
+                float troll = UltimateEffects.SizeOf(p); // TrollHeim, on top
+                bool big = n > 0 || troll != 1f;
+                if (!big && !giants.Contains(p)) continue;
+                float size = (1f + Mathf.Max(0, n) * GauntletPerks.GiantScale) * troll;
                 if (Mathf.Abs(p.transform.localScale.x - size) > 0.01f) p.transform.localScale = Vector3.one * size;
-                if (n > 0) giants.Add(p);
+                if (big) giants.Add(p);
                 else giants.Remove(p);
             }
 
