@@ -26,6 +26,9 @@ namespace ValhallaGauntlet.Run
         /// <summary>The host's shared-clock start of the current lava curse, including its grace period.</summary>
         private static double lavaStartedAt = double.NegativeInfinity;
 
+        /// <summary>The host's shared-clock start of the current polymorph curse: its clock counts from here.</summary>
+        private static double polymorphStartedAt = double.NegativeInfinity;
+
         public static string Name(Curse curse) => curse switch
         {
             Curse.IceRink => "Ice Rink",
@@ -58,11 +61,15 @@ namespace ValhallaGauntlet.Run
             Curse.Blackout => "the sun goes out, so take a torch from the table and keep near the braziers",
             Curse.Mirror => "the world is mirrored, so left is right",
             Curse.Vampire => "your health drains away, and every hit you land heals you",
-            Curse.FloorIsLava => "now and then the floor turns to lava, so jump, and watch the monsters burn",
+            Curse.FloorIsLava => $"every {CurseEffects.LavaCycle:0} seconds the ground turns to lava for {CurseEffects.LavaSeconds:0} seconds, " +
+                                 $"after a {CurseEffects.LavaWarning:0}-second warning (the HUD counts down to it), so get up on a " +
+                                 "low wall or jump, and watch the monsters burn",
             Curse.FastHorde => "wave monsters move 30% faster; bosses and summons are exempt",
             Curse.ArmoredHorde => "wave monsters take 30% less damage; bosses and summons are exempt",
             Curse.ExplosiveHorde => "wave monsters leave a warning ring when killed, then blast nearby fighters; bosses and summons are exempt",
             Curse.VampiricHorde => "wave monsters heal for a quarter of direct health damage dealt to fighters; bosses and summons are exempt",
+            Curse.Polymorph => $"every {CurseEffects.PolymorphEvery:0} seconds every fighter turns into a neck, a chicken or a boar for " +
+                               $"{CurseEffects.PolymorphLength:0} seconds, and can't attack or block",
             _ => "",
         };
 
@@ -112,6 +119,12 @@ namespace ValhallaGauntlet.Run
             ["armoured"] = Curse.ArmoredHorde,
             ["explosive"] = Curse.ExplosiveHorde,
             ["leech"] = Curse.VampiricHorde,
+            ["morph"] = Curse.Polymorph,
+            ["chicken"] = Curse.Polymorph,
+            ["hen"] = Curse.Polymorph,
+            ["neck"] = Curse.Polymorph,
+            ["boar"] = Curse.Polymorph,
+            ["animals"] = Curse.Polymorph,
         };
 
         /// <summary>A curse by name as typed: "ice", "ice rink", "IceRink", "moon", "chairs", "wind"...</summary>
@@ -163,15 +176,18 @@ namespace ValhallaGauntlet.Run
         {
             if (target == 0L) target = ZRoutedRpc.Everybody;
             if (ZRoutedRpc.instance == null) return;
+            double now = ZNet.instance ? ZNet.instance.GetTimeSeconds() : Time.time;
             if (!curses.Contains(Curse.FloorIsLava)) lavaStartedAt = double.NegativeInfinity;
-            else if (double.IsNegativeInfinity(lavaStartedAt))
-                lavaStartedAt = ZNet.instance ? ZNet.instance.GetTimeSeconds() : Time.time;
+            else if (double.IsNegativeInfinity(lavaStartedAt)) lavaStartedAt = now;
+            if (!curses.Contains(Curse.Polymorph)) polymorphStartedAt = double.NegativeInfinity;
+            else if (double.IsNegativeInfinity(polymorphStartedAt)) polymorphStartedAt = now;
             var pkg = new ZPackage();
             pkg.Write(arenaCenter);
             pkg.Write(bait);
             pkg.Write(curses.Count);
             foreach (Curse curse in curses) pkg.Write((int)curse);
             pkg.Write(lavaStartedAt);
+            pkg.Write(polymorphStartedAt);
             ZRoutedRpc.instance.InvokeRoutedRPC(target, CursesRpc, pkg);
         }
 
@@ -180,7 +196,7 @@ namespace ValhallaGauntlet.Run
         public static void RegisterRpc()
         {
             CurseEffects.Reset();
-            lavaStartedAt = double.NegativeInfinity;
+            lavaStartedAt = polymorphStartedAt = double.NegativeInfinity;
             ZRoutedRpc.instance.Register<ZPackage>(CursesRpc, (sender, pkg) =>
             {
                 if (!RunSnapshot.FromHost(sender)) return;
@@ -190,7 +206,8 @@ namespace ValhallaGauntlet.Run
                 var curses = new List<Curse>();
                 for (int i = 0; i < count; i++) curses.Add((Curse)pkg.ReadInt());
                 double lavaStart = pkg.ReadDouble();
-                CurseEffects.Receive(curses, bait, center, lavaStart);
+                double polymorphStart = pkg.ReadDouble();
+                CurseEffects.Receive(curses, bait, center, lavaStart, polymorphStart);
             });
         }
     }

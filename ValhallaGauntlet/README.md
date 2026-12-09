@@ -5,11 +5,11 @@ after wave of monsters pours through the gates. Some waves chain you all togethe
 cursed: drunk, on ice, swapping places. Between waves, the armory restocks with better gear,
 the dining table fills with food and meads, and the break room gets you Rested.
 
-**Status: 0.21.0, early development.** You can build the arena and run the gauntlet, for up to
+**Status: 0.22.0, early development.** You can build the arena and run the gauntlet, for up to
 ten players: waves, bosses, an armory that restocks gear, staves and food into each player's own
 wardrobe, an obliterator each for what you don't want, stations to repair
 your gear, a break room to rest in, a portal to it from wherever you like, bots to fill out your
-team, harpooned waves, twenty curses and traps that hurt monsters as well as you. Fall in a wave and you watch the rest from the gallery.
+team, harpooned waves, twenty-one curses and traps that hurt monsters as well as you. Fall in a wave and you watch the rest from the gallery.
 Start at the rune stone, ring the ready bell to shorten breaks, pick a perk after every wave
 you beat, vote to take on an extra curse for coins and more perks, and chase a Golden Fuling
 for its coins. Spend coins on upgrading your gear at the armory's stations. Horns and biome music follow the waves. An on-screen display follows the
@@ -267,7 +267,8 @@ with the coming wave's marked.
 | Blackout | A dark night falls over the arena. Use the braziers, or take a torch from the table before the wave. |
 | Mirror | The world is mirrored left to right, so turning and strafing feel reversed. The HUD stays readable. |
 | Vampire | Fighters lose 1.5% of maximum health per second, down to a quarter of it. Hits on arena creatures heal the attacker by 33% of the damage dealt. |
-| Floor is Lava | Every 18 seconds, the ground burns for four seconds after a three-second warning. Fighters and monsters on the ground take fire damage, which armor doesn't soften; jump or get onto cover to avoid it. |
+| Floor is Lava | Every 18 seconds the ground turns to lava for 4 seconds. The first comes 9 to 27 seconds into the wave. The HUD's curse line counts down to each one ("lava in 0:08"), then the screen glows and counts down the last 3 seconds, and says how long the lava has left. Anything standing on the ground (the terrain) takes fire damage twice a second, monsters too, and armor doesn't soften it. Jump, or stand on something built: a low wall, a step. |
+| Polymorph | Every 20 seconds, every fighter (bots too) turns into a neck, a chicken or a boar for 3 seconds, a different one each time. You can still run, but you can't attack or block. The HUD counts down to it. |
 | Fast Horde | Every monster in the wave is Fast (see Monster traits above). Bosses aren't. |
 | Armored Horde | Every monster in the wave is Armored. Bosses aren't. |
 | Explosive Horde | Every monster in the wave is Explosive. Bosses aren't. |
@@ -578,8 +579,10 @@ chooses their own, and they are not synced from the host.
 | `8 - Curses / CurseVoteFirstWave` | 2 | The first wave the curse challenge is offered for. |
 | `8 - Curses / ChallengeCoins` | 10 | Coins each player gets for beating a wave with its curse challenge on, on top of its perk picks. |
 | `8 - Curses / MusicalChairsSeconds` | 30 | Musical Chairs: seconds between swaps. |
+| `8 - Curses / PolymorphEvery` | 20 | Polymorph: seconds between changes, the first this long into the wave (10 to 120). |
+| `8 - Curses / PolymorphLength` | 3 | Polymorph: seconds the fighters stay animals each time (1 to 10). |
 | `8 - Curses / IceSlide` | 1.8 | Ice Rink: seconds to get two thirds of the way to full speed, or to a stop. Higher is slipperier. From a jog you glide about 4 m per second of it. |
-| `9 - Curse list / <curse>` | true | One setting per curse (`Blizzard`, `Rain`, `Hiccups`, `Drunk`, `Butterfingers`, `IceRink`, `MoonGravity`, `Yeet`, `Delicious`, `MusicalChairs`, `Gale`, `GlassCannon`, `Blackout`, `Mirror`, `Vampire`, `FloorIsLava`, `FastHorde`, `ArmoredHorde`, `ExplosiveHorde`, `VampiricHorde`): false keeps it from coming up. `arena curse` can still force it. |
+| `9 - Curse list / <curse>` | true | One setting per curse (`Blizzard`, `Rain`, `Hiccups`, `Drunk`, `Butterfingers`, `IceRink`, `MoonGravity`, `Yeet`, `Delicious`, `MusicalChairs`, `Gale`, `GlassCannon`, `Blackout`, `Mirror`, `Vampire`, `FloorIsLava`, `FastHorde`, `ArmoredHorde`, `ExplosiveHorde`, `VampiricHorde`, `Polymorph`): false keeps it from coming up. `arena curse` can still force it. |
 | `10 - Golden Fuling / Chance` | 0.25 | Chance of a runner with a hoard of coins partway through a wave. 0 disables it. |
 | `10 - Golden Fuling / FirstWave` | 2 | First wave that can have a Golden Fuling. |
 | `10 - Golden Fuling / Seconds` | 30 | Time to kill it before it escapes. |

@@ -4,9 +4,9 @@ An open-source Valheim mod: an arena survival mode. Players fight wave after wav
 in a walled octagon, sometimes chained together and sometimes under random curses (drunk, on
 ice...), restocking gear and food and getting Rested in the armory between waves.
 
-**Status: 0.21.0** (up to ten players, waves, bosses, warrior, archer and mage paths with their own gear and perks, bots, a wardrobe and obliterator for each player,
+**Status: 0.22.0** (up to ten players, waves, bosses, warrior, archer and mage paths with their own gear and perks, bots, a wardrobe and obliterator for each player,
 repair stations, gear and skills put aside for the run, death rules, harpooned waves whose chains
-knock monsters down, twenty wave curses, a break room to rest in, waves that come out in groups,
+knock monsters down, twenty-one wave curses, a break room to rest in, waves that come out in groups,
 Easy, Normal and Hard difficulty, an on-screen wave display and a score screen). A rune stone
 starts runs without the console, a ready bell shortens breaks, horns and biome music follow the
 action, a fleeing Golden Fuling pays coins for gear upgrades, each break the players can vote to take
@@ -52,7 +52,7 @@ ValhallaGauntlet/              the BepInEx plugin
     GauntletCurses.cs          the curse list: names, announcements, parsing `arena curse`, the curses RPC
     CurseTraits.cs             which curses give a wave's monsters a trait (the Horde curses)
     CurseBallot.cs             the curse challenge's vote: who may vote, who's for, majority; pure, no Unity
-    CurseEffects.cs            every game's side of the curses: weather, movement, damage, lifesteal, camera mirroring and timed lava
+    CurseEffects.cs            every game's side of the curses: weather, movement, damage, lifesteal, camera mirroring, and the lava and polymorph clocks
     GauntletPerks.cs           the perks: names, tiers, steps and caps, the tier odds, and each player's picks and offer (PerkSheet); pure, no Unity
     PerkEffects.cs             every game's side of its player's perks: pools, stamina, speed, healing, damage taken, thorns, parries, Undying, air jumps, size
     PerkStrikes.cs             what perks add to a player's hits: harder hits, frost, poison and fire, chain lightning, launches, Loki's Trick, split arrows
@@ -66,6 +66,7 @@ ValhallaGauntlet/              the BepInEx plugin
     TrapModels.cs              the traps' looks: the game's stakes, fire pit and logs, stripped to their looks, and lava pools in the black forge's lava
     Hazards.cs                 traps and lava hurt players as much as they say, armor or not
     PerchGuard.cs              every game's own player: no standing up high during a wave (pricks and pushes them down)
+    Polymorph.cs               the Polymorph curse on every game: draws fighters as a neck, chicken or boar on the shared clock, no attacking or blocking meanwhile
     FallenGallery.cs           every game's side of the gallery: holds the respawn, the overlook, free and follow cameras
     GalleryLease.cs            the host's short, ordered permission to watch; pure, no Unity
     GoldenFuling.cs            the coin runner: fleeing AI, gold appearance and network tags
@@ -222,10 +223,11 @@ to `ValhallaGauntlet/bin/Release/`.
 - **The arena is built from vanilla pieces** by `arena build`: the ground is levelled and paved
   through the game's own terrain operations, then walls, cover, gates and the armory are placed
   around the player. Arena pieces are tagged so they can't be damaged or dismantled.
-- **The host runs the round loop.** Creatures, stands and items are ordinary networked
-  objects; the host writes gear straight into the stands' saved data the way the game itself
-  does. Rules that the network doesn't carry (creature faction, loot, the gate lock, no
-  auto-pickup of restocked items) are patched on every player's game, since everyone has the mod.
+- **The host runs the round loop.** Creatures, wardrobes and items are ordinary networked
+  objects; the host fills each player's wardrobe by taking it over and adding to its inventory,
+  the way the game itself does. Rules that the network doesn't carry (creature faction, loot,
+  the gate lock, no auto-pickup of restocked items) are patched on every player's game, since
+  everyone has the mod.
 - **Runs are temporary:** skills and inventory are saved when a run starts and restored when it
   ends, so a run's skills (25 at the start, 5 more each wave) don't touch a character's real progress.
   The snapshot lives in the character's own saved data (`Player.m_customData`), so it
@@ -237,6 +239,12 @@ to `ValhallaGauntlet/bin/Release/`.
   it simulates (its own player, the creatures and bots it owns) inside the arena walls, never in
   the armory. Musical Chairs is the exception: the host swaps the fighters with its usual
   teleport.
+  - Floor is Lava and Polymorph run on the world's clock, which every game shares, counted from
+    the moment the host first sent the curse (that start goes with the curse list). So every game
+    agrees when the floor is lava and when the fighters change, with nothing more sent. Polymorph
+    is drawn on every game for every fighter in the arena: the fighter's own body is hidden and a
+    copy of the game's neck, hen or boar, stripped to its looks and animator, walks in its place.
+    Which animal comes from the fighter's id and the round, so every game draws the same one.
   - Ice Rink works on the game's one walking push per physics step
     (`Rigidbody.AddForce` in `Character.UpdateWalking`, swapped by a transpiler): on ice only a
     small share of it gets through, and the character's body loses its grip on the ground. The

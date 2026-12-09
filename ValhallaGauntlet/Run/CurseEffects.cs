@@ -28,6 +28,8 @@ namespace ValhallaGauntlet.Run
     /// - Floor is Lava burns everything this game simulates that's standing on the arena's
     ///   ground while the floor is lava, on a clock every game shares. Armor doesn't soften the burn
     ///   (see <see cref="Hazards"/>).
+    /// - Polymorph turns the fighters into animals now and then, on a clock every game shares
+    ///   (<see cref="Polymorph"/> draws them and keeps them from fighting).
     /// </summary>
     internal class CurseEffects : MonoBehaviour
     {
@@ -98,9 +100,9 @@ namespace ValhallaGauntlet.Run
         private const float VampireTick = 0.5f;
 
         /// <summary>Floor is Lava: seconds from one lava to the next, of lava, and of warning before it.</summary>
-        private const float LavaCycle = 18f;
-        private const float LavaSeconds = 4f;
-        private const float LavaWarning = 3f;
+        public const float LavaCycle = 18f;
+        public const float LavaSeconds = 4f;
+        public const float LavaWarning = 3f;
 
         /// <summary>Floor is Lava: no lava this soon after the curse starts.</summary>
         private const float LavaGrace = 6f;
@@ -120,7 +122,17 @@ namespace ValhallaGauntlet.Run
         /// <summary>Floor is Lava, as this game's player sees it: nothing away from the arena.</summary>
         public static LavaState LocalLava { get; private set; }
 
+        /// <summary>
+        /// Floor is Lava, while it's on: seconds to the next lava (or, while the floor is lava,
+        /// until it cools). Below 0 when the curse is off.
+        /// </summary>
+        public static float LavaCountdown { get; private set; } = -1f;
+
+        /// <summary>Floor is Lava: whether the floor is lava just now, near the arena or not.</summary>
+        public static bool LavaFlowing { get; private set; }
+
         private static double lavaStartedAt = double.NegativeInfinity;
+        private static double polymorphStartedAt = double.NegativeInfinity;
         private static float lavaTickAt;
         private static float vampireTickAt;
         private static int terrainLayer = -1;
@@ -159,12 +171,13 @@ namespace ValhallaGauntlet.Run
             hiccupAt.Clear();
             baitCharacter = null;
             LocalLava = LavaState.None;
-            lavaStartedAt = double.NegativeInfinity;
+            LavaCountdown = -1f;
+            lavaStartedAt = polymorphStartedAt = double.NegativeInfinity;
             lavaTickAt = vampireTickAt = 0f;
             mirror = null;
         }
 
-        public static void Receive(List<Curse> curses, ZDOID newBait, Vector3 arenaCenter, double lavaStart)
+        public static void Receive(List<Curse> curses, ZDOID newBait, Vector3 arenaCenter, double lavaStart, double polymorphStart)
         {
             foreach (Curse curse in new List<Curse>(active))
             {
@@ -179,6 +192,7 @@ namespace ValhallaGauntlet.Run
             active.Clear();
             foreach (Curse curse in curses) active.Add(curse);
             lavaStartedAt = lavaStart;
+            polymorphStartedAt = polymorphStart;
             if (bait != newBait) baitLookup = 0f;
             bait = newBait;
             heardAt = Time.time;
@@ -449,9 +463,13 @@ namespace ValhallaGauntlet.Run
         private static void UpdateLava()
         {
             LocalLava = LavaState.None;
+            LavaCountdown = -1f;
+            LavaFlowing = false;
             if (!Has(Curse.FloorIsLava)) return;
 
-            LavaState now = LavaNow();
+            LavaState now = LavaNow(out float countdown);
+            LavaCountdown = countdown;
+            LavaFlowing = now == LavaState.Lava;
             Player player = Player.m_localPlayer;
             if (player && NearArena(player.transform.position)) LocalLava = now;
             if (now != LavaState.Lava || Time.time < lavaTickAt) return;
@@ -469,19 +487,63 @@ namespace ValhallaGauntlet.Run
         /// <summary>
         /// The lava's clock: a warning, then lava, every <see cref="LavaCycle"/> seconds. A lava
         /// whose warning began before the curse had been on <see cref="LavaGrace"/> seconds
-        /// doesn't come, so there's always a warning first.
+        /// doesn't come, so there's always a warning first. <paramref name="countdown"/> is the
+        /// seconds to the next lava, or while the floor is lava, until it cools.
         /// </summary>
-        private static LavaState LavaNow()
+        private static LavaState LavaNow(out float countdown)
         {
             double clock = ZNet.instance ? ZNet.instance.GetTimeSeconds() : Time.time;
-            float phase = (float)(clock % LavaCycle);
-            float warnAt = LavaCycle - LavaSeconds - LavaWarning;
-            if (phase < warnAt) return LavaState.None;
-            // Use the host's start time, not when this client first received the curse. Otherwise
-            // delivery latency can make different clients skip different entire lava cycles.
-            double warnedSince = clock - phase + warnAt;
-            if (warnedSince < lavaStartedAt + LavaGrace) return LavaState.None;
-            return phase >= LavaCycle - LavaSeconds ? LavaState.Lava : LavaState.Warning;
+            double phase = clock % LavaCycle;
+
+            // This cycle's lava, or the next one whose warning comes after the grace. Use the
+            // host's start time, not when this game heard of the curse: otherwise delivery
+            // latency could make different games skip different lavas.
+            double lavaAt = clock - phase + (LavaCycle - LavaSeconds);
+            while (lavaAt - LavaWarning < lavaStartedAt + LavaGrace) lavaAt += LavaCycle;
+
+            if (clock >= lavaAt)
+            {
+                countdown = (float)(lavaAt + LavaSeconds - clock);
+                return LavaState.Lava;
+            }
+
+            countdown = (float)(lavaAt - clock);
+            return countdown <= LavaWarning ? LavaState.Warning : LavaState.None;
+        }
+
+        // ---- Polymorph
+
+        /// <summary>Polymorph: seconds from one change to the next, and how long one lasts (the config's, which every game shares).</summary>
+        public static float PolymorphEvery => Mathf.Max(5f, GauntletConfig.PolymorphEvery.Value);
+
+        public static float PolymorphLength => Mathf.Clamp(GauntletConfig.PolymorphLength.Value, 1f, PolymorphEvery - 2f);
+
+        /// <summary>
+        /// Polymorph's clock, which every game agrees on: the fighters change every
+        /// <see cref="PolymorphEvery"/> seconds from the curse's start, for
+        /// <see cref="PolymorphLength"/>. True while they're changed, with
+        /// <paramref name="countdown"/> the seconds until they're back; otherwise the seconds to the
+        /// next change (below 0 when the curse is off). <paramref name="round"/> counts the changes.
+        /// </summary>
+        public static bool PolymorphNow(out float countdown, out int round)
+        {
+            countdown = -1f;
+            round = 0;
+            if (!Has(Curse.Polymorph) || double.IsInfinity(polymorphStartedAt)) return false;
+
+            double clock = ZNet.instance ? ZNet.instance.GetTimeSeconds() : Time.time;
+            double since = clock - polymorphStartedAt;
+            if (since < 0d) since = 0d;
+            round = (int)(since / PolymorphEvery);
+            double phase = since - round * (double)PolymorphEvery;
+            if (round > 0 && phase < PolymorphLength)
+            {
+                countdown = (float)(PolymorphLength - phase);
+                return true;
+            }
+
+            countdown = (float)(PolymorphEvery - phase);
+            return false;
         }
 
         /// <summary>Standing on the ground itself, not on a piece (a wall, a column, a step).</summary>

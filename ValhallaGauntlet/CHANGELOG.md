@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.22.0 (Polymorph)
+
+- **New curse: Polymorph.** Every 20 seconds, every fighter (bots too) turns into a neck, a
+  chicken or a boar for 3 seconds, with a puff of smoke and the animal's call. It's a different
+  animal each time, and every player sees the same one. As an animal you can still run, but you
+  can't attack or block. The HUD counts down to the next change and shows how long it lasts. The
+  timing is set by `8 - Curses / PolymorphEvery` and `PolymorphLength`, and
+  `9 - Curse list / Polymorph` turns it off. `arena curse polymorph` (or `chicken`) forces it.
+- **Floor is Lava says when.** The HUD's curse line counts down to each lava ("lava in 0:08")
+  and shows how long it has left. The warning on screen now counts down its last 3 seconds ("The
+  floor turns to LAVA in 3...") and says how to stay safe: jump, or get up on a low wall. The
+  announcement, the curse signs and the config say it's every 18 seconds for 4 seconds, with a
+  3-second warning.
+- Everyone in the world needs 0.22.0.
+
 ## 0.21.0 (Lockers for ten)
 
 - **A locker for each player.** The armor stands, item stands and shared spoils wardrobe are

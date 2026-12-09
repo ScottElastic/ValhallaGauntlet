@@ -23,5 +23,6 @@ namespace ValhallaGauntlet.Run
         ArmoredHorde,
         ExplosiveHorde,
         VampiricHorde,
+        Polymorph,
     }
 }

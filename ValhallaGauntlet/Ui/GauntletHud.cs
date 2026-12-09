@@ -207,7 +207,7 @@ namespace ValhallaGauntlet.Ui
 
         /// <summary>
         /// Floor is Lava, on this game: the screen glows orange and says so while the floor is
-        /// lava under its player, and warns them just before.
+        /// lava under its player, with how long it lasts, and counts down the last seconds before it.
         /// </summary>
         private void UpdateLava()
         {
@@ -223,7 +223,10 @@ namespace ValhallaGauntlet.Ui
             bool hot = lava == CurseEffects.LavaState.Lava;
             float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * (hot ? 9f : 5f));
             lavaGlow.color = new Color(1f, 0.32f, 0.02f, hot ? 0.16f + 0.1f * pulse : 0.05f * pulse);
-            lavaText.text = hot ? "THE FLOOR IS LAVA! JUMP!" : "The floor is getting hot...";
+            int seconds = Mathf.Max(1, Mathf.CeilToInt(CurseEffects.LavaCountdown));
+            lavaText.text = hot
+                ? $"THE FLOOR IS LAVA for {seconds}s! Get off the ground: jump, or up on a low wall!"
+                : $"The floor turns to LAVA in {seconds}... get off the ground!";
             lavaText.color = hot ? new Color(1f, 0.55f, 0.1f) : new Color(1f, 0.75f, 0.4f, 0.6f + 0.4f * pulse);
         }
 
@@ -339,7 +342,8 @@ namespace ValhallaGauntlet.Ui
 
         /// <summary>
         /// The chains and curses: the coming wave's in an intermission. During a wave, this wave's,
-        /// with who you're chained to, who smells delicious, and when the next Musical Chairs swap is.
+        /// with who you're chained to, who smells delicious, and when the next Musical Chairs swap,
+        /// lava and polymorph come (or how long they've left).
         /// </summary>
         private static string CurseLine(bool intermission)
         {
@@ -366,6 +370,19 @@ namespace ValhallaGauntlet.Ui
             {
                 float due = Mathf.Max(0f, state.SwapSeconds - (Time.time - stateTime));
                 parts.Add($"swap in {RunScore.Clock(Mathf.Ceil(due))}");
+            }
+
+            if (CurseEffects.LavaCountdown >= 0f)
+            {
+                string lavaClock = RunScore.Clock(Mathf.Max(1f, Mathf.Ceil(CurseEffects.LavaCountdown)));
+                parts.Add(CurseEffects.LavaFlowing ? $"FLOOR IS LAVA for {lavaClock}" : $"lava in {lavaClock}");
+            }
+
+            bool animals = CurseEffects.PolymorphNow(out float polymorph, out _);
+            if (polymorph >= 0f)
+            {
+                string morphClock = RunScore.Clock(Mathf.Max(1f, Mathf.Ceil(polymorph)));
+                parts.Add(animals ? $"ANIMALS for {morphClock}" : $"polymorph in {morphClock}");
             }
 
             return string.Join("   ·   ", parts.ToArray());

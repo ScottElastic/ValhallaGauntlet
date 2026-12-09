@@ -93,6 +93,8 @@ namespace ValhallaGauntlet
         public static ConfigEntry<int> ChallengeCoins;
         public static ConfigEntry<float> MusicalChairsSeconds;
         public static ConfigEntry<float> IceSlide;
+        public static ConfigEntry<float> PolymorphEvery;
+        public static ConfigEntry<float> PolymorphLength;
 
         // 9 - Curse list: each curse on or off.
         private static readonly Dictionary<Curse, ConfigEntry<bool>> curseOn = new Dictionary<Curse, ConfigEntry<bool>>();
@@ -308,6 +310,10 @@ namespace ValhallaGauntlet
                 "Ice Rink: how slippery the ice is, in seconds. That's how long you take to get two thirds of the way to " +
                 "full speed, or to slow down by two thirds once you let go. Higher is slipperier. From a jog you slide " +
                 "about 4 m for each second of it (about 7 m at 1.8), and nearly twice as far from a sprint.");
+            PolymorphEvery = Synced(cfg, curses, "PolymorphEvery", 20f, new AcceptableValueRange<float>(10f, 120f),
+                "Polymorph: seconds between the fighters turning into animals, the first time this long into the wave.");
+            PolymorphLength = Synced(cfg, curses, "PolymorphLength", 3f, new AcceptableValueRange<float>(1f, 10f),
+                "Polymorph: seconds the fighters stay animals each time.");
 
             const string list = "9 - Curse list";
             curseOn.Clear();
@@ -434,7 +440,12 @@ namespace ValhallaGauntlet
             Curse.Blackout => "night falls over the arena and the sky goes dark. The braziers light it, and there's a torch on the table for each fighter.",
             Curse.Mirror => "the picture is mirrored left to right for everyone in the arena, so turning and strafing feel the wrong way round.",
             Curse.Vampire => "fighters lose health all the time (never below a quarter of it), and every hit they land heals them by a third of its damage.",
-            Curse.FloorIsLava => "every 18 seconds the floor is lava for 4 seconds, with a warning first. Anything standing on the ground burns, monsters too; anyone in the air or up on a piece doesn't.",
+            Curse.FloorIsLava => "every 18 seconds the ground is lava for 4 seconds. The HUD counts down to each one, and for the last " +
+                                 "3 seconds the screen glows and warns you; the first comes 9 to 27 seconds into the wave. Anything " +
+                                 "standing on the ground burns, monsters too; anyone in the air or standing on something built (a low " +
+                                 "wall, a step) doesn't.",
+            Curse.Polymorph => "every PolymorphEvery seconds, every fighter (bots too) turns into a neck, a chicken or a boar for " +
+                               "PolymorphLength seconds. They can still run, but can't attack or block. The HUD counts down to it.",
             Curse.FastHorde or Curse.ArmoredHorde or Curse.ExplosiveHorde or Curse.VampiricHorde => GauntletCurses.Blurb(curse) + ".",
             _ => "",
         };
