@@ -4,7 +4,7 @@ An open-source Valheim mod: an arena survival mode. Players fight wave after wav
 in a walled octagon, sometimes chained together and sometimes under random curses (drunk, on
 ice...), restocking gear and food and getting Rested in the armory between waves.
 
-**Status: 0.23.0** (up to ten players, waves, bosses, warrior, archer and mage paths with their own gear and perks, bots, a wardrobe and obliterator for each player,
+**Status: 0.24.0** (up to ten players, waves, bosses, warrior, archer and mage paths with their own gear and perks, bots, a wardrobe and obliterator for each player,
 repair stations, gear and skills put aside for the run, death rules, harpooned waves whose chains
 knock monsters down, twenty-one wave curses, a break room to rest in, waves that come out in groups,
 Easy, Normal and Hard difficulty, an on-screen wave display and a score screen). A rune stone
@@ -269,10 +269,16 @@ to `ValhallaGauntlet/bin/Release/`.
   the game's own systems: frost, poison, fire and lightning damage for the elements and arcs,
   the tame flag for Loki's Trick (the host turns a monster with the game's `RPC_SetTamed` and
   back again later) and the wolves, and the game's forced stagger for Shield Slam. A perk's own
-  hits are marked while they're dealt, so they set off no other perk. The host decides what
+  hits carry reserved HitType bytes through RPC serialization, so they cannot trigger hit perks;
+  lightning also suppresses kill perks while keeping score credit. The host decides what
   needs the whole run (wolves, turned monsters, blasts, battle cries) from the kills it hears
   of, and every game draws the effects (`PerkFx`). Jotunn's Blood puts the player's size on
   their network object, and every game scales players to it.
+  Loki's Trick and the Polymorph perk are rolled by the host from the owner's damage reports, with
+  cooldowns kept by spawn order, so players share them and they last through ownership changes
+  and requeues. Polymorph swaps a tracked monster for a chicken in place, with its health and wave
+  slot, and puts the original back if the chicken lives; Chain Lightning's arcs carry a hit marker
+  that keeps them from setting off other perks. See [the perk checks](docs/perk-playtest.md).
 - **Ultimates** follow the perks: the host keeps each player's choice and offer (the offer's id
   comes from the same counter as the perks'), sends them with the HUD, and checks every use
   (the wave, a fight on, alive in the arena, not used this wave) before marking it used. What
@@ -368,6 +374,8 @@ to `ValhallaGauntlet/bin/Release/`.
 22. The Polymorph curse, and Floor is Lava's countdown (0.22.0).
 23. Four more monster traits, traits that grow commoner with the waves, tougher bosses, and waves,
     bosses and harpoon chains sized for ten players (0.23.0).
+24. Perk playtest fixes (Loki's Trick's cooldown, Chain Lightning, Wolf Pack's loot), the Polymorph perk,
+    five new Commons and rarer high tiers, from ChatGPT's playtest branch (0.24.0).
 
 See [ROADMAP.md](ROADMAP.md) for the next features in priority order and the deferred ideas.
 
@@ -378,3 +386,7 @@ Issues and pull requests are welcome. Keep changes small and say what you tested
 ## License
 
 MIT, see [LICENSE](LICENSE).
+
+0.17.0 adds six Common perks and legendary Polymorph, lowers high-tier odds, prevents repeated
+Loki charms, blocks lightning-triggered perks and removes Wolf Pack loot. Scott reported a
+successful three-player 0.16.0 session; the new changes still need multiplayer validation.

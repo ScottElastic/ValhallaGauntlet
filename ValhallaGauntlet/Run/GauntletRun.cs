@@ -2415,14 +2415,18 @@ namespace ValhallaGauntlet.Run
         /// A hit on one of the run's creatures, measured by the game that owns it: credited to the
         /// fighter (player or bot) who landed it. Summons and anything else go uncredited.
         /// </summary>
-        public void RecordHit(ZDOID attacker, ZDOID victim, int run, float damage, bool kill, Vector3 at, float maxHealth)
+        public void RecordHit(ZDOID attacker, ZDOID victim, int run, float damage, bool kill, Vector3 at, float maxHealth,
+            bool canProc, float remainingHealth, bool canProcOnKill)
         {
-            if (!IsActive || run != runId || attacker.IsNone()) return;
+            if (!IsActive || run != runId || attacker.IsNone() || replacedMonsters.Contains(victim)) return;
             Fighter fighter = fighters.FirstOrDefault(f => f.Self == attacker || f.Character == attacker);
             if (fighter == null) return;
             fighter.Damage += Mathf.Max(0f, damage);
             if (kill) fighter.Kills++;
-            if (kill) OnPerkKill(fighter, victim, at, maxHealth);
+            if (canProcOnKill && kill) OnPerkKill(fighter, victim, at, maxHealth);
+            if (polymorphed.TryGetValue(victim, out PolymorphState form))
+                form.HealthCeiling = Mathf.Min(form.HealthCeiling, remainingHealth);
+            if (canProc && !kill && damage > 0f) OnControlHit(fighter, victim, remainingHealth, maxHealth);
             if (kill && !fuling.IsNone() && victim == fuling)
             {
                 fulingCatcher = fighter.Name;

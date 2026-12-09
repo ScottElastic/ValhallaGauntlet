@@ -156,8 +156,27 @@ namespace ValhallaGauntlet.Run
 
             if (!GauntletConfig.CreatureLoot.Value)
             {
-                CharacterDrop drops = character.GetComponent<CharacterDrop>();
-                if (drops && drops.m_drops.Count > 0) drops.m_drops = new List<CharacterDrop.Drop>();
+                SuppressLoot(character);
+            }
+        }
+
+        /// <summary>Remove loot only from this instance, never from a shared prefab list.</summary>
+        public static void SuppressLoot(Character character)
+        {
+            CharacterDrop drops = character ? character.GetComponent<CharacterDrop>() : null;
+            if (drops) drops.m_drops = new List<CharacterDrop.Drop>();
+        }
+
+        // Check the persistent tags at drop time too: a late-arriving tag must not leak loot.
+        [HarmonyPatch(typeof(CharacterDrop), nameof(CharacterDrop.GenerateDropList))]
+        private static class NoAllyLoot
+        {
+            private static bool Prefix(CharacterDrop __instance, ref List<KeyValuePair<GameObject, int>> __result)
+            {
+                Character c = __instance.GetComponent<Character>();
+                if (GauntletRun.AllyOf(c) == 0 && !GauntletRun.IsPolymorphed(c)) return true;
+                __result = new List<KeyValuePair<GameObject, int>>();
+                return false;
             }
         }
 
@@ -222,8 +241,11 @@ namespace ValhallaGauntlet.Run
         {
             private static void Postfix(Character __instance)
             {
-                if (__instance.IsPlayer() || GetRunId(__instance) == 0) return;
+                if (__instance.IsPlayer()) return;
+                if (GauntletRun.AllyOf(__instance) != 0) SuppressLoot(__instance);
+                if (GetRunId(__instance) == 0) return;
                 ApplyArenaRules(__instance);
+                GauntletRun.ApplyPolymorphRules(__instance);
                 if (GoldenFuling.Is(__instance)) GoldenFuling.MakeGolden(__instance);
             }
         }

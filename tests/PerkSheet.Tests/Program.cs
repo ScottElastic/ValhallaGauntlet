@@ -65,13 +65,13 @@ while (full.OfferId != 0)
     if (taken > 500) break;
 }
 Check(taken == meadowsSteps, "Every perk can be taken up to its cap");
-Check(GauntletPerks.All.Where(p => p != Perk.EitrWell).All(p => full.Steps(p) == GauntletPerks.Cap(p)), "All capped");
+Check(GauntletPerks.All.Where(p => GauntletPerks.FirstTier(p) <= Meadows).All(p => full.Steps(p) == GauntletPerks.Cap(p)), "All capped");
 Check(full.Picks == 5 && full.OfferId == 0, "Spare picks stay when nothing's left to offer");
 
 // The Mistlands open Eitr Well.
 full.Roll(mistlands);
-Check(full.Offer.Count == 1 && full.Offer[0] == Perk.EitrWell, "From the Mistlands, Eitr Well is offered");
-Check(full.Take(full.OfferId, 0, mistlands, out Perk eitr) && eitr == Perk.EitrWell, "And can be taken");
+Check(full.Offer.Count == 3 && full.Offer.All(p => GauntletPerks.FirstTier(p) == Mistlands), "Mistlands offers mage Commons from the newly unlocked pool");
+Check(full.CanTake(Perk.EitrWell, Mistlands) && full.Take(full.OfferId, 0, mistlands, out _), "Eitr Well unlocks and the mage offer can be taken");
 
 // Clearing.
 full.Clear();
@@ -83,7 +83,7 @@ foreach (PerkTier t in Enum.GetValues<PerkTier>())
 {
     Check(GauntletPerks.All.Any(p => GauntletPerks.Tier(p) == t), $"{t} has perks");
 }
-Check(GauntletPerks.Count == 26, "Ten common perks and sixteen new ones");
+Check(GauntletPerks.Count == 41, "The 0.15.0 perks, nine path perks, five new Commons and legendary Polymorph");
 Check(Enumerable.Range(0, 10).All(i => GauntletPerks.Tier((Perk)i) == PerkTier.Common), "The first ten (by network number) are the Commons");
 Check(GauntletPerks.Tier(Perk.Frostbite) == PerkTier.Rare && GauntletPerks.Tier(Perk.ChainLightning) == PerkTier.Epic &&
       GauntletPerks.Tier(Perk.Undying) == PerkTier.Legendary, "Tiers as planned");
@@ -97,6 +97,15 @@ Check(at1.SequenceEqual(GauntletPerks.DefaultOdds), "Wave 1 has the first odds")
 Check(at20.SequenceEqual(GauntletPerks.DefaultLateOdds) && at40.SequenceEqual(GauntletPerks.DefaultLateOdds), "Wave 20 on has the late odds");
 Check(at10[3] > at1[3] && at10[3] < at20[3] && at10[0] < at1[0], "Halfway, Legendary is up and Common down");
 
+// Each default is exactly halfway between 0.16 and the first 0.17 playtest.
+Check(at1.SequenceEqual(new[] { 55f, 24f, 15.5f, 5.5f }), "Initial odds match the requested midpoint");
+Check(at20.SequenceEqual(new[] { 42.5f, 27f, 19.5f, 11f }), "Late odds match the requested midpoint");
+Check(at1.Sum() == 100f && at20.Sum() == 100f, "Both default tables sum to 100");
+Check(GauntletPerks.IsLegacyOdds("75,18,6,1", false) && GauntletPerks.IsLegacyOdds("65,24,9,2", true),
+    "First playtest defaults also migrate");
+Check(!GauntletPerks.IsLegacyOdds("55,24,15.5,5.5", false) &&
+      !GauntletPerks.IsLegacyOdds("42.5,27,19.5,11", true), "Midpoint defaults need no further migration");
+
 // Parsing the config's odds.
 Check(GauntletPerks.TryParseOdds("35, 30, 25, 10", out float[] parsed) && parsed.SequenceEqual(new[] { 35f, 30f, 25f, 10f }), "Odds parse");
 Check(GauntletPerks.TryParseOdds("1/1/1/1", out _) && GauntletPerks.TryParseOdds("0.5 0.3 0.15 0.05", out _), "Odds parse with other separators");
@@ -105,7 +114,7 @@ Check(!GauntletPerks.TryParseOdds("35, 30, 25", out _), "Three numbers don't par
 Check(!GauntletPerks.TryParseOdds("35, -30, 25, 10", out _), "Negative odds don't parse");
 Check(!GauntletPerks.TryParseOdds("0, 0, 0, 0", out _), "All zero doesn't parse");
 Check(!GauntletPerks.TryParseOdds("lots", out _) && !GauntletPerks.TryParseOdds("", out _), "Nonsense doesn't parse");
-Check(GauntletPerks.OddsText(GauntletPerks.DefaultOdds) == "Common 35% · Rare 30% · Epic 25% · Legendary 10%", "Odds read out");
+Check(GauntletPerks.OddsText(GauntletPerks.DefaultOdds) == "Common 55% · Rare 24% · Epic 15.5% · Legendary 5.5%", "Odds read out");
 
 // Tiers come out at their odds (each card, while every tier has perks to offer).
 var everyPerk = GauntletPerks.All.ToList();
@@ -122,7 +131,7 @@ for (int i = 0; i < GauntletPerks.TierCount; i++)
 Array.Clear(counts);
 for (int i = 0; i < rolls; i++) counts[(int)GauntletPerks.RollTier(GauntletPerks.DefaultOdds, true, everyPerk, rng)]++;
 Check(counts[0] == 0, "A boosted card is never Common");
-Check(Math.Abs(counts[3] / (float)rolls * 100f - 35f) < 1.5f, "A boosted card is Legendary 35% of the time");
+Check(Math.Abs(counts[3] / (float)rolls * 100f - 21f) < 1.5f, "A boosted card is Legendary 21% of the time");
 
 // A tier with nothing left gives way.
 var commonsOnly = GauntletPerks.All.Where(p => GauntletPerks.Tier(p) == PerkTier.Common).ToList();
@@ -140,7 +149,7 @@ var legendOdds = Dice(Meadows, new[] { 0f, 0f, 0f, 1f });
 var lucky = new PerkSheet();
 lucky.Grant(1, 0, legendOdds);
 Check(lucky.Offer.Count == 3, "An offer has three cards even when one tier is short of perks");
-Check(lucky.Offer.Count(p => GauntletPerks.Tier(p) == PerkTier.Legendary) == 2, "Both Legendaries are offered");
+Check(lucky.Offer.Count(p => GauntletPerks.Tier(p) == PerkTier.Legendary) == 3, "All three Legendaries are offered");
 
 // Boosted picks: offered first, a tier better, and spent with the offer they made.
 var boosted = new PerkSheet();
@@ -179,4 +188,64 @@ Check(GauntletPerks.List(some) == "Berserker I · Hearty II · Wolf Pack I", "Th
 Check(GauntletPerks.All.All(p => GauntletPerks.Effect(p, 1).Length > 0 && GauntletPerks.Cap(p) >= 1), "Every perk has text and a cap");
 Check(GauntletPerks.All.Select(GauntletPerks.Name).Distinct().Count() == GauntletPerks.Count, "Every perk has its own name");
 
-Console.WriteLine($"PASS: {assertions} perk sheet assertions");
+// Cooldowns are shared by target, are not extended by rejected hits, and survive object-id replacement.
+var cooldown = new PerkCooldown<object>();
+object monster = new object(), other = new object();
+Check(cooldown.TryStart(monster, 100f, 30f), "First proc starts the cooldown");
+Check(!cooldown.TryStart(monster, 100f, 30f), "Another player cannot proc simultaneously");
+Check(!cooldown.TryStart(monster, 110f, 30f), "The charm ending does not reset the cooldown");
+Check(!cooldown.TryStart(monster, 129.999f, 30f), "Still blocked just before 30 seconds");
+Check(cooldown.TryStart(other, 110f, 30f), "Different monsters have independent cooldowns");
+Check(cooldown.TryStart(monster, 130f, 30f), "Rejected attempts did not extend the deadline");
+Check(!cooldown.Ready(monster, 131f), "A new proc starts its own cooldown");
+cooldown.Clear();
+Check(cooldown.Ready(monster, 0f), "Next wave/run clears cooldowns");
+Check((int)Perk.LokisTrick == 24 && (int)Perk.Undying == 25 && (int)Perk.Bulwark == 26 && (int)Perk.SoulSiphon == 34 &&
+      (int)Perk.Polymorph == 35 && (int)Perk.ArcaneReserve == 40,
+    "Old network perk numbers are unchanged; the playtest perks come after the path perks");
+Check(new[] { Perk.Polymorph, Perk.Lucky, Perk.AllRounder, Perk.SpellSaver, Perk.IronHide, Perk.ArcaneReserve }.All(p => !GauntletPerks.PathOnly(p)),
+    "The playtest perks are offered on every path");
+Check(GauntletPerks.PathOnly(Perk.ArcaneFlow) && GauntletPerks.PathOf(Perk.ArcaneFlow) == FighterPath.Mage,
+    "Arcane Flow stays the mage's own");
+Check(GauntletPerks.LokiChance == 0.02f && GauntletPerks.ControlCooldown == 30f,
+    "Loki is 2% per stack with a 30-second cooldown");
+Check(GauntletPerks.PolymorphSeconds == 10f && GauntletPerks.Tier(Perk.Polymorph) == PerkTier.Legendary,
+    "Polymorph is a 10-second legendary");
+foreach (Perk mage in new[] { Perk.EitrWell, Perk.SpellSaver, Perk.ArcaneReserve })
+{
+    Check(!new PerkSheet().CanTake(mage, Meadows) && new PerkSheet().CanTake(mage, Mistlands),
+        "Eitr perk starts when eitr equipment is available");
+    Check(GauntletPerks.OfferedTo(mage, Meadows, (int)FighterPath.Mage), "A mage, with a staff from wave 1, gets eitr perks from the start");
+}
+
+// Luck preserves custom odds, is relative (not percentage points), and affects only its owner.
+float[] baseOdds = (float[])GauntletPerks.DefaultOdds.Clone();
+Check(GauntletPerks.WithLuck(baseOdds, 0).SequenceEqual(baseOdds), "Zero luck preserves odds");
+float[] luckOdds = GauntletPerks.WithLuck(baseOdds, 5);
+Check(baseOdds.SequenceEqual(GauntletPerks.DefaultOdds), "Luck never mutates shared config/dice");
+Check(luckOdds.SequenceEqual(new[] { 55f, 36f, 23.25f, 8.25f }), "Five stacks add 50% relative rare-tier weights");
+Check(GauntletPerks.WithLuck(baseOdds, 999).SequenceEqual(luckOdds), "Luck respects its cap");
+Check(GauntletPerks.WithLuck(new[] { 100f, 0f, 0f, 0f }, 5)[3] == 0, "Luck respects a disabled tier");
+Check(GauntletPerks.IsLegacyOdds("35,30,25,10", false) && GauntletPerks.IsLegacyOdds("20 30 30 20", true),
+    "Old defaults are recognized for migration");
+Check(!GauntletPerks.IsLegacyOdds("70,20,9,1", false) && !GauntletPerks.IsLegacyOdds("bad", true),
+    "Customized or malformed odds are not overwritten by migration");
+var normalSheet = new PerkSheet();
+var luckSheet = new PerkSheet();
+for (int i = 0; i < 5; i++) luckSheet.Give(Perk.Lucky);
+var normalDice = new PerkDice { Tier = Mistlands, Odds = baseOdds, Rng = new Random(123), NextId = NextId };
+var luckDice = new PerkDice { Tier = Mistlands, Odds = baseOdds, Rng = new Random(123), NextId = NextId };
+int ordinaryRare = 0, luckyRare = 0;
+for (int i = 0; i < 10000; i++)
+{
+    normalSheet.Roll(normalDice); luckSheet.Roll(luckDice);
+    ordinaryRare += normalSheet.Offer.Count(p => GauntletPerks.Tier(p) != PerkTier.Common);
+    luckyRare += luckSheet.Offer.Count(p => GauntletPerks.Tier(p) != PerkTier.Common);
+}
+Check(luckyRare > ordinaryRare + 1800, "Luck materially improves actual future offers");
+Check(normalSheet.Steps(Perk.Lucky) == 0, "Luck is not shared with other players");
+Check(baseOdds.SequenceEqual(GauntletPerks.DefaultOdds), "Rolling either player's offers preserves shared dice");
+luckSheet.Clear();
+Check(luckSheet.Steps(Perk.Lucky) == 0 && luckSheet.Steps(Perk.AllRounder) == 0, "Run end removes new perks");
+
+Console.WriteLine($"PASS: {assertions} perk sheet assertions; ordinary rare+ cards {ordinaryRare}/30000, max-luck {luckyRare}/30000");

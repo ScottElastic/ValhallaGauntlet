@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.24.0 (Perk playtest fixes, the Polymorph perk and new Commons)
+
+From the 0.16.0 multiplayer playtest, built on the playtest branch's 0.17.0 (PR #15) and brought
+onto 0.23.0.
+
+- **Loki's Trick doesn't go off over and over.** 2% a stack (was 5%), only on a direct hit that
+  does damage, and a monster can be turned only once every 30 seconds, whoever hits it. A turn
+  still lasts 10 seconds and more hits don't stretch it. The host rolls it.
+- **New Legendary perk: Polymorph.** 2% a stack (up to 3) to turn a wave monster, not a boss, into
+  a chicken for 10 seconds, with its own 30-second cooldown per monster. The chicken keeps the
+  monster's health and place in the wave and drops nothing. Kill it and it stays dead; otherwise
+  the monster comes back with the health it had left and its traits.
+- **Chain Lightning's arcs don't set off other perks** (Loki's Trick, Polymorph, Corpse Blast,
+  Battle Cry), even when an arc makes the kill. The kill still counts for you.
+- **Wolf Pack's wolves drop no loot.**
+- **Five new Common perks:**
+  - Lucky: +10% weight for Rare, Epic and Legendary cards in your own offers (up to 5).
+  - All-rounder: +10 to every skill, even past 100 (up to 5). Your own skills are untouched.
+  - Spell Saver: 10% less eitr spent (up to 4).
+  - Arcane Reserve: 10% more eitr, food and Eitr Well included (up to 4).
+  - Iron Hide: +5 armor (up to 4).
+
+  Spell Saver and Arcane Reserve come with the Mistlands, or from the start for mages. Iron Hide
+  leans warrior; the eitr perks and Polymorph lean mage. The playtest branch's own Arcane Flow
+  was left out, since the mage's Arcane Flow (0.18.0) already does the same.
+- **Rarer high tiers.** Cards start at Common 55%, Rare 24%, Epic 15.5% and Legendary 5.5% (was
+  35/30/25/10) and reach 42.5/27/19.5/11 by wave 20 (was 20/30/30/20). A config still on the old
+  defaults moves to the new ones once; odds you've changed are kept.
+- Everyone in the world needs 0.24.0.
+
 ## 0.23.0 (Monster traits, tougher bosses, ready for ten)
 
 - **Four new monster traits:**

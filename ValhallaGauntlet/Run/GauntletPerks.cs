@@ -55,6 +55,15 @@ namespace ValhallaGauntlet.Run
         Spellweaver,
         ArcaneFlow,
         SoulSiphon,
+
+        // Append only: existing perk numbers travel over the network. Arcane Flow is the
+        // mage's path perk above.
+        Polymorph,
+        Lucky,
+        AllRounder,
+        SpellSaver,
+        IronHide,
+        ArcaneReserve,
     }
 
     /// <summary>How rare a perk is. The rarer ones are offered less often, and change how you fight.</summary>
@@ -168,15 +177,23 @@ namespace ValhallaGauntlet.Run
         public const float GiantSlow = 0.08f;
 
         /// <summary>Loki's Trick: the chance a hit turns a monster, and for how long.</summary>
-        public const float LokiChance = 0.05f;
+        public const float LokiChance = 0.02f;
         public const float LokiSeconds = 10f;
+        public const float ControlCooldown = 30f;
+        public const float PolymorphChance = 0.02f;
+        public const float PolymorphSeconds = 10f;
+        public const float LuckWeight = 0.10f;
+        public const int AllSkills = 10;
+        public const float EitrCapacity = 0.10f;
+        public const float EitrSaving = 0.10f;
+        public const float IronHideArmor = 5f;
 
         /// <summary>Undying: how long you can't be hurt after it saves you.</summary>
         public const float UndyingSeconds = 2f;
 
         /// <summary>The tier odds (Common, Rare, Epic, Legendary) for the first offers, and from <see cref="LateOddsWave"/> on.</summary>
-        public static readonly float[] DefaultOdds = { 35f, 30f, 25f, 10f };
-        public static readonly float[] DefaultLateOdds = { 20f, 30f, 30f, 20f };
+        public static readonly float[] DefaultOdds = { 55f, 24f, 15.5f, 5.5f };
+        public static readonly float[] DefaultLateOdds = { 42.5f, 27f, 19.5f, 11f };
 
         /// <summary>The wave the late odds are reached by; they move towards them a little every wave before it.</summary>
         public const int LateOddsWave = 20;
@@ -222,6 +239,12 @@ namespace ValhallaGauntlet.Run
             Perk.Spellweaver => "Spellweaver",
             Perk.ArcaneFlow => "Arcane Flow",
             Perk.SoulSiphon => "Soul Siphon",
+            Perk.Polymorph => "Polymorph",
+            Perk.Lucky => "Lucky",
+            Perk.AllRounder => "All-rounder",
+            Perk.SpellSaver => "Spell Saver",
+            Perk.IronHide => "Iron Hide",
+            Perk.ArcaneReserve => "Arcane Reserve",
             _ => perk.ToString(),
         };
 
@@ -233,7 +256,7 @@ namespace ValhallaGauntlet.Run
             Perk.ChainLightning or Perk.Yeeter or Perk.ValkyrieWings or Perk.CorpseBlast or Perk.SplittingShot or Perk.JotunnsBlood or Perk.WolfPack
                 or Perk.Cleave or Perk.PinningShot or Perk.SoulSiphon
                 => PerkTier.Epic,
-            Perk.LokisTrick or Perk.Undying => PerkTier.Legendary,
+            Perk.LokisTrick or Perk.Undying or Perk.Polymorph => PerkTier.Legendary,
             _ => PerkTier.Common,
         };
 
@@ -252,6 +275,9 @@ namespace ValhallaGauntlet.Run
             Perk.Bloodthirst => 4,
             Perk.Mending => 3,
             Perk.EitrWell => 4,
+            Perk.Lucky or Perk.AllRounder => 5,
+            Perk.SpellSaver or Perk.ArcaneReserve => 4,
+            Perk.IronHide => 4,
             Perk.ValkyrieWings => 2,
             Perk.SplittingShot => 2,
             Perk.JotunnsBlood => 1,
@@ -270,23 +296,24 @@ namespace ValhallaGauntlet.Run
         /// mage, who has a staff from the first wave.
         /// </summary>
         public static int FirstTier(Perk perk, int path = FighterPaths.None) =>
-            perk == Perk.EitrWell && path != (int)FighterPath.Mage ? MistlandsTier : 0;
+            (perk is Perk.EitrWell or Perk.SpellSaver or Perk.ArcaneReserve) && path != (int)FighterPath.Mage ? MistlandsTier : 0;
 
         /// <summary>The path a perk belongs to, which offers it more often; null for one that suits anyone.</summary>
         public static FighterPath? PathOf(Perk perk) => perk switch
         {
             Perk.Berserker or Perk.ThickSkin or Perk.Hearty or Perk.Bloodthirst or Perk.Thorns or Perk.Executioner or
                 Perk.ShieldSlam or Perk.BattleCry or Perk.Yeeter or Perk.JotunnsBlood or
-                Perk.Bulwark or Perk.Juggernaut or Perk.Cleave => FighterPath.Warrior,
+                Perk.Bulwark or Perk.Juggernaut or Perk.Cleave or Perk.IronHide => FighterPath.Warrior,
             Perk.Featherweight or Perk.FleetFooted or Perk.Venom or Perk.ValkyrieWings or Perk.SplittingShot or
                 Perk.Deadeye or Perk.Quickdraw or Perk.PinningShot => FighterPath.Archer,
             Perk.EitrWell or Perk.Frostbite or Perk.Firebrand or Perk.ChainLightning or Perk.CorpseBlast or Perk.LokisTrick or
-                Perk.Spellweaver or Perk.ArcaneFlow or Perk.SoulSiphon => FighterPath.Mage,
+                Perk.Spellweaver or Perk.ArcaneFlow or Perk.SoulSiphon or
+                Perk.Polymorph or Perk.SpellSaver or Perk.ArcaneReserve => FighterPath.Mage,
             _ => null,
         };
 
         /// <summary>A path's very own perk, no use to anyone else: offered only on that path (or to someone with none yet).</summary>
-        public static bool PathOnly(Perk perk) => perk >= Perk.Bulwark;
+        public static bool PathOnly(Perk perk) => perk >= Perk.Bulwark && perk <= Perk.SoulSiphon;
 
         /// <summary>Whether the perk can be offered in <paramref name="tier"/> to a fighter on <paramref name="path"/>.</summary>
         public static bool OfferedTo(Perk perk, int tier, int path) =>
@@ -332,7 +359,13 @@ namespace ValhallaGauntlet.Run
             Perk.JotunnsBlood => $"grow {Percent(GiantScale * steps)} bigger: +{GiantHealth * steps:0} health and " +
                                  $"{Percent(GiantReach * steps)} more reach, but {Percent(GiantSlow * steps)} slower",
             Perk.WolfPack => steps == 1 ? "a tame wolf fights beside you every wave" : $"{steps} tame wolves fight beside you every wave",
-            Perk.LokisTrick => $"{Percent(LokiChance * steps)} of your hits turn a monster to your side for {LokiSeconds:0} s (not bosses)",
+            Perk.LokisTrick => $"{Percent(LokiChance * steps)} chance on a direct hit to turn a monster for {LokiSeconds:0} s; {ControlCooldown:0} s cooldown per monster (not bosses)",
+            Perk.Polymorph => $"{Percent(PolymorphChance * steps)} chance on a direct hit to turn a monster into a chicken for {PolymorphSeconds:0} s; keeps health, {ControlCooldown:0} s cooldown per monster (not bosses)",
+            Perk.Lucky => $"+{Percent(LuckWeight * steps)} relative weight for Rare, Epic and Legendary in your future offers",
+            Perk.AllRounder => $"+{AllSkills * steps} to all effective skills for this run, even above 100",
+            Perk.ArcaneReserve => $"+{Percent(EitrCapacity * steps)} maximum eitr, including food and Eitr Well",
+            Perk.SpellSaver => $"everything costs {Percent(EitrSaving * steps)} less eitr",
+            Perk.IronHide => $"+{IronHideArmor * steps:0} armor",
             Perk.Undying => (steps == 1 ? "once a wave" : $"{steps} times a wave") +
                             $", a killing blow leaves you at 1 health and untouchable for {UndyingSeconds:0} s",
             Perk.Bulwark => $"blocking costs {Percent(Math.Min(0.9f, BulwarkSaving * steps))} less stamina",
@@ -416,6 +449,19 @@ namespace ValhallaGauntlet.Run
             return odds;
         }
 
+        /// <summary>Luck increases non-Common weights relatively, before the challenge tier boost. Never mutates config odds.</summary>
+        public static float[] WithLuck(float[] odds, int steps)
+        {
+            var result = Weights(odds, false);
+            float factor = 1f + Math.Max(0, Math.Min(Cap(Perk.Lucky), steps)) * LuckWeight;
+            for (int i = 1; i < TierCount; i++) result[i] *= factor;
+            return result;
+        }
+
+        public static bool IsLegacyOdds(string text, bool late) => TryParseOdds(text, out float[] odds) &&
+            (odds.SequenceEqual(late ? new[] { 20f, 30f, 30f, 20f } : new[] { 35f, 30f, 25f, 10f }) ||
+             odds.SequenceEqual(late ? new[] { 65f, 24f, 9f, 2f } : new[] { 75f, 18f, 6f, 1f }));
+
         /// <summary>Four odds, Common to Legendary, as the config writes them: "35, 30, 25, 10". Any scale; they're shares of their sum.</summary>
         public static bool TryParseOdds(string text, out float[] odds)
         {
@@ -446,7 +492,7 @@ namespace ValhallaGauntlet.Run
             float sum = odds.Take(TierCount).Sum();
             if (sum <= 0f) return "none";
             return string.Join(" · ", Enumerable.Range(0, TierCount)
-                .Select(i => $"{TierName((PerkTier)i)} {Math.Round(odds[i] / sum * 100f):0}%").ToArray());
+                .Select(i => $"{TierName((PerkTier)i)} {odds[i] / sum * 100f:0.#}%").ToArray());
         }
 
         /// <summary>The weight of each tier for one card. A boosted card (a curse challenge's pick) is a tier better: no Commons.</summary>
@@ -594,9 +640,10 @@ namespace ValhallaGauntlet.Run
             offer.Clear();
             OfferBoosted = BoostedPicks > 0;
             List<Perk> pool = GauntletPerks.All.Where(p => CanTake(p, dice.Tier, dice.Path)).ToList();
+            float[] odds = GauntletPerks.WithLuck(dice.Odds, Steps(Perk.Lucky));
             while (offer.Count < GauntletPerks.OfferSize && pool.Count > 0)
             {
-                PerkTier tier = GauntletPerks.RollTier(dice.Odds, OfferBoosted, pool, dice.Rng);
+                PerkTier tier = GauntletPerks.RollTier(odds, OfferBoosted, pool, dice.Rng);
                 List<Perk> inTier = pool.Where(p => GauntletPerks.Tier(p) == tier).ToList();
                 Perk pick = PickWeighted(inTier, dice);
                 offer.Add(pick);
