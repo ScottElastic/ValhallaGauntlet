@@ -70,7 +70,9 @@ namespace ValhallaGauntlet
         public static ConfigEntry<float> BotDamageTaken;
 
         // 6 - Fighters
-        public static ConfigEntry<int> SkillLevel;
+        public static ConfigEntry<int> StartSkill;
+        public static ConfigEntry<int> SkillPerWave;
+        public static ConfigEntry<bool> FifthRow;
         public static ConfigEntry<bool> PutGearAside;
 
         // 7 - Harpooned
@@ -114,6 +116,7 @@ namespace ValhallaGauntlet
         public static ConfigEntry<float> CursePerkChance;
         public static ConfigEntry<string> PerkTierOdds;
         public static ConfigEntry<string> LatePerkTierOdds;
+        public static ConfigEntry<float> PathPerkWeight;
 
         /// <summary>Each player's own key for the perk panel; not synced.</summary>
         public static ConfigEntry<KeyboardShortcut> PerkKey;
@@ -212,7 +215,7 @@ namespace ValhallaGauntlet
             FoodsPerPlayer = Synced(cfg, armory, "FoodsPerPlayer", 3, new AcceptableValueRange<int>(0, 3),
                 "Different foods on the table per player each intermission.");
             EitrFoodsPerPlayer = Synced(cfg, armory, "EitrFoodsPerPlayer", 2, new AcceptableValueRange<int>(0, 3),
-                "From the Mistlands on, different eitr foods on the table per player each intermission, on top of the usual food, for the staves.");
+                "Different eitr foods at each mage's station every intermission, on top of the food on the table, for their staff.");
             ExtraMeadChance = Synced(cfg, armory, "ExtraMeadChance", 0.35f, new AcceptableValueRange<float>(0f, 1f),
                 "Chance per player of a bonus mead (stamina, resistance...) on top of the healing mead.");
             BossMeadChance = Synced(cfg, armory, "BossMeadChance", 0.5f, new AcceptableValueRange<float>(0f, 1f),
@@ -233,9 +236,14 @@ namespace ValhallaGauntlet
                 "so they take less than a player would to keep up. Raise it to make them more fragile.");
 
             const string fighters = "6 - Fighters";
-            SkillLevel = Synced(cfg, fighters, "SkillLevel", 100, new AcceptableValueRange<int>(0, 100),
-                "Every fighter's skills are raised to at least this for the run, so anyone can pick up any weapon, and " +
-                "put back as they were when it ends. 0 leaves skills alone.");
+            StartSkill = Synced(cfg, fighters, "StartSkill", 25, new AcceptableValueRange<int>(0, 100),
+                "Every fighter's skills are set to this for the first wave, whatever they were, and put back as they were " +
+                "when the run ends. 0 leaves skills alone (SkillPerWave too).");
+            SkillPerWave = Synced(cfg, fighters, "SkillPerWave", 5, new AcceptableValueRange<int>(0, 25),
+                "Every skill goes up this much with each wave after the first, up to 100. A run started at a later wave " +
+                "starts at that wave's level.");
+            FifthRow = Synced(cfg, fighters, "FifthInventoryRow", true, null,
+                "Fighters get a fifth inventory row for the run (when PutGearAside is on). It goes when the run ends.");
             PutGearAside = Synced(cfg, fighters, "PutGearAside", true, null,
                 "Fighters' own inventories are put aside when a run starts and given back when it ends, so everyone " +
                 "fights with what the armory hands out. Off: fighters bring their own gear and keep what they take.");
@@ -335,6 +343,10 @@ namespace ValhallaGauntlet
                 "Any numbers: they're shares of their sum. They move a little every wave towards LateTierOdds.");
             LatePerkTierOdds = Synced(cfg, perks, "LateTierOdds", "20, 30, 30, 20", null,
                 $"The tier odds from wave {Run.GauntletPerks.LateOddsWave} on (Common, Rare, Epic, Legendary).");
+            PathPerkWeight = Synced(cfg, perks, "PathPerkWeight", Run.GauntletPerks.DefaultPathWeight,
+                new AcceptableValueRange<float>(1f, 10f),
+                "How many times likelier a perk of your own path (warrior, archer or mage) is to come up than any " +
+                "other of its tier. Each path also has three perks of its own, offered only on that path. 1: no lean.");
             PerkKey = cfg.Bind(perks, "PerkKey", new KeyboardShortcut(UnityEngine.KeyCode.P),
                 "Opens and closes the perk panel between waves. Only your own game.");
 

@@ -5,15 +5,16 @@ after wave of monsters pours through the gates. Some waves chain you all togethe
 cursed: drunk, on ice, swapping places. Between waves, the armory restocks with better gear,
 the dining table fills with food and meads, and the break room gets you Rested.
 
-**Status: 0.17.0, early development.** You can build the arena and run the gauntlet: waves,
+**Status: 0.18.0, early development.** You can build the arena and run the gauntlet: waves,
 bosses, an armory that restocks gear, staves and food, a wardrobe of spoils, stations to repair
 your gear, a break room to rest in, a portal to it from wherever you like, bots to fill out your
 team, harpooned waves, twenty curses and traps that hurt monsters as well as you. Fall in a wave and you watch the rest from the gallery.
 Start at the rune stone, ring the ready bell to shorten breaks, pick a perk after every wave
 you beat, vote to take on an extra curse for treasure and more perks, and chase a Golden Fuling
 for bonus treasure. Horns and biome music follow the waves. An on-screen display follows the
-wave, and a score screen sums up the run. Your own gear and skills are put aside for the run,
-every skill is 100 while it lasts, and you get it all back when it ends.
+wave, and a score screen sums up the run. Choose a path at the start (warrior, archer or mage):
+it decides your gear and leans your perks. Your own gear and skills are put aside for the run,
+every skill starts at 25 and grows with each wave, and you get it all back when it ends.
 
 **Early playtest release.** Intended for player-hosted co-op. Multiplayer reconnects,
 ownership changes and the newest perks and monster traits still need testing with real players.
@@ -28,7 +29,8 @@ Use a test world and test characters for your first session. Dedicated servers a
 3. The host finds open ground away from the world spawn and types `arena build` in F5.
    For an existing arena, use `arena rebuild` once to add the current layout.
 4. Gather everyone in the arena or armory, then press E at the rune stone to start.
-   Take your gear and food during the break; each living fighter rings the ready bell when ready.
+   Choose your path in the panel that opens (or press P), take your gear and food during the
+   break, and ring the ready bell when you're ready.
 
 The host's gameplay settings synchronize automatically. Friends don't need a copy of the world.
 For a bug report, include the mod version, wave, active curses/perks, whether you were the host
@@ -178,10 +180,23 @@ is gone, but your station restocks every round.
 
 **Your gear and skills.** When a run starts, everything you carry and your skills are put
 aside, saved with your character. You go in empty-handed and fight with what the armory hands
-out, and every skill is 100 for the run, so you can pick up any weapon. When the run ends,
+out. Every skill is 25 for the first wave and 5 higher with each wave after it, up to 100, and
+your inventory has a fifth row for the run. When the run ends,
 whatever you're carrying is cleared and you get your own gear and skills back exactly as they
 were. That happens even if you quit or lose your connection mid-run: you get them back the next
 time you play that character. If something ever goes wrong, `arena restore` gives back what a run put aside.
+
+**Your path.** At the start of a run the perk panel opens on three paths, and each player chooses
+one for the whole run (P brings the panel back, or type `arena path warrior|archer|mage`). The
+bell waits until you've chosen; whoever hasn't by the 10-second warning is a Warrior.
+
+- **Warrior:** each biome's heaviest armor, its melee weapons and a shield or two.
+- **Archer:** each biome's bow, a knife or spear, lighter armor, and arrows at your station every wave.
+- **Mage:** a staff from the very first wave, robes and a knife, and eitr food at your station every
+  wave. Each biome rolls your staff's element: fire, frost or poison.
+
+Your path's perks come up three times as often as any other of their tier, and each path has three
+perks of its own that only it is offered (see the table below).
 
 **Dying.** You drop a tombstone where you fall, like anywhere else, with the run's gear in it.
 During a wave you watch from the **fallen fighters' gallery**, an overlook above the armory:
@@ -268,7 +283,8 @@ Perks come in four tiers, shown by the colour of their card. Common perks (grey)
 bigger; Rare (blue), Epic (purple) and Legendary (gold) ones change how you fight. Each card
 offered is Common 35% of the time, Rare 30%, Epic 25% and Legendary 10% at first, and the rarer
 tiers come up more as the run goes on: by wave 20 it's 20%, 30%, 30% and 20%. A tier you've
-taken everything from gives its share to the others.
+taken everything from gives its share to the others. Within a tier, a perk of your own path is
+three times as likely as any other (`12 - Perks / PathPerkWeight`).
 
 | Perk | Tier | Each time you take it | Most times |
 | --- | --- | --- | --- |
@@ -281,7 +297,7 @@ taken everything from gives its share to the others.
 | Fleet-footed | Common | +5% jog and run speed | 4 |
 | Bloodthirst | Common | Heal 4% of the damage you deal to the arena's monsters | 4 |
 | Mending | Common | Heal 1 health a second | 3 |
-| Eitr Well | Common | +25 eitr (offered from the Mistlands waves on) | 4 |
+| Eitr Well | Common | +25 eitr (offered from the Mistlands waves on, and from the start to mages) | 4 |
 | Frostbite | Rare | Your hits deal 15% more as frost, which slows monsters down | 3 |
 | Venom | Rare | Your hits deal 25% more as poison, which hurts over time | 3 |
 | Firebrand | Rare | Your hits deal 20% more as fire, which sets monsters burning | 3 |
@@ -298,6 +314,20 @@ taken everything from gives its share to the others.
 | Wolf Pack | Epic | A tame wolf fights beside you every wave, tougher in later biomes | 2 |
 | Loki's Trick | Legendary | 5% of your hits turn a monster to your side for 10 s (not bosses) | 3 |
 | Undying | Legendary | Once a wave, a killing blow leaves you at 1 health and untouchable for 2 s | 2 |
+| Bulwark (warrior) | Common | Blocking costs 15% less stamina | 4 |
+| Juggernaut (warrior) | Rare | Monsters' hits stagger you and knock you back 40% less | 2 |
+| Cleave (warrior) | Epic | Your melee hits also strike every other monster within 3 m of the one you hit, for 25% of the hit | 3 |
+| Deadeye (archer) | Common | +8% damage with bows and crossbows | 5 |
+| Quickdraw (archer) | Rare | Bows draw 15% faster | 3 |
+| Pinning Shot (archer) | Epic | Your arrows and bolts stagger twice as hard and deal 10% more as frost, which slows | 2 |
+| Spellweaver (mage) | Common | +8% damage with staves | 5 |
+| Arcane Flow (mage) | Rare | Eitr comes back 20% faster | 4 |
+| Soul Siphon (mage) | Epic | Your staves' hits give you back 5% of their damage as eitr | 3 |
+
+The last nine are their path's own, offered only on it. Of the rest, Berserker, Thick Skin, Hearty,
+Bloodthirst, Thorns, Executioner, Shield Slam, Battle Cry, Yeeter and Jotunn's Blood are the
+warrior's; Featherweight, Fleet-footed, Venom, Valkyrie Wings and Splitting Shot the archer's; and
+Eitr Well, Frostbite, Firebrand, Chain Lightning, Corpse Blast and Loki's Trick the mage's.
 
 **Ultimates.** In the break before wave 10, every player chooses an ultimate: the perk panel (P)
 offers three, and you keep the one you take for the rest of the run. Once a wave, in the fight,
@@ -375,15 +405,20 @@ round. Eat one to throw up your food, then eat something better from the table.
 
 **The armory** restocks before every wave, one set per player:
 
-- **Gear** for the coming wave, on your station: a club, a wooden shield and leather armor
-  first, then a cape, a helmet, an axe and a bow, then troll armor and flint weapons, and on
-  up through the biomes to the Deep North's heavy armor and gold weapons. Gear you leave on a
-  stand is replaced by the next upgrade for that spot.
-- **Staves** from the Mistlands on, a new one in each gear step, with that biome's mage armor.
-- **Arrows**, 40 a round, once you've been given a bow.
+- **Gear** for your path, on your station: all of a biome's at once, before its first wave
+  (waves 1-3 are the Meadows, and all its gear comes before wave 1; waves 4-6 the Black Forest,
+  and all of it comes before wave 4). It goes on up to the Deep North's gold. Gear you leave on
+  a stand is replaced when the next biome's comes.
+- **Staves** for mages from wave 1. Before the Mistlands they're the arena's own: the Staff of
+  Cinders (fire, a lesser Staff of Embers), the Staff of Rime (frost, a lesser Staff of Frost) and
+  the Staff of Venom (poison). They start at a fifth of the real thing's damage and gain a star
+  (+15%) each biome, so they're about as strong by the Mistlands; they cost 40% less eitr and
+  don't wear out. From the Mistlands on, mages get the biome's own staves as well.
+- **Arrows**, 40 a round, for archers.
+- **Eitr food** for mages: two eitr foods at your station every round, from wave 1 (the
+  Mistlands' lightest before then: stuffed mushrooms, porridge, aspic).
 - **The table:** three different foods from the current biome for each player, a healing mead
-  each, and sometimes a bonus mead. From the Mistlands on, two eitr foods each as well, for the
-  staves.
+  each, and sometimes a bonus mead.
 - **Meads against the boss:** before Bonemass's wave, everyone gets a Poison Resistance mead.
   Before Yagluth's and Fader's, everyone gets a Fire Resistance barley wine. In the two waves
   before each of those, there's a 50% chance of them too. You're told when they're on the table.
@@ -402,9 +437,8 @@ No friends online? `arena bots 3` before `arena start` adds three AI Vikings to 
 one takes a gear station of its own and the waves are sized as if three more players had
 joined, so it's a way to try a bigger fight alone or fill out a small group.
 
-- Bots wear their station's gear as it's handed out (their station stays empty) and fight the
-  wave alongside you. Between waves they wait at their station. They can't cast spells, so
-  staves and mage robes stay on the rack.
+- Bots are warriors. They wear their station's gear as it's handed out (their station stays
+  empty) and fight the wave alongside you. Between waves they wait at their station.
 - A bot that falls is back at the next intermission, healed and re-geared.
 - Bots can't block, dodge or drink meads, so they're given more health than a player and take
   half damage from monsters (`5 - Bots / BotDamageTaken`). You and your bots can't hurt each
@@ -436,12 +470,13 @@ Open the console with F5 (start Valheim with `-console` to enable it).
 | `arena clear` | Removes the arena within 150 m of you. The ground stays level and paved. Host or admin only. |
 | `arena portal [remove]` | Puts up the far end of the armory's portal a few metres ahead of you, facing you (moving it if it stood elsewhere), or takes it down. Host or admin only. |
 | `arena info` | Shows where the arena is and how much of it is loaded. |
-| `arena start [wave] [easy\|normal\|hard]` | Starts a run with everyone in the arena, at wave 1 or the wave you give (with the newest gear for each slot up to it), on the difficulty you give or the default. Host only. |
+| `arena start [wave] [easy\|normal\|hard]` | Starts a run with everyone in the arena, at wave 1 or the wave you give (with that biome's gear for each path), on the difficulty you give or the default. Host only. |
 | `arena difficulty [easy\|normal\|hard]` | Sets the difficulty runs start on when `arena start` doesn't say, or shows it. Host only. |
 | `arena stop` | Ends the run. Host only. |
 | `arena skip` | Ends the intermission now, or abandons the current wave and moves to the next (the run then can't set the arena's record). Host only. |
 | `arena status` | Shows the wave, phase, monsters left, kills and fighters. |
 | `arena score` | Shows the last run's score screen again, or hides it. |
+| `arena path [warrior\|archer\|mage]` | Shows your path, or chooses it, like the panel does. Once a run, between the waves at its start. |
 | `arena perks` | Shows your perks, your picks to spend, your health, stamina and eitr, and the three perks on offer. |
 | `arena perk <1-3\|name>` | Picks a perk from the offer, like the perk panel does. Between waves only. |
 | `arena perk give <name>` | Host only, for testing: gives you a step of any perk outright (up to its cap), without a pick or an offer. |
@@ -495,14 +530,16 @@ not synced from the host.
 | `3 - Timing / WipeGraceSeconds` | 10 | Seconds with nobody alive in the arena before the run ends. Fighters outside the walls are warned. |
 | `3 - Timing / ReadySeconds` | 5 | Countdown once every living player has rung the ready bell; never lengthens a shorter countdown. |
 | `4 - Armory / FoodsPerPlayer` | 3 | Different foods on the table per player. |
-| `4 - Armory / EitrFoodsPerPlayer` | 2 | From the Mistlands on, different eitr foods per player on top of the usual food. |
+| `4 - Armory / EitrFoodsPerPlayer` | 2 | Different eitr foods at each mage's station every round, on top of the food on the table. |
 | `4 - Armory / ExtraMeadChance` | 0.35 | Chance per player of a bonus mead. |
 | `4 - Armory / BossMeadChance` | 0.5 | Chance of the mead against Bonemass, Yagluth or Fader in each of the two waves before theirs. Before the boss's own wave it's always there. |
 | `4 - Armory / Arrows` | 40 | Arrows per station each round, once a bow has been handed out. |
 | `4 - Armory / SpoilsPerPlayer` | 2 | Random extras per fighter in the spoils chest after every beaten wave. |
 | `4 - Armory / CreatureLoot` | false | Monsters drop their usual loot. |
 | `5 - Bots / BotDamageTaken` | 0.5 | Share of the damage bots take from monsters. Raise it to make them more fragile. |
-| `6 - Fighters / SkillLevel` | 100 | Every fighter's skills are raised to at least this for the run, and put back when it ends. 0 leaves skills alone. |
+| `6 - Fighters / StartSkill` | 25 | Every fighter's skills are set to this for the first wave (whatever they were), and put back when the run ends. 0 leaves skills alone. |
+| `6 - Fighters / SkillPerWave` | 5 | Every skill goes up this much with each wave after the first, up to 100. |
+| `6 - Fighters / FifthInventoryRow` | true | A fifth inventory row for the run (with PutGearAside), gone when it ends. |
 | `6 - Fighters / PutGearAside` | true | Fighters' own inventories are put aside for the run. Off: they bring their own gear and keep what they take. |
 | `7 - Harpooned / HarpoonedChance` | 0.5 | Chance that a wave is harpooned. 0 turns harpoons off, 1 harpoons every wave. |
 | `7 - Harpooned / FirstHarpoonedWave` | 2 | The first wave that can be harpooned. |
@@ -531,6 +568,7 @@ not synced from the host.
 | `12 - Perks / CursePerkChance` | 0.25 | For each curse on a beaten wave (harpooned counts), the chance that it pays off with one more perk pick for everyone. 0 turns it off. |
 | `12 - Perks / TierOdds` | 35, 30, 25, 10 | How often a card offered is Common, Rare, Epic or Legendary, in the first offers. Any numbers: they're shares of their sum. |
 | `12 - Perks / LateTierOdds` | 20, 30, 30, 20 | The same, from wave 20 on. The odds move a little every wave from the first towards these. |
+| `12 - Perks / PathPerkWeight` | 3 | How many times likelier a perk of your own path is than any other of its tier. 1: no lean. |
 | `12 - Perks / PerkKey` | P | Opens and closes the perk panel between waves. Local to your game. |
 | `13 - Traps / Traps` | true | Traps in the arena. False: none, though `arena trap <name>` still adds one. |
 | `13 - Traps / FirstTrapWave` | 2 | The first wave with traps. |

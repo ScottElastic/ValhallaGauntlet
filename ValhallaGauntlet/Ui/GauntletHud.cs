@@ -65,7 +65,10 @@ namespace ValhallaGauntlet.Ui
             scoreUntil = 0f;
             ZRoutedRpc.instance.Register<ZPackage>(HudRpc, (sender, pkg) =>
             {
-                if (RunSnapshot.FromHost(sender)) Show(HudState.Read(pkg));
+                if (!RunSnapshot.FromHost(sender)) return;
+                HudState hud = HudState.Read(pkg);
+                RunSnapshot.SkillsFor(hud.SkillLevel); // a new wave, a little more skill
+                Show(hud);
             });
             ZRoutedRpc.instance.Register<ZPackage>(ScoreRpc, (sender, pkg) =>
             {
@@ -296,6 +299,11 @@ namespace ValhallaGauntlet.Ui
             {
                 perks.text = $"Choose your ULTIMATE: press [{PerkPanel.KeyName}]" +
                              (state.PerkPicks > 0 ? $"   ·   then {GauntletPerks.Picks(state.PerkPicks)} to spend" : "");
+            }
+
+            if (PerkPanel.CanChoosePath(state))
+            {
+                perks.text = $"Choose your PATH (warrior, archer or mage): press [{PerkPanel.KeyName}]";
             }
 
             // The lines below the first two stack up, with no gap for an empty one.

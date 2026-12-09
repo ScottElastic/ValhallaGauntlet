@@ -4,7 +4,7 @@ An open-source Valheim mod: an arena survival mode. Players fight wave after wav
 in a walled octagon, sometimes chained together and sometimes under random curses (drunk, on
 ice...), restocking gear and food and getting Rested in the armory between waves.
 
-**Status: 0.17.0** (waves, bosses, armory restocks with staves and eitr food, bots, spoils chest,
+**Status: 0.18.0** (waves, bosses, warrior, archer and mage paths with their own gear and perks, bots, spoils chest,
 repair stations, gear and skills put aside for the run, death rules, harpooned waves whose chains
 knock monsters down, twenty wave curses, a break room to rest in, waves that come out in groups,
 Easy, Normal and Hard difficulty, an on-screen wave display and a score screen). A rune stone
@@ -38,12 +38,15 @@ ValhallaGauntlet/              the BepInEx plugin
     GauntletRun.Gallery.cs     the host's side of the gallery: who may watch, from where, and whom they can follow
     GauntletRun.Perks.cs       the host's side of the rarer perks: Wolf Pack's wolves, Loki's Trick, Corpse Blast, Battle Cry
     GauntletRun.MonsterTraits.cs the host's side of Explosive monsters: checks each death report once, then sends the burst to everyone
+    GauntletRun.Paths.cs       the host's side of paths: the path RPC, a warrior for whoever hasn't chosen, stocking a station when its player chooses, and every skill's level for a wave
     GauntletRun.Ultimates.cs   the host's side of ultimates: offers, picks, checks each use, then flings, freezes, strikes, marks and burns monsters, summons einherjar, brings back Hel's Bargain's fallen, lifts curses and traps, and rolls Loki's Dice
     ArenaSite.cs               a built arena found in the world: layout, transforms, gate and stations
     ArenaGate.cs               opens, shuts and locks the armory gate (lock patch on Door.Interact)
     GauntletSpawner.cs         spawns wave creatures in the pens and keeps them arena creatures
     GauntletPlayers.cs         players as the host sees them; message, move and join/leave run RPCs; instant moves, stuck-teleport fix
-    RunSnapshot.cs             every player's side of a run: puts gear and skills aside, gives them back, tags tombstones and drops
+    RunSnapshot.cs             every player's side of a run: puts gear and skills aside, gives them back, raises skills each wave, tags tombstones and drops
+    InventoryRows.cs           the fifth inventory row for a run: the player's inventory, the inventory screen and tombstones
+    FighterPaths.cs            the three paths: names, what they bring, parsing `arena path`; pure, no Unity
     Curse.cs                   the curse list as numbers sent over the network (append only)
     GauntletCurses.cs          the curse list: names, announcements, parsing `arena curse`, the curses RPC
     CurseTraits.cs             which curses give a wave's monsters a trait (the Horde curses)
@@ -72,7 +75,8 @@ ValhallaGauntlet/              the BepInEx plugin
     GauntletHud.cs             the wave display at the top of the screen and the score panel at the end of a run
     PerkPanel.cs               the perk panel (P), `arena perks` / `arena perk`, and the pick RPC to the host
   Armory/
-    ArmoryCatalog.cs           gear, spoils, arrows, food and meads per biome tier
+    ArmoryCatalog.cs           each path's gear, the mages' staves, spoils, arrows, food and meads per biome tier
+    StaffClones.cs             the arena's own fire, frost and poison staves: weaker copies of the Mistlands' that gain a star each biome
     ArmoryStock.cs             puts it on the stations, the table, in the spoils chest and the Bukeperry barrel
   Bots/
     BotPrefab.cs               the bot Viking: a Player clone with Humanoid + MonsterAI instead of Player
@@ -219,7 +223,7 @@ to `ValhallaGauntlet/bin/Release/`.
   does. Rules that the network doesn't carry (creature faction, loot, the gate lock, no
   auto-pickup of restocked items) are patched on every player's game, since everyone has the mod.
 - **Runs are temporary:** skills and inventory are saved when a run starts and restored when it
-  ends, so a run at skill 100 doesn't touch a character's real progress.
+  ends, so a run's skills (25 at the start, 5 more each wave) don't touch a character's real progress.
   The snapshot lives in the character's own saved data (`Player.m_customData`), so it
   survives a crash or disconnect and is given back on the next spawn.
 - **Curses** are rolled by the host at the start of each intermission and sent to every game
@@ -343,6 +347,8 @@ to `ValhallaGauntlet/bin/Release/`.
 15. Perk tiers: sixteen Rare, Epic and Legendary perks that change how you fight (0.15.0).
 16. Monster traits: Fast, Armored, Explosive and Vampiric monsters, and a Horde curse for each (0.16.0).
 17. Ultimates from wave 10: seventeen big moves, from TrollHeim to Loki's Dice, once a wave with R (0.17.0).
+18. Paths: warrior, archer or mage, with a biome's gear at once, staves from the Meadows, nine path perks,
+    skills that grow from 25 each wave and a fifth inventory row (0.18.0).
 
 See [ROADMAP.md](ROADMAP.md) for the next features in priority order and the deferred ideas.
 

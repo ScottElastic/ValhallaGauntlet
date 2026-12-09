@@ -143,7 +143,7 @@ namespace ValhallaGauntlet.Run
             }
         }
 
-        /// <summary>Featherweight: everything that uses stamina uses less.</summary>
+        /// <summary>Featherweight: everything that uses stamina uses less. Bulwark: blocking uses less again.</summary>
         [HarmonyPatch(typeof(Player), nameof(Player.UseStamina))]
         private static class LighterStamina
         {
@@ -152,6 +152,43 @@ namespace ValhallaGauntlet.Run
                 if (__0 <= 0f || !IsLocal(__instance)) return;
                 int n = Steps(Perk.Featherweight);
                 if (n > 0) __0 *= Mathf.Max(0.1f, 1f - n * GauntletPerks.FeatherweightSaving);
+                int bulwark = Blocking ? Steps(Perk.Bulwark) : 0;
+                if (bulwark > 0) __0 *= Mathf.Max(0.1f, 1f - bulwark * GauntletPerks.BulwarkSaving);
+            }
+        }
+
+        /// <summary>While the local player's block is being worked out: the stamina it uses is a block's.</summary>
+        private static bool Blocking;
+
+        [HarmonyPatch(typeof(Humanoid), nameof(Humanoid.BlockAttack))]
+        private static class BulwarkBlock
+        {
+            private static void Prefix(Humanoid __instance) => Blocking = IsLocal(__instance);
+
+            private static void Finalizer() => Blocking = false;
+        }
+
+        /// <summary>Arcane Flow: eitr comes back faster.</summary>
+        [HarmonyPatch(typeof(SEMan), nameof(SEMan.ModifyEitrRegen))]
+        private static class FasterEitr
+        {
+            private static void Postfix(SEMan __instance, ref float __0)
+            {
+                if (!IsLocal(__instance.m_character)) return;
+                int n = Steps(Perk.ArcaneFlow);
+                if (n > 0) __0 *= 1f + n * GauntletPerks.ArcaneFlowRegen;
+            }
+        }
+
+        /// <summary>Quickdraw: a bow comes to full draw sooner.</summary>
+        [HarmonyPatch(typeof(Humanoid), nameof(Humanoid.GetAttackDrawPercentage))]
+        private static class Quickdraw
+        {
+            private static void Postfix(Humanoid __instance, ref float __result)
+            {
+                if (__result <= 0f || __result >= 1f || !IsLocal(__instance)) return;
+                int n = Steps(Perk.Quickdraw);
+                if (n > 0) __result = Mathf.Clamp01(__result * (1f + n * GauntletPerks.QuickdrawSpeed));
             }
         }
 
@@ -203,6 +240,14 @@ namespace ValhallaGauntlet.Run
                         Jotunn.Logger.LogInfo($"Thorns {thorns}: {back:0.#} back to {attacker.m_name}");
 #endif
                     }
+                }
+
+                int juggernaut = Steps(Perk.Juggernaut);
+                if (juggernaut > 0)
+                {
+                    float keep = Mathf.Max(0.1f, 1f - juggernaut * GauntletPerks.JuggernautShare);
+                    hit.m_staggerMultiplier *= keep;
+                    hit.m_pushForce *= keep;
                 }
 
                 int n = Steps(Perk.ThickSkin);

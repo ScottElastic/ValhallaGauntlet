@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using ValhallaGauntlet.Run;
 using ValhallaGauntlet.Waves;
 
 namespace ValhallaGauntlet.Armory
@@ -13,74 +14,145 @@ namespace ValhallaGauntlet.Armory
     internal static class ArmoryCatalog
     {
         /// <summary>
-        /// Gear per tier, in steps. A tier's waves hand its steps out in order, one step per
-        /// wave with the default 3 waves per tier. Everyone gets the same gear on their own
-        /// station: by a tier's second wave that's a full set of the biome's armor, and by its
-        /// third a choice of weapons.
+        /// Each path's gear for a tier (the same tiers as the waves), handed out all at once
+        /// before the tier's first wave, on the fighter's own station. A warrior gets the biome's
+        /// heaviest armor, its melee weapons and shields; an archer its bow, a knife or spear and
+        /// lighter armor (and arrows every wave); a mage robes and a knife, with the staves added
+        /// by <see cref="Kit"/>. "Name*2" is the item at 2 stars.
         /// </summary>
-        public static readonly string[][][] Gear =
+        public static readonly string[][] WarriorKit =
         {
-            // 0 Meadows: a club and leather, then a cape, axe and bow, then troll armor.
-            new[]
-            {
-                new[] { "Club", "ShieldWood", "ArmorLeatherChest", "ArmorLeatherLegs" },
-                new[] { "CapeTrollHide", "HelmetLeather", "AxeStone", "Bow" },
-                new[] { "ArmorTrollLeatherChest", "ArmorTrollLeatherLegs", "HelmetTrollLeather", "AxeFlint", "SpearFlint" },
-            },
+            // 0 Meadows
+            new[] { "Club", "AxeFlint", "SpearFlint", "ShieldWood", "ShieldWoodTower",
+                    "ArmorLeatherChest", "ArmorLeatherLegs", "HelmetLeather", "CapeDeerHide" },
             // 1 Black Forest
-            new[]
-            {
-                new[] { "ArmorBronzeChest", "ArmorBronzeLegs", "HelmetBronze", "SwordBronze", "BowFineWood" },
-                new[] { "MaceBronze", "AxeBronze", "ShieldBronzeBuckler", "KnifeCopper" },
-                new[] { "AtgeirBronze", "SpearBronze", "ShieldBoneTower", "FistBjornClaw" },
-            },
+            new[] { "SwordBronze", "MaceBronze", "AxeBronze", "AtgeirBronze", "FistBjornClaw", "ShieldBronzeBuckler", "ShieldBoneTower",
+                    "ArmorBronzeChest", "ArmorBronzeLegs", "HelmetBronze", "CapeTrollHide" },
             // 2 Swamp
-            new[]
-            {
-                new[] { "ArmorIronChest", "ArmorIronLegs", "HelmetIron", "SwordIron", "ShieldBanded" },
-                new[] { "MaceIron", "AxeIron", "BowHuntsman", "ShieldIronBuckler" },
-                new[] { "SledgeIron", "AtgeirIron", "Battleaxe", "ShieldIronTower" },
-            },
+            new[] { "SwordIron", "MaceIron", "AtgeirIron", "SledgeIron", "Battleaxe", "ShieldBanded", "ShieldIronTower",
+                    "ArmorIronChest", "ArmorIronLegs", "HelmetIron", "CapeTrollHide" },
             // 3 Mountains
-            new[]
-            {
-                new[] { "ArmorWolfChest", "ArmorWolfLegs", "HelmetDrake", "CapeWolf", "SwordSilver" },
-                new[] { "MaceSilver", "SpearWolfFang", "BowDraugrFang", "ShieldSilver" },
-                new[] { "BattleaxeCrystal", "KnifeSilver", "FistFenrirClaw", "ShieldSerpentscale" },
-            },
+            new[] { "SwordSilver", "MaceSilver", "BattleaxeCrystal", "SpearWolfFang", "FistFenrirClaw", "ShieldSilver", "ShieldSerpentscale",
+                    "ArmorWolfChest", "ArmorWolfLegs", "HelmetDrake", "CapeWolf" },
             // 4 Plains
-            new[]
-            {
-                new[] { "ArmorPaddedCuirass", "ArmorPaddedGreaves", "HelmetPadded", "CapeLinen", "SwordBlackmetal" },
-                new[] { "AxeBlackMetal", "AtgeirBlackmetal", "ShieldBlackmetal", "KnifeBlackMetal" },
-                new[] { "MaceNeedle", "BattleaxeBlackmetal", "CapeLox", "ShieldBlackmetalTower" },
-            },
-            // 5 Mistlands: magic from here on. A staff with the first wave (and eitr food on the
-            // table, see EitrFood), the biome's mage armor with the second.
-            new[]
-            {
-                new[] { "ArmorCarapaceChest", "ArmorCarapaceLegs", "HelmetCarapace", "CapeFeather", "SwordMistwalker", "StaffFireball" },
-                new[] { "BowSpineSnap", "ShieldCarapace", "SpearCarapace", "KnifeSkollAndHati", "StaffIceShards",
-                        "ArmorMageChest", "ArmorMageLegs", "HelmetMage" },
-                new[] { "THSwordKrom", "AxeJotunBane", "AtgeirHimminAfl", "SledgeDemolisher", "StaffShield", "StaffSkeleton" },
-            },
+            new[] { "SwordBlackmetal", "AxeBlackMetal", "AtgeirBlackmetal", "MaceNeedle", "BattleaxeBlackmetal", "ShieldBlackmetal",
+                    "ShieldBlackmetalTower", "ArmorPaddedCuirass", "ArmorPaddedGreaves", "HelmetPadded", "CapeLinen" },
+            // 5 Mistlands
+            new[] { "SwordMistwalker", "THSwordKrom", "AxeJotunBane", "AtgeirHimminAfl", "SledgeDemolisher", "ShieldCarapace",
+                    "ArmorCarapaceChest", "ArmorCarapaceLegs", "HelmetCarapace", "CapeFeather" },
             // 6 Ashlands
-            new[]
-            {
-                new[] { "ArmorFlametalChest", "ArmorFlametalLegs", "HelmetFlametal", "CapeAsh", "SwordNiedhogg", "StaffClusterbomb" },
-                new[] { "BowAshlands", "ShieldFlametal", "MaceEldner", "SpearSplitner", "StaffLightning",
-                        "ArmorMageChest_Ashlands", "ArmorMageLegs_Ashlands", "HelmetMage_Ashlands" },
-                new[] { "THSwordSlayer", "AxeBerzerkr", "BattleaxeSkullSplittur", "ShieldFlametalTower", "StaffGreenRoots", "StaffRedTroll" },
-            },
+            new[] { "SwordNiedhogg", "THSwordSlayer", "AxeBerzerkr", "BattleaxeSkullSplittur", "MaceEldner", "ShieldFlametal",
+                    "ShieldFlametalTower", "ArmorFlametalChest", "ArmorFlametalLegs", "HelmetFlametal", "CapeAsh" },
             // 7 Deep North
-            new[]
-            {
-                new[] { "ArmorDeepNorthHeavyChest", "ArmorDeepNorthHeavylegs", "HelmetDNHeavy", "CapeDeepNorth", "SwordGold", "StaffOrbofAhri" },
-                new[] { "BowGold", "ShieldGold", "MaceGold", "SpearGold", "StaffFrostOrbs",
-                        "ArmorDeepNorthMageChest", "ArmorDeepNorthMagelegs", "HelmetDNMage", "CapeDeepNorthMage" },
-                new[] { "THSwordGold", "AxeGold", "AtgeirGold", "BattleaxeGold", "StaffSpiritCaller" },
-            },
+            new[] { "SwordGold", "THSwordGold", "AxeGold", "AtgeirGold", "BattleaxeGold", "MaceGold", "ShieldGold",
+                    "ArmorDeepNorthHeavyChest", "ArmorDeepNorthHeavylegs", "HelmetDNHeavy", "CapeDeepNorth" },
         };
+
+        public static readonly string[][] ArcherKit =
+        {
+            // 0 Meadows: troll leather, for sneaking up.
+            new[] { "Bow", "KnifeFlint", "ArmorTrollLeatherChest", "ArmorTrollLeatherLegs", "HelmetTrollLeather", "CapeTrollHide" },
+            // 1 Black Forest
+            new[] { "BowFineWood", "KnifeCopper", "SpearBronze", "ArmorTrollLeatherChest*2", "ArmorTrollLeatherLegs*2",
+                    "HelmetTrollLeather*2", "CapeTrollHide" },
+            // 2 Swamp: root armor, made for archers.
+            new[] { "BowHuntsman", "KnifeChitin", "SpearElderbark", "ArmorRootChest", "ArmorRootLegs", "HelmetRoot", "CapeTrollHide" },
+            // 3 Mountains
+            new[] { "BowDraugrFang", "KnifeSilver", "SpearWolfFang", "ArmorFenringChest", "ArmorFenringLegs", "HelmetFenring", "CapeWolf" },
+            // 4 Plains: no new bow, so the draugr fang at 3 stars.
+            new[] { "BowDraugrFang*3", "KnifeBlackMetal", "ArmorFenringChest*3", "ArmorFenringLegs*3", "HelmetFenring*3", "CapeLox" },
+            // 5 Mistlands
+            new[] { "BowSpineSnap", "KnifeSkollAndHati", "SpearCarapace", "ArmorCarapaceChest", "ArmorCarapaceLegs", "HelmetCarapace",
+                    "CapeFeather" },
+            // 6 Ashlands
+            new[] { "BowAshlands", "SpearSplitner", "ArmorAshlandsMediumChest", "ArmorAshlandsMediumlegs", "HelmetAshlandsMediumHood",
+                    "CapeAsksvin" },
+            // 7 Deep North
+            new[] { "BowGold", "SpearGold", "KnifeGold", "ArmorDeepNorthMediumChest", "ArmorDeepNorthMediumlegs", "HelmetDNMediumHood",
+                    "CapeDeepNorth" },
+        };
+
+        /// <summary>A mage's gear apart from the staff of their element (see <see cref="Staff"/>): robes, a knife, and from the Mistlands on the biome's other staves.</summary>
+        public static readonly string[][] MageKit =
+        {
+            // 0 Meadows
+            new[] { "KnifeFlint", "ArmorRagsChest", "ArmorRagsLegs", "HelmetLeather", "CapeDeerHide" },
+            // 1 Black Forest
+            new[] { "KnifeCopper", "ArmorTrollLeatherChest", "ArmorTrollLeatherLegs", "HelmetTrollLeather", "CapeTrollHide" },
+            // 2 Swamp
+            new[] { "KnifeChitin", "ArmorRootChest", "ArmorRootLegs", "HelmetRoot", "CapeTrollHide" },
+            // 3 Mountains
+            new[] { "KnifeSilver", "ArmorFenringChest", "ArmorFenringLegs", "HelmetFenring", "CapeWolf" },
+            // 4 Plains
+            new[] { "KnifeBlackMetal", "ArmorFenringChest*3", "ArmorFenringLegs*3", "HelmetFenring*3", "CapeLinen" },
+            // 5 Mistlands: eitr-weave.
+            new[] { "StaffShield", "StaffSkeleton", "KnifeSkollAndHati", "ArmorMageChest", "ArmorMageLegs", "HelmetMage", "CapeFeather" },
+            // 6 Ashlands
+            new[] { "StaffLightning", "StaffGreenRoots", "StaffRedTroll", "ArmorMageChest_Ashlands", "ArmorMageLegs_Ashlands",
+                    "HelmetMage_Ashlands", "CapeAsh" },
+            // 7 Deep North
+            new[] { "StaffOrbofAhri", "StaffSpiritCaller", "ArmorDeepNorthMageChest", "ArmorDeepNorthMagelegs", "HelmetDNMage",
+                    "CapeDeepNorthMage" },
+        };
+
+        /// <summary>
+        /// A mage's staff for a tier, of the element they rolled for it. Before the Mistlands it's
+        /// one of the armory's own staves (<see cref="StaffClones"/>), weaker than the real thing,
+        /// with a star more each biome. From there on the game's own where the biome has one of
+        /// that element, and the armory's, at its biome's stars, where it hasn't.
+        /// </summary>
+        public static string Staff(StaffElement element, int tier)
+        {
+            string own = element switch
+            {
+                StaffElement.Fire => tier == 5 ? "StaffFireball" : tier == 6 ? "StaffClusterbomb" : null,
+                StaffElement.Frost => tier == 5 ? "StaffIceShards" : tier == 7 ? "StaffFrostOrbs" : null,
+                _ => null,
+            };
+            return own ?? $"{StaffClones.Prefab(element)}*{StaffClones.QualityFor(tier)}";
+        }
+
+        public static string[] KitOf(FighterPath path, int tier)
+        {
+            string[][] kits = path switch
+            {
+                FighterPath.Archer => ArcherKit,
+                FighterPath.Mage => MageKit,
+                _ => WarriorKit,
+            };
+            return tier >= 0 && tier < kits.Length ? kits[tier] : new string[0];
+        }
+
+        /// <summary>
+        /// Everything a fighter on <paramref name="path"/> gets for <paramref name="tier"/>, best
+        /// first (the stands take the first). A mage's comes with a staff of an element rolled
+        /// for the biome, named in <paramref name="element"/>.
+        /// </summary>
+        public static List<string> Kit(FighterPath path, int tier, Random rng, out StaffElement? element)
+        {
+            element = null;
+            var items = new List<string>();
+            if (path == FighterPath.Mage && tier >= 0 && tier <= MaxTier)
+            {
+                element = (StaffElement)rng.Next(3);
+                items.Add(Staff(element.Value, tier));
+            }
+
+            items.AddRange(KitOf(path, tier));
+            return items;
+        }
+
+        /// <summary>"BowDraugrFang*3" is BowDraugrFang at 3 stars; a plain name is 1.</summary>
+        public static string Prefab(string entry, out int quality)
+        {
+            quality = 1;
+            int star = entry.IndexOf('*');
+            if (star < 0) return entry;
+            if (!int.TryParse(entry.Substring(star + 1), out quality)) quality = 1;
+            return entry.Substring(0, star);
+        }
+
+        public static string Prefab(string entry) => Prefab(entry, out _);
 
         /// <summary>
         /// Random extras for the spoils chest after a beaten wave: the biome's other armor sets,
@@ -163,24 +235,24 @@ namespace ValhallaGauntlet.Armory
             new[] { "Sausages", "TurnipStew", "BlackSoup", "ShocklateSmoothie" },
             new[] { "OnionSoup", "WolfMeatSkewer", "Eyescream", "WolfJerky", "SerpentStew" },
             new[] { "LoxPie", "FishWraps", "BloodPudding", "Bread" },
-            // From here on the eitr foods have a list of their own (EitrFood).
             new[] { "MeatPlatter", "HoneyGlazedChicken", "MisthareSupreme", "Salad", "MushroomOmelette", "FishAndBread" },
             new[] { "FierySvinstew", "MashedMeat", "PiquantPie", "RoastedCrustPie", "ScorchingMedley", "SpicyMarmalade" },
             new[] { "MooseKebab", "SealSoup", "SmokedMooseMeat", "KaleChips", "Lingondricka", "Pancakes" },
         };
 
         /// <summary>
-        /// Food with eitr, for the staves: none before the Mistlands. From then on every fighter
-        /// gets a few different ones on top of their usual food (<see cref="GauntletConfig.EitrFoodsPerPlayer"/>),
-        /// so whoever wants to cast can eat for it.
+        /// Food with eitr, for the staves: every mage gets a few different ones at their station
+        /// each intermission (<see cref="GauntletConfig.EitrFoodsPerPlayer"/>), on top of the food on
+        /// the table. Before the Mistlands it's the lightest of the Mistlands' own: little health,
+        /// plenty of eitr.
         /// </summary>
         public static readonly string[][] EitrFood =
         {
-            new string[0],
-            new string[0],
-            new string[0],
-            new string[0],
-            new string[0],
+            new[] { "MagicallyStuffedShroom" },
+            new[] { "MagicallyStuffedShroom" },
+            new[] { "MagicallyStuffedShroom", "YggdrasilPorridge" },
+            new[] { "MagicallyStuffedShroom", "YggdrasilPorridge" },
+            new[] { "YggdrasilPorridge", "SeekerAspic" },
             new[] { "YggdrasilPorridge", "SeekerAspic", "MagicallyStuffedShroom" },
             new[] { "SparklingShroomshake", "MarinatedGreens", "SizzlingBerryBroth" },
             new[] { "MeatballsMashedPoteitr", "BakedPoteitr", "FishSoup", "SmokedFish", "OvenPancake" },
@@ -265,43 +337,38 @@ namespace ValhallaGauntlet.Armory
             return null;
         }
 
-        public static int MaxTier => Gear.Length - 1;
+        public static int MaxTier => WarriorKit.Length - 1;
 
         /// <summary>
-        /// The gear handed out before <paramref name="wave"/>: the steps of its tier that fall on
-        /// its place within the tier. With fewer waves per tier than steps, a wave gets several
-        /// steps; with more, some waves bring no new gear.
+        /// The tier's gear, every path's, for the starred copies in the spoils chest. Not the
+        /// armory's own staves: their stars are their biome.
         /// </summary>
-        public static List<string> GearFor(int wave, int wavesPerTier)
-        {
-            var items = new List<string>();
-            int per = Math.Max(1, wavesPerTier);
-            int index = Math.Max(1, wave) - 1;
-            int tier = index / per;
-            if (tier > MaxTier) return items; // past the last tier: nothing new
+        public static List<string> TierGear(int tier) =>
+            FighterPaths.All.SelectMany(p => KitOf(p, tier))
+                .Select(e => Prefab(e))
+                .Where(n => !StaffClones.IsClone(n))
+                .Distinct()
+                .ToList();
 
-            string[][] steps = Gear[tier];
-            int place = index % per;
-            int from = CeilDiv(place * steps.Length, per);
-            int to = CeilDiv((place + 1) * steps.Length, per);
-            for (int s = from; s < to && s < steps.Length; s++) items.AddRange(steps[s]);
-            return items;
-        }
-
-        /// <summary>The gear of <paramref name="wave"/>'s tier handed out so far, up to and including that wave.</summary>
-        public static List<string> TierGearSoFar(int wave, int wavesPerTier)
+        /// <summary>What each path gets for a tier, for <c>arena plan</c>.</summary>
+        public static string KitsText(int tier)
         {
-            int per = Math.Max(1, wavesPerTier);
-            int first = (Math.Max(1, wave) - 1) / per * per + 1;
-            var items = new List<string>();
-            for (int w = first; w <= wave; w++) items.AddRange(GearFor(w, per));
-            return items;
+            if (tier < 0 || tier > MaxTier) return "no new gear";
+            return string.Join("\n", FighterPaths.All.Select(p =>
+            {
+                string staff = p == FighterPath.Mage ? "a fire, frost or poison staff, " : "";
+                return $"  {FighterPaths.Name(p)}: {staff}{string.Join(", ", KitOf(p, tier))}";
+            }).ToArray());
         }
 
         /// <summary>Every item name the armory can hand out, to check them against the game.</summary>
         public static IEnumerable<string> AllItems()
         {
-            return Gear.SelectMany(tier => tier.SelectMany(step => step))
+            IEnumerable<string> staves = Enumerable.Range(0, MaxTier + 1)
+                .SelectMany(t => new[] { StaffElement.Fire, StaffElement.Frost, StaffElement.Poison }.Select(e => Staff(e, t)));
+            return WarriorKit.Concat(ArcherKit).Concat(MageKit).SelectMany(kit => kit)
+                .Concat(staves)
+                .Select(e => Prefab(e))
                 .Concat(Spoils.SelectMany(tier => tier.Select(s => s.Prefab)))
                 .Concat(Arrows)
                 .Concat(Food.SelectMany(f => f))
@@ -312,7 +379,5 @@ namespace ValhallaGauntlet.Armory
                 .Concat(new[] { FoodClearer })
                 .Distinct();
         }
-
-        private static int CeilDiv(int a, int b) => (a + b - 1) / b;
     }
 }

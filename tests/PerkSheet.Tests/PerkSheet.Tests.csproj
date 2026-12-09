@@ -7,5 +7,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../ValhallaGauntlet/Run/GauntletPerks.cs" Link="GauntletPerks.cs" />
+    <Compile Include="../../ValhallaGauntlet/Run/FighterPaths.cs" Link="FighterPaths.cs" />
   </ItemGroup>
 </Project>

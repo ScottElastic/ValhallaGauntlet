@@ -17,6 +17,7 @@ namespace ValhallaGauntlet
             "Valhalla Gauntlet: build (arena around you, armory the way you face) | rebuild (in place, with the current layout) | clear | info | " +
             "portal [remove] (the far end of the armory's portal, a few metres ahead of you) | " +
             "start [wave] [easy|normal|hard] | stop | skip | status | score (the last run's score) | difficulty [easy|normal|hard] (for runs started without one) | " +
+            "path [warrior|archer|mage] (yours for the run: choose once, at the start) | " +
             "perks (yours, and what's on offer) | perk <1-3|name> (pick one, between waves) | perk give <name> (host, for testing) | " +
             "ult (your ultimate, or the ones on offer) | ult <1-3|name> (choose one, between waves) | ult use (same as the key) | " +
             "ult give <name> (host, for testing: yours at once, ready to use) | " +
@@ -25,7 +26,7 @@ namespace ValhallaGauntlet
             "restore (get back gear a run put aside, if it didn't come back) | plan [wave] [easy|normal|hard] | items [filter] | pieces [filter]";
 
         public override List<string> CommandOptionList() =>
-            new List<string> { "build", "rebuild", "clear", "portal", "info", "start", "stop", "skip", "status", "score", "difficulty", "perks", "perk", "ult", "bots", "curse", "chain", "trap", "restore", "plan", "items", "pieces" };
+            new List<string> { "build", "rebuild", "clear", "portal", "info", "start", "stop", "skip", "status", "score", "difficulty", "path", "perks", "perk", "ult", "bots", "curse", "chain", "trap", "restore", "plan", "items", "pieces" };
 
         public override void Run(string[] args)
         {
@@ -81,6 +82,9 @@ namespace ValhallaGauntlet
                     break;
                 case "score":
                     Print(Ui.GauntletHud.ToggleScore());
+                    break;
+                case "path":
+                    Print(Ui.PerkPanel.PathCommand(arg));
                     break;
                 case "perks":
                     Print(Ui.PerkPanel.Command(null));

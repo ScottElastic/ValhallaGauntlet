@@ -40,6 +40,12 @@ namespace ValhallaGauntlet.Ui
 
         /// <summary>The panel shows the ultimates on offer, not perks.</summary>
         private bool shownUltimate;
+
+        /// <summary>The panel shows the three paths, not perks.</summary>
+        private bool shownPath;
+
+        /// <summary>The panel has opened by itself for this run's path choice; it doesn't again until the next run.</summary>
+        private bool pathPrompted;
         private float pendingUntil;
         private bool blocking;
 
@@ -66,6 +72,45 @@ namespace ValhallaGauntlet.Ui
 
         /// <summary>The colour of an ultimate: a deep red, beyond Legendary's gold.</summary>
         public static readonly Color UltimateColor = new Color(1f, 0.3f, 0.22f);
+
+        /// <summary>Asks the host for a path.</summary>
+        public static void AskPath(FighterPath path) => ArenaProps.ToHost(GauntletRun.PathRpc, (int)path);
+
+        /// <summary>Whether this player can choose their path now: they're fighting, have none yet, and it's between waves.</summary>
+        public static bool CanChoosePath(HudState hud)
+        {
+            Player player = Player.m_localPlayer;
+            return hud != null && player && !player.IsDead() && hud.PerkSteps.Length > 0 && hud.Phase == RunPhase.Intermission &&
+                   !FighterPaths.Valid(hud.Path);
+        }
+
+        /// <summary>The colour of a path's card: steel red, hunter's green, arcane blue.</summary>
+        public static Color PathColor(FighterPath path) => path switch
+        {
+            FighterPath.Archer => new Color(0.45f, 0.82f, 0.36f),
+            FighterPath.Mage => new Color(0.42f, 0.62f, 1f),
+            _ => new Color(0.95f, 0.42f, 0.3f),
+        };
+
+        /// <summary><c>arena path</c> says this player's path, or how to choose one; <c>arena path mage</c> chooses, like the panel does.</summary>
+        public static string PathCommand(string arg)
+        {
+            HudState hud = GauntletHud.Current;
+            if (hud == null) return "No run is on near you.";
+            if (hud.PerkSteps.Length == 0) return "You're not fighting in this run.";
+            if (FighterPaths.Valid(hud.Path)) return $"You're on the {FighterPaths.Name(hud.Path)} path for this run. It's chosen once.";
+
+            if (string.IsNullOrWhiteSpace(arg))
+            {
+                IEnumerable<string> paths = FighterPaths.All.Select(p => $"{FighterPaths.Name(p)}: {FighterPaths.Blurb(p)}");
+                return $"Choose your path with 'arena path warrior|archer|mage' or [{KeyName}] between waves. " + string.Join(" ", paths.ToArray());
+            }
+
+            if (!FighterPaths.TryParse(arg, out FighterPath path)) return "Pick warrior, archer or mage.";
+            if (!CanChoosePath(hud)) return "Paths are chosen between waves.";
+            AskPath(path);
+            return $"Asked for the {FighterPaths.Name(path)} path.";
+        }
 
         /// <summary>Whether this player can choose their ultimate now: they have some on offer, and it's between waves.</summary>
         public static bool CanChooseUltimate(HudState hud)
@@ -155,12 +200,15 @@ namespace ValhallaGauntlet.Ui
         private void Update()
         {
             HudState hud = GauntletHud.Current;
-            bool ultimate = CanChooseUltimate(hud);
-            bool can = ultimate | CanPick(hud, out string why);
+            bool path = CanChoosePath(hud);
+            bool ultimate = !path && CanChooseUltimate(hud);
+            bool can = path | ultimate | CanPick(hud, out string why);
             if (!can && hud != null && hud.UltimateOfferId != 0 && hud.Phase != RunPhase.Intermission)
             {
                 why = "Your ultimate is chosen between waves.";
             }
+
+            if (hud == null || FighterPaths.Valid(hud.Path)) pathPrompted = false;
 
             if (IsOpen && !can)
             {
@@ -176,9 +224,17 @@ namespace ValhallaGauntlet.Ui
                 return;
             }
 
+            // The run has just begun: the paths come up by themselves, once.
+            if (path && !IsOpen && !pathPrompted && !Typing())
+            {
+                pathPrompted = true;
+                Open(hud);
+                return;
+            }
+
             if (!IsOpen) return;
-            bool changed = ultimate != shownUltimate ||
-                           (ultimate ? hud.UltimateOfferId != shownOffer : hud.PerkOfferId != shownOffer || hud.PerkPicks != shownPicks);
+            bool changed = path != shownPath || ultimate != shownUltimate ||
+                           (!path && (ultimate ? hud.UltimateOfferId != shownOffer : hud.PerkOfferId != shownOffer || hud.PerkPicks != shownPicks));
             if (changed) Build(hud);
             else if (pendingUntil > 0f && Time.time >= pendingUntil) SetPending(false);
         }
@@ -248,6 +304,13 @@ namespace ValhallaGauntlet.Ui
                 new Vector2(0f, 20f), Width, Height, false);
             root.name = "ValhallaGauntletPerks";
             var rect = (RectTransform)root.transform;
+            if (CanChoosePath(hud))
+            {
+                BuildPaths(rect, font, titleFont, hud);
+                return;
+            }
+
+            shownPath = false;
             if (CanChooseUltimate(hud))
             {
                 BuildUltimates(rect, font, titleFont, hud);
@@ -340,6 +403,76 @@ namespace ValhallaGauntlet.Ui
             if (pendingUntil > 0f) return;
             SetPending(true);
             Ask(offer, slot);
+        }
+
+        // ---- Paths
+
+        /// <summary>The three paths, as cards. The ultimate and the perk picks come after.</summary>
+        private void BuildPaths(RectTransform rect, Font font, Font titleFont, HudState hud)
+        {
+            shownPath = true;
+            shownUltimate = false;
+            shownOffer = shownPicks = -1;
+
+            Label(rect, titleFont, 42, GUIManager.Instance.ValheimOrange, new Vector2(0f, -16f), new Vector2(-40f, 46f), "Choose your PATH");
+            Label(rect, font, 20, GUIManager.Instance.ValheimBeige, new Vector2(0f, -66f), new Vector2(-40f, 28f),
+                "For the whole run: what the armory hands you each biome, and which perks come up most.");
+
+            int count = FighterPaths.All.Length;
+            for (int slot = 0; slot < count; slot++)
+            {
+                float x = (slot - (count - 1) / 2f) * (CardWidth + 20f);
+                PathCard(rect, font, FighterPaths.All[slot], x);
+            }
+
+            string after = hud.UltimateOfferId != 0 ? "Then your ultimate" : hud.PerkPicks > 0 ? $"Then {GauntletPerks.Picks(hud.PerkPicks)}" : "";
+            Label(rect, font, 18, Faint, new Vector2(0f, -378f), new Vector2(-60f, 48f),
+                "You choose once. Whoever hasn't chosen when the wave is about to start is a Warrior." +
+                (after.Length > 0 ? $" {after}." : ""), wrap: true);
+            Label(rect, font, 16, Faint, new Vector2(0f, -436f), new Vector2(-40f, 24f), $"[{KeyName}] or [Esc] to close");
+        }
+
+        private void PathCard(RectTransform panel, Font font, FighterPath path, float x)
+        {
+            var go = new GameObject("Path", typeof(RectTransform));
+            var card = (RectTransform)go.transform;
+            card.SetParent(panel, false);
+            card.anchorMin = card.anchorMax = new Vector2(0.5f, 1f);
+            card.pivot = new Vector2(0.5f, 1f);
+            card.anchoredPosition = new Vector2(x, -106f);
+            card.sizeDelta = new Vector2(CardWidth, CardHeight);
+            Image background = go.AddComponent<Image>();
+            Color color = PathColor(path);
+            background.color = new Color(color.r * 0.3f, color.g * 0.3f, color.b * 0.3f, 0.5f);
+
+            var bar = new GameObject("Tier", typeof(RectTransform));
+            var barRect = (RectTransform)bar.transform;
+            barRect.SetParent(card, false);
+            barRect.anchorMin = new Vector2(0f, 1f);
+            barRect.anchorMax = new Vector2(1f, 1f);
+            barRect.pivot = new Vector2(0.5f, 1f);
+            barRect.anchoredPosition = Vector2.zero;
+            barRect.sizeDelta = new Vector2(0f, 5f);
+            Image barImage = bar.AddComponent<Image>();
+            barImage.color = color;
+            barImage.raycastTarget = false;
+
+            Label(card, font, 15, color, new Vector2(0f, -9f), new Vector2(-16f, 20f), "PATH");
+            Label(card, font, 25, color, new Vector2(0f, -30f), new Vector2(-16f, 34f), FighterPaths.Name(path));
+            Label(card, font, 17, GUIManager.Instance.ValheimBeige, new Vector2(0f, -68f), new Vector2(-24f, 140f),
+                FighterPaths.Blurb(path), wrap: true);
+
+            GameObject button = GUIManager.Instance.CreateButton("Walk it", card, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(0f, 34f), 190f, 44f);
+            Button b = button.GetComponent<Button>();
+            if (!b) return;
+            b.onClick.AddListener(() =>
+            {
+                if (pendingUntil > 0f) return;
+                SetPending(true);
+                AskPath(path);
+            });
+            buttons.Add(b);
         }
 
         // ---- Ultimates

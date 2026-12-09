@@ -120,6 +120,12 @@ namespace ValhallaGauntlet.Run
             /// <summary>Into the armory (true) or out of it (false): being there counts as arriving. Null: only the spot does.</summary>
             public bool? DestinationArmory;
 
+            /// <summary>The path they chose for the run (<see cref="FighterPaths"/>): what the armory hands them, and which perks come more often. Bots are warriors.</summary>
+            public int Path = FighterPaths.None;
+
+            /// <summary>The last tier whose gear they've been given; -1 for none yet.</summary>
+            public int GearTier = -1;
+
             /// <summary>What the bot has taken from the armory so far.</summary>
             public readonly List<string> Gear = new List<string>();
 
@@ -219,7 +225,6 @@ namespace ValhallaGauntlet.Run
         private bool warned;
         private readonly HashSet<int> announcedBosses = new HashSet<int>();
         private int bossEntryPen = -1;
-        private bool bowGiven;
         private float chainResendTimer;
         private float curseResendTimer;
 
@@ -321,7 +326,6 @@ namespace ValhallaGauntlet.Run
             emptyWarned = false;
             lastDeathTime = float.NegativeInfinity;
             maintenanceTimer = 0f;
-            bowGiven = false;
 
             fighters.Clear();
             foreach (GauntletPlayer p in joining)
@@ -347,6 +351,7 @@ namespace ValhallaGauntlet.Run
                 {
                     IsBot = true,
                     Name = GauntletBot.Names[b % GauntletBot.Names.Length] + " (bot)",
+                    Path = (int)FighterPaths.Default,
                     Station = fighters.Count,
                     WasAlive = true,
                     InFight = true,
@@ -372,7 +377,7 @@ namespace ValhallaGauntlet.Run
             if (stale > 0) Jotunn.Logger.LogInfo($"Cleared {stale} item(s) and tombstone(s) an earlier run left behind.");
             ArenaGate.Set(site.FindGate(), open: true, locked: false);
             TakeIntoRun();
-            ArmoryCatalog.BossMead bossMead = Restock(cumulative: Wave > 1, spoils: false);
+            ArmoryCatalog.BossMead bossMead = Restock(spoils: false);
             SendToArmory();
             ReadyBots();
             BeginIntermission(GauntletConfig.FirstIntermission.Value);
@@ -385,7 +390,8 @@ namespace ValhallaGauntlet.Run
 
             string mode = Difficulty == Difficulty.Normal ? "" : $" on {Difficulty.ToString().ToUpperInvariant()}";
             string perks = catchUp > 0 ? $" You start with {Picks(catchUp)} each." : "";
-            Announce($"The gauntlet begins{mode}! Gear up in the armory, and ring the bell by the gate when you're ready.{perks} " +
+            Announce($"The gauntlet begins{mode}! Choose your path (warrior, archer or mage) with [{Ui.PerkPanel.KeyName}], gear up at your " +
+                     $"station in the armory, and ring the bell by the gate when you're ready.{perks} " +
                      $"Wave {Wave} in {Mathf.CeilToInt(PhaseTimer)}s.");
             if (ultimates) AnnounceUltimates();
             AnnounceNextWave();
@@ -456,6 +462,13 @@ namespace ValhallaGauntlet.Run
             if (Phase != RunPhase.Intermission) return;
             List<Fighter> needed = ReadyNeeded();
             if (!needed.Contains(fighter)) return;
+            if (!FighterPaths.Valid(fighter.Path))
+            {
+                GauntletPlayers.Message(who, MessageHud.MessageType.Center,
+                    $"Choose your path first: warrior, archer or mage. Press [{Ui.PerkPanel.KeyName}], or type: arena path <name>");
+                return;
+            }
+
             if (!ready.Add(fighter))
             {
                 GauntletPlayers.Message(who, MessageHud.MessageType.Center,
@@ -762,7 +775,9 @@ namespace ValhallaGauntlet.Run
                 CreatureCatalog.Bosses.ToList(), settings, new System.Random(wave));
             int group = GroupSizeFor(plan.Orders.Count);
             int groups = Mathf.CeilToInt(plan.Orders.Count / (float)group);
-            List<string> gear = ArmoryCatalog.GearFor(wave, settings.WavesPerTier);
+            int tier = WavePlanner.TierFor(wave, settings);
+            bool newBiome = wave <= 1 || WavePlanner.TierFor(wave - 1, settings) != tier;
+            string gear = newBiome ? "\n" + ArmoryCatalog.KitsText(tier) : " no new gear (each biome's comes before its first wave)";
             ArmoryCatalog.BossMead mead = ArmoryCatalog.BossMeadAhead(wave, settings, out int bossWave);
             string meadText = mead == null ? ""
                 : bossWave == wave ? $"\nOn the table: a {mead.Name} ({mead.Prefab}) for each fighter, against {mead.Boss}."
@@ -770,7 +785,7 @@ namespace ValhallaGauntlet.Run
                   $"against {mead.Boss} in wave {bossWave}.";
             return $"{difficulty}, {Mathf.Max(1, playerCount)} fighter(s): " + WavePlanner.Describe(plan) +
                    $"\nIn {groups} group(s) of up to {group}." +
-                   "\nArmory before it: " + (gear.Count > 0 ? string.Join(", ", gear) : "no new gear") + meadText;
+                   "\nArmory before it:" + gear + meadText;
         }
 
         /// <summary>A wave of <paramref name="creatures"/> split into <c>GroupsPerWave</c> groups, rounded up.</summary>
@@ -819,6 +834,7 @@ namespace ValhallaGauntlet.Run
             {
                 case RunPhase.Intermission:
                     PhaseTimer -= dt;
+                    if (PhaseTimer <= WarningSeconds) AssignMissingPaths();
                     if (!warned && PhaseTimer <= WarningSeconds)
                     {
                         warned = true;
@@ -1096,13 +1112,15 @@ namespace ValhallaGauntlet.Run
 
         private int NextPerkOffer() => ++perkSequence;
 
-        /// <summary>What offers are rolled with now: the coming wave's tier, and the tier odds for it.</summary>
-        private PerkDice Dice() => new PerkDice
+        /// <summary>What <paramref name="f"/>'s offers are rolled with now: the coming wave's tier, the tier odds for it, and their path.</summary>
+        private PerkDice Dice(Fighter f) => new PerkDice
         {
             Tier = PerkTier(),
             Odds = GauntletPerks.OddsFor(Wave, GauntletConfig.TierOdds(late: false), GauntletConfig.TierOdds(late: true)),
             Rng = rng,
             NextId = NextPerkOffer,
+            Path = f.Path,
+            PathWeight = GauntletConfig.PathPerkWeight.Value,
         };
 
         /// <summary>
@@ -1112,8 +1130,7 @@ namespace ValhallaGauntlet.Run
         private void GrantPerks(int picks, int boosted)
         {
             if (picks <= 0 && boosted <= 0) return;
-            PerkDice dice = Dice();
-            foreach (Fighter f in fighters.Where(f => !f.IsBot)) f.Perks.Grant(picks, boosted, dice);
+            foreach (Fighter f in fighters.Where(f => !f.IsBot)) f.Perks.Grant(picks, boosted, Dice(f));
         }
 
         /// <summary>
@@ -1169,7 +1186,7 @@ namespace ValhallaGauntlet.Run
                 return;
             }
 
-            if (f.Perks.Take(offerId, slot, Dice(), out Perk perk))
+            if (f.Perks.Take(offerId, slot, Dice(f), out Perk perk))
             {
                 int steps = f.Perks.Steps(perk);
                 string more = f.Perks.Picks > 0 ? $" {Picks(f.Perks.Picks)} left." : "";
@@ -1186,6 +1203,8 @@ namespace ValhallaGauntlet.Run
         {
             Fighter f = fighters.FirstOrDefault(x => !x.IsBot && x.PeerId == peer);
             FillUltimate(hud, f, Wave);
+            hud.Path = f?.Path ?? FighterPaths.None;
+            hud.SkillLevel = f != null ? SkillFor(Wave) : 0;
             if (f == null)
             {
                 hud.PerkPicks = hud.PerkOfferId = 0;
@@ -1779,7 +1798,7 @@ namespace ValhallaGauntlet.Run
             Wave++;
             LiftCurses();
             ArenaGate.Set(site.FindGate(), open: true, locked: false);
-            ArmoryCatalog.BossMead bossMead = Restock(cumulative: false, spoils: true);
+            ArmoryCatalog.BossMead bossMead = Restock(spoils: true);
             // After the restock, which clears the floor, so treasure that didn't fit in the chest stays.
             string challenge = beaten ? PayCurseReward(Wave - 1) : "";
             curseReward = 0;
@@ -1798,18 +1817,60 @@ namespace ValhallaGauntlet.Run
         }
 
         /// <summary>
-        /// Gear on the players' stations, food for everyone, spoils after a beaten wave. Bots take
-        /// their gear straight off the rack, so their stations stay empty. Returns the mead against
-        /// the boss ahead, if the table has one.
+        /// Gear on the players' stations, food for everyone, spoils after a beaten wave. A biome's
+        /// gear comes all at once, before its first wave, for each fighter's path; a player who
+        /// hasn't chosen theirs gets it when they do. Bots take their gear straight off the rack,
+        /// so their stations stay empty. Returns the mead against the boss ahead, if the table has one.
         /// </summary>
-        private ArmoryCatalog.BossMead Restock(bool cumulative, bool spoils)
+        private ArmoryCatalog.BossMead Restock(bool spoils)
         {
-            List<int> stations = fighters.Where(f => !f.IsBot).Select(f => f.Station).ToList();
-            string report = ArmoryStock.Restock(site, Wave, stations, fighters.Count, cumulative, spoils, ref bowGiven, rng,
-                out List<string> gear, out ArmoryCatalog.BossMead bossMead);
-            foreach (Fighter bot in fighters.Where(f => f.IsBot)) GauntletBot.AddGear(bot.Gear, gear);
+            int tier = PerkTier();
+            var orders = new List<ArmoryStock.StationOrder>();
+            foreach (Fighter f in fighters)
+            {
+                ArmoryStock.StationOrder order = Outfit(f, tier);
+                if (order != null) orders.Add(order);
+            }
+
+            string report = ArmoryStock.Restock(site, Wave, orders, fighters.Count, spoils, rng, out ArmoryCatalog.BossMead bossMead);
             Jotunn.Logger.LogInfo(report);
             return bossMead;
+        }
+
+        /// <summary>
+        /// What a fighter's station gets now: the tier's gear for their path, if they haven't had
+        /// it yet, and every intermission an archer's arrows and a mage's eitr food. A bot's gear
+        /// goes straight to the bot. Null for a bot, or a player with no path yet.
+        /// </summary>
+        private ArmoryStock.StationOrder Outfit(Fighter f, int tier)
+        {
+            if (!FighterPaths.Valid(f.Path)) return null;
+            var path = (FighterPath)f.Path;
+            List<string> gear = new List<string>();
+            if (f.GearTier < tier && tier <= ArmoryCatalog.MaxTier)
+            {
+                gear = ArmoryCatalog.Kit(path, tier, rng, out StaffElement? element);
+                f.GearTier = tier;
+                if (element.HasValue && !f.IsBot)
+                {
+                    GauntletPlayers.Message(new GauntletPlayer { PeerId = f.PeerId, Name = f.Name }, MessageHud.MessageType.Center,
+                        $"The armory has a {element.Value.ToString().ToLowerInvariant()} staff for you this biome.");
+                }
+            }
+
+            if (f.IsBot)
+            {
+                GauntletBot.AddGear(f.Gear, gear.Select(e => ArmoryCatalog.Prefab(e)));
+                return null;
+            }
+
+            return new ArmoryStock.StationOrder
+            {
+                Station = f.Station,
+                Gear = gear,
+                Arrows = path == FighterPath.Archer,
+                EitrFood = path == FighterPath.Mage,
+            };
         }
 
         /// <summary>Points out a mead against the boss ahead, so nobody misses it among the food.</summary>
@@ -2040,7 +2101,7 @@ namespace ValhallaGauntlet.Run
             foreach (Fighter f in fighters.Where(f => !f.IsBot))
             {
                 GauntletPlayers.JoinRun(new GauntletPlayer { PeerId = f.PeerId, Name = f.Name }, runId,
-                    GauntletConfig.SkillLevel.Value, GauntletConfig.PutGearAside.Value);
+                    SkillFor(Wave), GauntletConfig.PutGearAside.Value);
             }
         }
 
@@ -2105,7 +2166,7 @@ namespace ValhallaGauntlet.Run
 
             f.PeerId = back[0].PeerId;
             f.WasAlive = false;
-            GauntletPlayers.JoinRun(back[0], runId, GauntletConfig.SkillLevel.Value, GauntletConfig.PutGearAside.Value);
+            GauntletPlayers.JoinRun(back[0], runId, SkillFor(Wave), GauntletConfig.PutGearAside.Value);
             Announce($"{f.Name} is back in the gauntlet!");
             return true;
         }
@@ -2460,7 +2521,8 @@ namespace ValhallaGauntlet.Run
         }
 
         private string FighterNames() =>
-            fighters.Count == 0 ? "nobody" : string.Join(", ", fighters.Select(f => f.Name).ToArray());
+            fighters.Count == 0 ? "nobody"
+                : string.Join(", ", fighters.Select(f => FighterPaths.Valid(f.Path) ? $"{f.Name} ({FighterPaths.Name(f.Path).ToLowerInvariant()})" : f.Name).ToArray());
 
         /// <summary>A creature's in-game name token (translated where it's shown), or its prefab name.</summary>
         private static string DisplayName(SpawnOrder order)

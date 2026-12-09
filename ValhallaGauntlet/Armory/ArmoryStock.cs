@@ -55,99 +55,78 @@ namespace ValhallaGauntlet.Armory
         private static bool IsArmoryStation(CraftingStation station) =>
             station && ArenaLayout.CraftingStations.Contains(Utils.GetPrefabName(station.gameObject));
 
+        /// <summary>What one player's station gets: gear (kit entries, best first), and whether arrows or eitr food come with it.</summary>
+        public sealed class StationOrder
+        {
+            public int Station;
+            public List<string> Gear = new List<string>();
+            public bool Arrows;
+            public bool EitrFood;
+        }
+
         /// <summary>
-        /// Restocks for <paramref name="wave"/>: that wave's gear (or, with <paramref name="cumulative"/>,
-        /// all gear up to it) on each of <paramref name="stations"/>, food and meads on the table
-        /// for <paramref name="people"/>, and with <paramref name="spoils"/> random extras in the
-        /// spoils chest. <paramref name="gearNames"/> gets the gear handed out, oldest first, for
-        /// the bots, who take theirs straight off the rack, and <paramref name="bossMead"/> the mead
-        /// against the boss ahead, if the table has one. Returns a short description for the log.
+        /// Restocks for <paramref name="wave"/>: each of <paramref name="orders"/> on its station,
+        /// food and meads on the table for <paramref name="people"/>, and with <paramref name="spoils"/>
+        /// random extras in the spoils chest. <paramref name="bossMead"/> gets the mead against the
+        /// boss ahead, if the table has one. Returns a short description for the log.
         /// </summary>
-        public static string Restock(ArenaSite site, int wave, ICollection<int> stations, int people, bool cumulative,
-            bool spoils, ref bool bowGiven, System.Random rng, out List<string> gearNames, out ArmoryCatalog.BossMead bossMead)
+        public static string Restock(ArenaSite site, int wave, IList<StationOrder> orders, int people, bool spoils,
+            System.Random rng, out ArmoryCatalog.BossMead bossMead)
         {
             RemoveLeftovers(site);
 
-            int per = GauntletConfig.WavesPerTier.Value;
             int tier = Waves.WavePlanner.TierFor(wave, GauntletConfig.ToWaveSettings());
-
-            var names = new List<string>();
-            for (int w = cumulative ? 1 : wave; w <= wave; w++) names.AddRange(ArmoryCatalog.GearFor(w, per));
-            List<ItemDrop.ItemData> gear = names.Select(n => MakeItem(n, 1)).Where(i => i != null).ToList();
-            if (cumulative) gear = NewestPerSlot(gear);
-            gearNames = gear.Select(i => i.m_dropPrefab.name).ToList();
-            if (gear.Any(i => i.m_shared.m_itemType == ItemDrop.ItemData.ItemType.Bow)) bowGiven = true;
-
-            // Newest first on the stations, so the latest gear gets the stands and the rest the floor.
-            if (cumulative) gear.Reverse();
-
-            ItemDrop.ItemData arrows = null;
-            if (bowGiven && GauntletConfig.Arrows.Value > 0)
-            {
-                arrows = MakeItem(ArmoryCatalog.Arrows[Mathf.Min(tier, ArmoryCatalog.Arrows.Length - 1)],
-                    GauntletConfig.Arrows.Value);
-            }
-
             Dictionary<string, ZNetView> roles = site.FindRoles();
-            string placement = "";
-            int stocked = 0;
-            foreach (int s in stations)
-            {
-                if (s < 0 || s >= site.Layout.Stations) continue;
-                string placed = StockStation(site, roles, s, gear, arrows);
-                if (stocked++ == 0) placement = placed;
-            }
+            string stations = StockStations(site, roles, orders, tier, rng);
 
             bossMead = RollBossMead(wave, rng);
             List<string> table = SetTable(site, roles, tier, people, bossMead, rng);
             List<string> extras = spoils ? AddSpoils(site, roles, wave, tier, people, rng) : new List<string>();
             string berries = FillBerries(site, roles, people);
 
-            string gearText = gear.Count > 0 ? string.Join(", ", gearNames) : "nothing new";
-            return $"Restocked {stocked} station(s) for wave {wave}: {gearText}" +
-                   (arrows != null ? $", {arrows.m_stack} {arrows.m_dropPrefab.name}" : "") +
-                   $". First station: {placement}. Table: {string.Join(", ", table)}." +
+            return $"Restocked for wave {wave}: {stations}. Table: {string.Join(", ", table)}." +
                    (spoils ? $" Spoils: {(extras.Count > 0 ? string.Join(", ", extras) : "none")}." : "") +
                    $" Berry barrel: {berries}.";
         }
 
-        /// <summary>
-        /// For a run started past wave 1: of all the gear up to that wave, only the newest for each
-        /// slot (each armor piece, and the mage set's apart; a shield; a bow; a weapon per skill
-        /// and grip), rather than every piece since the Meadows. Staves are all kept, as each is a
-        /// different spell. Still oldest first.
-        /// </summary>
-        private static List<ItemDrop.ItemData> NewestPerSlot(List<ItemDrop.ItemData> gear)
+        /// <summary>Stocks just <paramref name="orders"/>' stations, for <paramref name="tier"/>: a player who has just chosen their path. Returns what went where, for the log.</summary>
+        public static string StockStations(ArenaSite site, IList<StationOrder> orders, int tier, System.Random rng) =>
+            StockStations(site, site.FindRoles(), orders, tier, rng);
+
+        private static string StockStations(ArenaSite site, Dictionary<string, ZNetView> roles, IList<StationOrder> orders, int tier,
+            System.Random rng)
         {
-            var last = new Dictionary<string, int>();
-            for (int i = 0; i < gear.Count; i++) last[SlotOf(gear[i])] = i;
-            return gear.Where((item, i) => last[SlotOf(item)] == i).ToList();
+            var report = new List<string>();
+            int eitrFoods = Mathf.Clamp(GauntletConfig.EitrFoodsPerPlayer.Value, 0, 3);
+            foreach (StationOrder order in orders)
+            {
+                if (order.Station < 0 || order.Station >= site.Layout.Stations) continue;
+                List<ItemDrop.ItemData> gear = order.Gear.Select(MakeKitItem).Where(i => i != null).ToList();
+
+                var extras = new List<ItemDrop.ItemData>();
+                if (order.Arrows && GauntletConfig.Arrows.Value > 0)
+                {
+                    extras.Add(MakeItem(ArmoryCatalog.Arrows[Mathf.Min(tier, ArmoryCatalog.Arrows.Length - 1)], GauntletConfig.Arrows.Value));
+                }
+
+                if (order.EitrFood)
+                {
+                    extras.AddRange(PickFoods(ArmoryCatalog.EitrFood, tier, eitrFoods, rng).Select(f => MakeItem(f, 1)));
+                }
+
+                extras.RemoveAll(i => i == null);
+                if (gear.Count == 0 && extras.Count == 0) continue;
+                report.Add($"station {order.Station + 1} {StockStation(site, roles, order.Station, gear, extras)}");
+            }
+
+            return report.Count > 0 ? string.Join("; ", report) : "no station needed anything";
         }
 
-        private static string SlotOf(ItemDrop.ItemData item)
+        /// <summary>An item from a kit entry: "BowDraugrFang*3" is the bow at 3 stars.</summary>
+        private static ItemDrop.ItemData MakeKitItem(string entry)
         {
-            ItemDrop.ItemData.SharedData shared = item.m_shared;
-            string name = item.m_dropPrefab.name;
-            switch (shared.m_itemType)
-            {
-                case ItemDrop.ItemData.ItemType.Helmet:
-                case ItemDrop.ItemData.ItemType.Chest:
-                case ItemDrop.ItemData.ItemType.Legs:
-                case ItemDrop.ItemData.ItemType.Shoulder:
-                case ItemDrop.ItemData.ItemType.Utility:
-                    bool mage = name.IndexOf("Mage", System.StringComparison.OrdinalIgnoreCase) >= 0;
-                    return (mage ? "mage " : "") + shared.m_itemType;
-                case ItemDrop.ItemData.ItemType.Shield:
-                case ItemDrop.ItemData.ItemType.Bow:
-                    return shared.m_itemType.ToString();
-                case ItemDrop.ItemData.ItemType.OneHandedWeapon:
-                case ItemDrop.ItemData.ItemType.TwoHandedWeapon:
-                case ItemDrop.ItemData.ItemType.TwoHandedWeaponLeft:
-                    bool magic = shared.m_skillType == Skills.SkillType.ElementalMagic || shared.m_skillType == Skills.SkillType.BloodMagic;
-                    return magic ? name : $"{shared.m_itemType} {shared.m_skillType}";
-                default:
-                    return name;
-            }
+            string prefab = ArmoryCatalog.Prefab(entry, out int quality);
+            return MakeItem(prefab, 1, quality);
         }
 
         /// <summary>
@@ -188,7 +167,7 @@ namespace ValhallaGauntlet.Armory
 
             (string Prefab, int Stack)[] pool = ArmoryCatalog.Spoils[Mathf.Min(tier, ArmoryCatalog.Spoils.Length - 1)];
             int per = Mathf.Max(1, GauntletConfig.WavesPerTier.Value);
-            List<string> upgradable = ArmoryCatalog.TierGearSoFar(wave, per);
+            List<string> upgradable = ArmoryCatalog.TierGear(tier);
             int stars = wave % per == 0 ? 3 : 2;
 
             Container chest = FindContainer(roles, ArenaLayout.RoleChest);
@@ -314,12 +293,12 @@ namespace ValhallaGauntlet.Armory
 
         /// <summary>
         /// Armor goes on the armor stand. Weapons go on the two item stands, then the armor
-        /// stand's hands; shields try the armor stand first. Whatever doesn't fit, and the arrows,
-        /// goes on the floor in front of the station. New gear replaces what's still on a stand.
+        /// stand's hands; shields try the armor stand first. Whatever doesn't fit, and the extras (arrows,
+        /// eitr food), goes on the floor in front of the station. New gear replaces what's still on a stand.
         /// Returns where each item went, for the log.
         /// </summary>
         private static string StockStation(ArenaSite site, Dictionary<string, ZNetView> roles, int station,
-            List<ItemDrop.ItemData> gear, ItemDrop.ItemData arrows)
+            List<ItemDrop.ItemData> gear, List<ItemDrop.ItemData> extras)
         {
             var onArmor = new List<string>();
             var onWall = new List<string>();
@@ -379,10 +358,10 @@ namespace ValhallaGauntlet.Armory
                 }
             }
 
-            if (arrows != null)
+            for (int i = 0; i < extras.Count; i++)
             {
-                DropAt(arrows, floor - along * 0.6f);
-                onFloor.Add(arrows.m_dropPrefab.name);
+                DropAt(extras[i], floor - along * (0.6f + 0.35f * i) - outward * 0.3f);
+                onFloor.Add(extras[i].m_dropPrefab.name);
             }
 
             string List(List<string> names) => names.Count > 0 ? string.Join(", ", names) : "-";
@@ -409,11 +388,9 @@ namespace ValhallaGauntlet.Armory
             var items = new List<ItemDrop.ItemData>();
 
             int perPlayer = Mathf.Clamp(GauntletConfig.FoodsPerPlayer.Value, 0, 3);
-            int eitrPerPlayer = Mathf.Clamp(GauntletConfig.EitrFoodsPerPlayer.Value, 0, 3);
             for (int p = 0; p < players; p++)
             {
-                IEnumerable<string> foods = PickFoods(ArmoryCatalog.Food, tier, perPlayer, rng)
-                    .Concat(PickFoods(ArmoryCatalog.EitrFood, tier, eitrPerPlayer, rng));
+                IEnumerable<string> foods = PickFoods(ArmoryCatalog.Food, tier, perPlayer, rng);
                 foreach (string food in foods)
                 {
                     ItemDrop.ItemData item = MakeItem(food, 1);

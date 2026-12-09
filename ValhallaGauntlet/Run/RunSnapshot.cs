@@ -55,10 +55,11 @@ namespace ValhallaGauntlet.Run
             GearPutAside = putAside;
             skillLevel = level;
             restoreOnSpawn = false;
-            RaiseSkills(player);
+            SetSkills(player, exact: true);
+            if (putAside) InventoryRows.Widen(player);
 
             string what = putAside ? "Your gear and skills are" : "Your skills are";
-            string raised = level > 0 ? $" Every skill is {level} for the run." : "";
+            string raised = level > 0 ? $" Every skill is {level} for now, and grows with every wave." : "";
             player.Message(MessageHud.MessageType.TopLeft, $"{what} put aside until the run ends.{raised}");
             Jotunn.Logger.LogInfo($"Joined run {runId}: gear put aside {putAside}, skills raised to {level}.");
         }
@@ -137,8 +138,10 @@ namespace ValhallaGauntlet.Run
 
                 if (withInventory)
                 {
-                    // The run's gear goes; what was put aside comes back, worn as it was.
+                    // The run's gear goes; what was put aside comes back, worn as it was, in the usual four rows.
                     player.UnequipAllItems();
+                    player.GetInventory().RemoveAll();
+                    InventoryRows.Narrow(player);
                     player.GetInventory().Load(inventory);
                     player.EquipInventoryItems();
                 }
@@ -159,7 +162,11 @@ namespace ValhallaGauntlet.Run
             }
         }
 
-        private static void RaiseSkills(Player player)
+        /// <summary>
+        /// Every skill at the run's level: exactly, when the run starts (so a player's own high
+        /// skills don't carry in), and at least, after that (so what they learn in the run stays).
+        /// </summary>
+        private static void SetSkills(Player player, bool exact)
         {
             if (skillLevel <= 0) return;
             Skills skills = player.GetSkills();
@@ -167,10 +174,22 @@ namespace ValhallaGauntlet.Run
             {
                 if (def.m_skill == Skills.SkillType.None) continue;
                 Skills.Skill skill = skills.GetSkill(def.m_skill);
-                if (skill.m_level >= skillLevel) continue;
+                if (!exact && skill.m_level >= skillLevel) continue;
                 skill.m_level = skillLevel;
                 skill.m_accumulator = 0f;
             }
+        }
+
+        private static void RaiseSkills(Player player) => SetSkills(player, exact: false);
+
+        /// <summary>The host says what the skills are at for this wave: they go up with each one.</summary>
+        public static void SkillsFor(int level)
+        {
+            Player player = Player.m_localPlayer;
+            if (ActiveRun == 0 || level <= skillLevel || skillLevel <= 0 || !player || player.IsDead() || !HasPutAside(player)) return;
+            skillLevel = Mathf.Min(100, level);
+            RaiseSkills(player);
+            player.Message(MessageHud.MessageType.TopLeft, $"Your skills grow: every skill is at least {skillLevel} now.");
         }
 
         /// <summary>
@@ -188,6 +207,7 @@ namespace ValhallaGauntlet.Run
             else
             {
                 RaiseSkills(player);
+                if (GearPutAside) InventoryRows.Widen(player); // a new body comes with four rows
             }
         }
 
@@ -235,6 +255,7 @@ namespace ValhallaGauntlet.Run
                 PerkFx.RegisterRpc();
                 GauntletRun.RegisterPerkRpc();
                 GauntletRun.RegisterUltimateRpc();
+                GauntletRun.RegisterPathRpc();
                 UltimateEffects.RegisterRpc();
                 PerkEffects.Reset();
                 FallenGallery.RegisterRpc();

@@ -89,6 +89,12 @@ namespace ValhallaGauntlet.Run
         public int[] UltimateOffer = new int[0];
         public bool UltimateUsed;
 
+        /// <summary>This player's path for the run (<see cref="FighterPaths.None"/> until chosen).</summary>
+        public int Path = FighterPaths.None;
+
+        /// <summary>The level every fighter's skills are at for this wave; 0 leaves skills alone.</summary>
+        public int SkillLevel;
+
         /// <summary>Steps this player has of a perk.</summary>
         public int Steps(Perk perk) => (int)perk < PerkSteps.Length ? PerkSteps[(int)perk] : 0;
 
@@ -135,6 +141,8 @@ namespace ValhallaGauntlet.Run
             pkg.Write(UltimateOfferId);
             WriteInts(pkg, UltimateOffer);
             pkg.Write(UltimateUsed);
+            pkg.Write(Path);
+            pkg.Write(SkillLevel);
             return pkg;
         }
 
@@ -151,6 +159,8 @@ namespace ValhallaGauntlet.Run
             hud.UltimateOfferId = pkg.ReadInt();
             hud.UltimateOffer = ReadInts(pkg);
             hud.UltimateUsed = pkg.ReadBool();
+            hud.Path = pkg.ReadInt();
+            hud.SkillLevel = pkg.ReadInt();
             return hud;
         }
 

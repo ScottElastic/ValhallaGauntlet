@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.18.0 (Paths)
+
+- **Paths.** At the start of a run the perk panel opens on three paths, and each player chooses
+  one for the whole run: **Warrior** (each biome's heaviest armor, melee weapons and shields),
+  **Archer** (each biome's bow, a knife or spear, lighter armor, arrows every wave) or **Mage** (a
+  staff from wave 1, robes, eitr food every wave). P brings the panel back, and `arena path
+  warrior|archer|mage` chooses from the console. The ready bell waits for your choice, and
+  whoever hasn't chosen by the 10-second warning is a Warrior. Bots are warriors.
+- **A biome's gear all at once.** The armory hands out each biome's gear for your path before
+  its first wave, not spread over its waves: waves 1-3 are the Meadows and all their gear comes
+  before wave 1, waves 4-6 the Black Forest and all of it comes before wave 4. A run started
+  later gets that biome's gear for your path.
+- **Staves from the Meadows.** Mages get the arena's own staves until the Mistlands: the Staff of
+  Cinders (fire), the Staff of Rime (frost) and the Staff of Venom (poison). They start at a
+  fifth of the Mistlands staves' damage and gain a star (+15%) each biome, cost 40% less eitr
+  and don't wear out. Each biome rolls which element you get. From the Mistlands on, mages get
+  the biome's own staves too.
+- **Eitr food from wave 1**, for mages: two eitr foods at their station every round (the
+  Mistlands' lightest before the Mistlands). The table no longer has eitr food for everyone.
+- **Perks lean your way.** Within a tier, a perk of your own path is three times as likely
+  (`12 - Perks / PathPerkWeight`). Nine new perks, three per path and offered only on it:
+  Bulwark (blocking costs 15% less stamina), Juggernaut (40% less stagger and knockback) and
+  Cleave (melee hits strike the monsters around the one you hit for 25%) for warriors; Deadeye
+  (+8% bow damage), Quickdraw (bows draw 15% faster) and Pinning Shot (arrows stagger twice as
+  hard and slow) for archers; Spellweaver (+8% staff damage), Arcane Flow (eitr 20% faster) and
+  Soul Siphon (staff hits give 5% back as eitr) for mages. Eitr Well is offered to mages from
+  the start.
+- **Skills grow with the run.** Every skill starts at 25 (not 100) and goes up 5 with each wave,
+  up to 100: `6 - Fighters / StartSkill` and `SkillPerWave`. Your own skills come back when the
+  run ends, as before.
+- **A fifth inventory row** for the run, gone when it ends (`6 - Fighters / FifthInventoryRow`).
+  Tombstones hold all five rows.
+- `arena plan` lists each path's gear before a biome's first wave.
+- Everyone in the world needs 0.18.0: the HUD message carries your path and skill level now.
+
 ## 0.17.0 (Ultimates)
 
 - **Ultimates.** In the break before wave 10, the perk panel offers each player three

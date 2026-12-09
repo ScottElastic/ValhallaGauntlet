@@ -76,7 +76,13 @@ namespace ValhallaGauntlet.Run
 #if DEBUG
                 float before = hit.GetTotalDamage();
 #endif
+                bool ranged = hit.m_skill == Skills.SkillType.Bows || hit.m_skill == Skills.SkillType.Crossbows;
+                bool magic = hit.m_skill == Skills.SkillType.ElementalMagic || hit.m_skill == Skills.SkillType.BloodMagic;
+                bool melee = !ranged && !magic && hit.m_skill != Skills.SkillType.None;
+
                 float scale = 1f + Steps(Perk.Berserker) * GauntletPerks.BerserkerDamage + PerkEffects.BattleCryDamage;
+                if (ranged) scale += Steps(Perk.Deadeye) * GauntletPerks.DeadeyeDamage;
+                if (magic) scale += Steps(Perk.Spellweaver) * GauntletPerks.SpellweaverDamage;
                 int execute = Steps(Perk.Executioner);
                 if (execute > 0 && __instance.GetHealthPercentage() < GauntletPerks.ExecutionerBelow)
                 {
@@ -90,6 +96,16 @@ namespace ValhallaGauntlet.Run
                 hit.m_damage.m_frost += dealt * Steps(Perk.Frostbite) * GauntletPerks.FrostbiteShare;
                 hit.m_damage.m_poison += dealt * Steps(Perk.Venom) * GauntletPerks.VenomShare;
                 hit.m_damage.m_fire += dealt * Steps(Perk.Firebrand) * GauntletPerks.FirebrandShare;
+
+                int pin = ranged ? Steps(Perk.PinningShot) : 0;
+                if (pin > 0)
+                {
+                    hit.m_staggerMultiplier *= 1f + pin * GauntletPerks.PinStagger;
+                    hit.m_damage.m_frost += dealt * pin * GauntletPerks.PinFrost;
+                }
+
+                int siphon = magic ? Steps(Perk.SoulSiphon) : 0;
+                if (siphon > 0 && !player.IsDead()) player.AddEitr(dealt * siphon * GauntletPerks.SiphonShare);
 #if DEBUG
                 if (hit.GetTotalDamage() != before)
                     Jotunn.Logger.LogInfo($"Perks: hit on {__instance.m_name} {before:0.#} -> {hit.GetTotalDamage():0.#} ({hit.m_damage})");
@@ -103,8 +119,37 @@ namespace ValhallaGauntlet.Run
                 }
 
                 Chain(player, __instance, dealt, Steps(Perk.ChainLightning));
+                if (melee) Cleave(player, __instance, hit, dealt, Steps(Perk.Cleave));
                 Yeet(player, __instance, hit, Steps(Perk.Yeeter));
                 Trick(__instance, Steps(Perk.LokisTrick));
+            }
+        }
+
+        // ---- Cleave
+
+        /// <summary>A melee hit carries on into every other monster close to the one it struck, for a share of its damage.</summary>
+        private static void Cleave(Player player, Character first, HitData hit, float dealt, int steps)
+        {
+            if (steps <= 0) return;
+            float share = steps * GauntletPerks.CleaveShare;
+            if (dealt * share < 0.5f) return;
+
+            near.Clear();
+            Character.GetCharactersInRange(first.transform.position, GauntletPerks.CleaveRadius, near);
+            foreach (Character c in near)
+            {
+                if (c == first || !IsArenaMonster(c)) continue;
+                var cleave = new HitData();
+                cleave.m_damage = hit.m_damage;
+                cleave.m_damage.Modify(share);
+                cleave.m_point = c.GetCenterPoint();
+                Vector3 dir = c.transform.position - player.transform.position;
+                dir.y = 0f;
+                cleave.m_dir = dir.sqrMagnitude > 0.01f ? dir.normalized : player.transform.forward;
+                cleave.m_hitType = HitData.HitType.PlayerHit;
+                cleave.m_skill = hit.m_skill;
+                cleave.SetAttacker(player);
+                Deal(c, cleave);
             }
         }
 
