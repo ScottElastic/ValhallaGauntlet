@@ -13,6 +13,8 @@
 - Three food tables spread out each round's food and meads. The barrel of bukeperries has a
   **Buke Bucket** sign above it.
 - The ultimate indicator sits below stamina and uses a steady ready color instead of pulsing.
+- `arena plan` counts bots the way a run does, so with bots its boss health matches the wave's
+  announcement (it showed too little).
 - Existing arenas need **arena rebuild** between runs for the new layout. Everyone needs 0.25.x.
 - Release build and all nine automated test suites pass, including 149 new inventory and
   loadout checks. In-game host/guest validation of this patch remains to be done.

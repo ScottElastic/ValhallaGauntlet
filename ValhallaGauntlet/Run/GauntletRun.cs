@@ -778,13 +778,18 @@ namespace ValhallaGauntlet.Run
             return $"Wave {Wave} ({Difficulty}){plan} | {Phase}{timer}{paused} | alive {alive} | queued {queue.Count} | kills {Kills} | fighters: {fighting}{perks}";
         }
 
-        /// <summary>What a wave would bring, for <c>arena plan</c>.</summary>
-        public static string Preview(int wave, int playerCount, Difficulty difficulty)
+        /// <summary>
+        /// What a wave would bring, for <c>arena plan</c>, with <paramref name="playerCount"/>
+        /// fighters of whom <paramref name="bots"/> are bots (the game doesn't count bots when it
+        /// toughens monsters for a crowd, so bosses get the same extra health as in the run).
+        /// </summary>
+        public static string Preview(int wave, int playerCount, int bots, Difficulty difficulty)
         {
             WaveSettings settings = GauntletConfig.ToWaveSettings(difficulty);
             if (Instance && Instance.IsActive && Instance.Wave == wave && Instance.Phase == RunPhase.Intermission)
                 settings.ForcedTraits = GauntletCurses.Traits(Instance.NextCurses);
-            settings.UncountedFighters = Mathf.Max(0, Mathf.Max(1, playerCount) - CrowdLimit);
+            int botsIn = Mathf.Clamp(bots, 0, Mathf.Max(1, playerCount) - 1);
+            settings.UncountedFighters = botsIn + Mathf.Max(0, Mathf.Max(1, playerCount) - botsIn - CrowdLimit);
             WavePlan plan = WavePlanner.Plan(wave, Mathf.Max(1, playerCount), CreatureCatalog.Default.ToList(),
                 CreatureCatalog.Bosses.ToList(), settings, new System.Random(wave));
             int group = GroupSizeFor(plan.Orders.Count);

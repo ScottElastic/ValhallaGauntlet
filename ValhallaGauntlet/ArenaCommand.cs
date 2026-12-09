@@ -107,7 +107,7 @@ namespace ValhallaGauntlet
                     break;
                 case "plan":
                     if (ZNetScene.instance == null) Print("Load a world first.");
-                    else Print(GauntletRun.Preview(ParseWave(args), 1 + run.BotCount, ParseDifficulty(args) ?? GauntletConfig.DefaultDifficulty.Value));
+                    else Print(GauntletRun.Preview(ParseWave(args), 1 + run.BotCount, run.BotCount, ParseDifficulty(args) ?? GauntletConfig.DefaultDifficulty.Value));
                     break;
                 case "items":
                     ListItems(arg);
