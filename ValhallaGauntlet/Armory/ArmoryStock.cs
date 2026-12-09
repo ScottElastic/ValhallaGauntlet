@@ -111,7 +111,7 @@ namespace ValhallaGauntlet.Armory
 
                 if (order.EitrFood)
                 {
-                    items.AddRange(PickFoods(ArmoryCatalog.EitrFood, tier, eitrFoods, rng).Select(f => MakeItem(f, 1)));
+                    items.AddRange(PickFoods(ArmoryCatalog.EitrFood, tier, eitrFoods, rng, fill: true).Select(f => MakeItem(f, 1)));
                 }
 
                 items.RemoveAll(i => i == null);
@@ -409,7 +409,8 @@ namespace ValhallaGauntlet.Armory
         }
 
         /// <summary>Different foods from the tier's list, topped up from lower tiers when it has too few.</summary>
-        private static IEnumerable<string> PickFoods(string[][] lists, int tier, int count, System.Random rng)
+        /// <remarks>With <paramref name="fill"/>, repeats picks when the biomes so far have fewer kinds than <paramref name="count"/>.</remarks>
+        private static IEnumerable<string> PickFoods(string[][] lists, int tier, int count, System.Random rng, bool fill = false)
         {
             var picks = new List<string>();
             for (int t = Mathf.Min(tier, lists.Length - 1); t >= 0 && picks.Count < count; t--)
@@ -420,6 +421,8 @@ namespace ValhallaGauntlet.Armory
                     .ToList();
                 picks.AddRange(pool.Take(count - picks.Count));
             }
+
+            for (int i = 0; fill && picks.Count > 0 && picks.Count < count; i++) picks.Add(picks[i]);
 
             return picks;
         }

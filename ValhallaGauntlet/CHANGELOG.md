@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.25.1 (Mage eitr food)
+
+- Mages get their full share of eitr food (`EitrFoodsPerPlayer`, 2) even in biomes with only one
+  kind: two Magically Stuffed Shrooms in the Meadows instead of one. The path announcement says
+  the eitr food is in the wardrobe. Works with 0.25.0.
+
 ## 0.25.0 (Path loadouts and armory QA)
 
 - Wardrobe restocks pack armor, arrows and eitr food together with weapons in the first rows.
