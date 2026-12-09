@@ -4,15 +4,16 @@ An open-source Valheim mod: an arena survival mode. Players fight wave after wav
 in a walled octagon, sometimes chained together and sometimes under random curses (drunk, on
 ice...), restocking gear and food and getting Rested in the armory between waves.
 
-**Status: 0.22.0** (up to ten players, waves, bosses, warrior, archer and mage paths with their own gear and perks, bots, a wardrobe and obliterator for each player,
+**Status: 0.23.0** (up to ten players, waves, bosses, warrior, archer and mage paths with their own gear and perks, bots, a wardrobe and obliterator for each player,
 repair stations, gear and skills put aside for the run, death rules, harpooned waves whose chains
 knock monsters down, twenty-one wave curses, a break room to rest in, waves that come out in groups,
 Easy, Normal and Hard difficulty, an on-screen wave display and a score screen). A rune stone
 starts runs without the console, a ready bell shortens breaks, horns and biome music follow the
 action, a fleeing Golden Fuling pays coins for gear upgrades, each break the players can vote to take
 on an extra curse for more coins, and every beaten wave earns a pick of tiered perks. Traps, the
-fallen fighters' gallery, Ragnarök waves, twin bosses, the arena portal and monster traits (Fast,
-Armored, Explosive and Vampiric, with a Horde curse for each) round it out.
+fallen fighters' gallery, Ragnarök waves, twin bosses, the arena portal and eight monster traits
+(Fast, Armored, Explosive, Vampiric, Giant, Regenerating, Fiery and Unstoppable, with a Horde
+curse for the first four) round it out.
 Everyone who plays needs the mod. The player-facing
 description lives in [ValhallaGauntlet/README.md](ValhallaGauntlet/README.md) (it doubles as
 the Thunderstore page).
@@ -59,7 +60,7 @@ ValhallaGauntlet/              the BepInEx plugin
     PerkFx.cs                  what the rarer perks and the ultimates look like, on every game: borrowed game effects, drawn arcs and rings
     GauntletUltimates.cs       the ultimates: names, numbers, and each player's choice and offer (UltimateSheet); pure, no Unity
     UltimateEffects.cs         every game's side of ultimates: the R key, Berserker and Gjallarhorn, Skjaldborg, Hel's grace, TrollHeim, Mana Hoarder, Valkyrie's flight, and flinging, freezing and marking the monsters it runs
-    MonsterTraitEffects.cs     every game's side of monster traits: name tags, Fast, Armored, Vampiric, Explosive's warning ring and burst
+    MonsterTraitEffects.cs     every game's side of monster traits: name tags, Fast, Armored, Vampiric, Explosive's warning ring and burst, a Giant's size, Fiery's glow and fire, Regenerating, Unstoppable
     TrapPlan.cs                the traps: spots, what each wave gets, damage, the vents' and logs' clocks, words; pure, no Unity
     GauntletTraps.cs           the traps RPC: the host sends where they are and whether they're armed
     TrapEffects.cs             every game's side of the traps: draws and moves them, hurts what it owns that's in them
@@ -363,6 +364,10 @@ to `ValhallaGauntlet/bin/Release/`.
     skills that grow from 25 each wave and a fifth inventory row (0.18.0).
 19. Coins from the Golden Fuling and curse challenges, spent on upgrading gear at the armory's stations (0.19.0).
 20. Ultimates tied to your path: choose any of your path's from wave 10 (0.20.0).
+21. Lockers for ten players, an upstairs portal, curse signs and lava pools (0.21.0).
+22. The Polymorph curse, and Floor is Lava's countdown (0.22.0).
+23. Four more monster traits, traits that grow commoner with the waves, tougher bosses, and waves,
+    bosses and harpoon chains sized for ten players (0.23.0).
 
 See [ROADMAP.md](ROADMAP.md) for the next features in priority order and the deferred ideas.
 

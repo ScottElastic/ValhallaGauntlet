@@ -21,7 +21,7 @@ namespace ValhallaGauntlet.Run
     /// fighters, one locker each; their own gear and skills are put aside for the run
     /// (<see cref="RunSnapshot"/>). Every round: an intermission in the armory (gate open,
     /// stations and table restocked), then the gate locks and a wave comes out of the pens, now
-    /// and then with every fighter chained to the next (harpooned, <see cref="GauntletChains"/>)
+    /// and then with the fighters chained in pairs (harpooned, <see cref="GauntletChains"/>)
     /// or with a curse or two (<see cref="GauntletCurses"/>), or both. Beat it and
     /// the gate opens again. A fighter who falls respawns in the armory and waits there for the
     /// next intermission; the run ends when no fighter is left alive in the arena.
@@ -634,7 +634,7 @@ namespace ValhallaGauntlet.Run
                 $"Curses: {GauntletCurses.Names()}.",
                 $"From wave {GauntletConfig.FirstCursedWave.Value}, a wave is cursed {GauntletConfig.CurseChance.Value:0%} of the time, " +
                 $"and a cursed wave has a second curse {GauntletConfig.DoubleCurseChance.Value:0%} of the time ('8 - Curses' in the config).",
-                $"Apart from the curses, from wave {GauntletConfig.FirstHarpoonedWave.Value} a wave is harpooned (everyone chained together) " +
+                $"Apart from the curses, from wave {GauntletConfig.FirstHarpoonedWave.Value} a wave is harpooned (fighters chained together in pairs) " +
                 $"{GauntletConfig.HarpoonedChance.Value:0%} of the time ('7 - Harpooned'). 'arena chain' harpoons the next wave.",
             };
             List<Curse> off = GauntletCurses.All.Where(c => !GauntletConfig.CurseEnabled(c)).ToList();
@@ -784,6 +784,7 @@ namespace ValhallaGauntlet.Run
             WaveSettings settings = GauntletConfig.ToWaveSettings(difficulty);
             if (Instance && Instance.IsActive && Instance.Wave == wave && Instance.Phase == RunPhase.Intermission)
                 settings.ForcedTraits = GauntletCurses.Traits(Instance.NextCurses);
+            settings.UncountedFighters = Mathf.Max(0, Mathf.Max(1, playerCount) - CrowdLimit);
             WavePlan plan = WavePlanner.Plan(wave, Mathf.Max(1, playerCount), CreatureCatalog.Default.ToList(),
                 CreatureCatalog.Bosses.ToList(), settings, new System.Random(wave));
             int group = GroupSizeFor(plan.Orders.Count);
@@ -797,13 +798,36 @@ namespace ValhallaGauntlet.Run
                 : $"\nOn the table, {GauntletConfig.BossMeadChance.Value:0%} of the time: a {mead.Name} ({mead.Prefab}) for each fighter, " +
                   $"against {mead.Boss} in wave {bossWave}.";
             return $"{difficulty}, {Mathf.Max(1, playerCount)} fighter(s): " + WavePlanner.Describe(plan) +
-                   $"\nIn {groups} group(s) of up to {group}." +
+                   $"\nIn {groups} group(s) of up to {group}, at most {MaxAliveFor(Mathf.Max(1, playerCount))} in the arena at once." +
                    "\nArmory before it:" + gear + meadText;
         }
 
         /// <summary>A wave of <paramref name="creatures"/> split into <c>GroupsPerWave</c> groups, rounded up.</summary>
         private static int GroupSizeFor(int creatures) =>
             Mathf.Max(1, Mathf.CeilToInt(creatures / (float)Mathf.Max(1, GauntletConfig.GroupsPerWave.Value)));
+
+        /// <summary>
+        /// Most of a wave's own creatures out in the arena at once, with <paramref name="fighters"/>
+        /// fighting it: <c>MaxAlive</c>, and <c>MaxAlivePerExtraFighter</c> more for each after the first.
+        /// </summary>
+        public static int MaxAliveFor(int fighters) =>
+            Mathf.Max(1, GauntletConfig.MaxAlive.Value) +
+            Mathf.Max(0, GauntletConfig.MaxAlivePerExtraFighter.Value) * Mathf.Max(0, fighters - 1);
+
+        /// <summary>Most players the game counts when it makes monsters tougher for a crowd (5 unless something changed it).</summary>
+        private static int CrowdLimit => Game.instance ? Mathf.Max(1, Game.instance.m_difficultyScaleMaxPlayers) : 5;
+
+        /// <summary>
+        /// Fighters in the fight that the game leaves out when it makes monsters tougher for a
+        /// crowd: it counts players only, not bots, and no more than <see cref="CrowdLimit"/>.
+        /// Bosses get more health for each (<c>BossHealthPerExtraFighter</c>).
+        /// </summary>
+        private int UncountedFighters()
+        {
+            int players = fighters.Count(f => f.InFight && !f.IsBot);
+            int bots = fighters.Count(f => f.InFight && f.IsBot);
+            return bots + Mathf.Max(0, players - CrowdLimit);
+        }
 
         // ---- Loop
 
@@ -906,6 +930,7 @@ namespace ValhallaGauntlet.Run
             int count = Mathf.Max(1, fighters.Count(f => f.InFight));
             WaveSettings waveSettings = GauntletConfig.ToWaveSettings(Difficulty);
             waveSettings.ForcedTraits = GauntletCurses.Traits(nextCurses); // Includes the just-resolved curse vote.
+            waveSettings.UncountedFighters = UncountedFighters();
             CurrentPlan = WavePlanner.Plan(Wave, count, CreatureCatalog.Default.ToList(), CreatureCatalog.Bosses.ToList(),
                 waveSettings, rng);
             explosiveSources.Clear();
@@ -922,7 +947,8 @@ namespace ValhallaGauntlet.Run
             Phase = RunPhase.Spawning;
 
             Jotunn.Logger.LogInfo($"{WavePlanner.Describe(CurrentPlan)} ({Difficulty}, sized for {count} fighter(s) in the fight, " +
-                                  $"groups of {groupSize}, the next when {nextGroupWhenLeft} or fewer are left; run: {FighterNames()})");
+                                  $"groups of {groupSize}, the next when {nextGroupWhenLeft} or fewer are left, at most {MaxAliveFor(count)} " +
+                                  $"out at once, {waveSettings.UncountedFighters} fighter(s) the game doesn't count; run: {FighterNames()})");
 
             ArmTraps();
             SpawnWolves();
@@ -1400,7 +1426,7 @@ namespace ValhallaGauntlet.Run
         }
 
         private string HarpoonAnnouncement() =>
-            $"Wave {Wave} is HARPOONED: you'll all be chained together!" +
+            $"Wave {Wave} is HARPOONED: you'll be chained together in pairs!" +
             (GauntletConfig.Clothesline.Value ? " Run with the chain spread out and sweep it into monsters to knock them flat." : "");
 
         /// <summary>
@@ -1727,15 +1753,21 @@ namespace ValhallaGauntlet.Run
 
         // ---- Chains (harpooned waves)
 
-        /// <summary>Chains the fighters who are alive in a line, each to the next. False if there aren't two of them.</summary>
+        /// <summary>
+        /// Chains the fighters who are alive in pairs, drawn afresh each harpooned wave; with an odd
+        /// number, the last three in a line. False if there aren't two of them. (One long line of ten
+        /// tore whoever was in the middle both ways.)
+        /// </summary>
         private bool StartChains()
         {
             chains.Clear();
             List<ZDOID> bodies = fighters
                 .Where(f => f.WasAlive && !f.Self.IsNone())
+                .OrderBy(_ => rng.Next())
                 .Select(f => f.Self)
                 .ToList();
-            for (int i = 0; i + 1 < bodies.Count; i++) chains.Add((bodies[i], bodies[i + 1]));
+            for (int i = 0; i + 1 < bodies.Count; i += 2) chains.Add((bodies[i], bodies[i + 1]));
+            if (bodies.Count >= 3 && bodies.Count % 2 == 1) chains.Add((bodies[bodies.Count - 2], bodies[bodies.Count - 1]));
             if (chains.Count == 0) return false;
 
             GauntletChains.Send(chains, GauntletConfig.ChainLength.Value);
@@ -1765,12 +1797,12 @@ namespace ValhallaGauntlet.Run
 
         /// <summary>
         /// The next group of the wave out of the pens, up to four from each pen. With the arena at
-        /// its limit (<c>MaxAlive</c>, counting only the wave's own creatures) it waits for room;
-        /// the next group's countdown starts now.
+        /// its limit (<see cref="MaxAliveFor"/> the fighters the wave was made for, counting only the
+        /// wave's own creatures) it waits for room; the next group's countdown starts now.
         /// </summary>
         private void SpawnGroup()
         {
-            int room = Mathf.Max(1, GauntletConfig.MaxAlive.Value) - AliveCount;
+            int room = MaxAliveFor(CurrentPlan != null ? CurrentPlan.Players : 1) - AliveCount;
             int count = Mathf.Min(room, groupSize, queue.Count);
             if (count <= 0 || openPens.Count == 0) return;
 
@@ -2234,7 +2266,9 @@ namespace ValhallaGauntlet.Run
             foreach (Fighter f in fighters)
             {
                 if (!f.WasAlive || !site.InArmory(f.Position)) continue;
-                Vector3 local = site.Layout.GateFront + new Vector3(-3f + 2f * (n++ % 4), 0.2f, 0f);
+                // Two rows of five, 2 m apart, the second further in: ten fighters don't land on each other.
+                int spot = n++;
+                Vector3 local = site.Layout.GateFront + new Vector3(-4f + 2f * (spot % 5), 0.2f, -2f * (spot / 5 % 2));
                 Teleport(f, site.ToWorld(local), facing, toArmory: false);
             }
         }

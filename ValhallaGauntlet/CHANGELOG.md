@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.23.0 (Monster traits, tougher bosses, ready for ten)
+
+- **Four new monster traits:**
+  - Giant: 30% bigger, with 75% more health.
+  - Regenerating: heals 3% of its health every second.
+  - Fiery: glows like embers, and its hits carry 30% more as fire, which sets you burning.
+  - Unstoppable: hits don't push it back or stagger it.
+- **Traits come up more as the run goes on.** The chance is still 20% on wave 4, then climbs 2%
+  a wave (30% by wave 9, 50% by wave 19) up to 60%. From wave 10, a monster that gets a trait has
+  a 25% chance of a second, different one. New settings in `14 - Monster traits`: `ChancePerWave`,
+  `MaxChance`, `SecondTraitWave` and `SecondTraitChance`.
+- **Tougher bosses.** Bosses now start at full health, with three times as much as before:
+  Eikthyr and the Elder have 150% of their usual health (was a 50% start), and the bosses from
+  Bonemass on have 75% (was 25%). Twins still share it. `BossHealth` and `LateBossHealth` can now
+  go up to 5 (five times the usual).
+- **Ready for ten players:**
+  - More of a wave is out at once with more fighters: 20 for one, 3 more for each after (47 for
+    ten), where it used to stay at 20 and let a big wave trickle out. New setting:
+    `3 - Timing / MaxAlivePerExtraFighter`.
+  - The game makes monsters tougher for each extra player nearby, but stops counting at 5 and
+    never counts bots. Bosses now get 25% more health for each fighter it leaves out (2.25 times
+    with ten players). New setting: `2 - Waves / BossHealthPerExtraFighter`.
+  - Fighters put out of the armory when a wave starts stand in two rows of five, instead of a
+    row of four where the fifth landed on the first.
+  - Blackout's torches lie five at each end of the table, so ten don't pile up.
+  - Harpooned waves chain fighters in pairs (three in a line if there's an odd number), new pairs
+    each time, instead of one long line that tore the middle fighters both ways.
+- Everyone in the world needs 0.23.0.
+
 ## 0.22.0 (Polymorph)
 
 - **New curse: Polymorph.** Every 20 seconds, every fighter (bots too) turns into a neck, a

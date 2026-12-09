@@ -5,7 +5,7 @@ after wave of monsters pours through the gates. Some waves chain you all togethe
 cursed: drunk, on ice, swapping places. Between waves, the armory restocks with better gear,
 the dining table fills with food and meads, and the break room gets you Rested.
 
-**Status: 0.22.0, early development.** You can build the arena and run the gauntlet, for up to
+**Status: 0.23.0, early development.** You can build the arena and run the gauntlet, for up to
 ten players: waves, bosses, an armory that restocks gear, staves and food into each player's own
 wardrobe, an obliterator each for what you don't want, stations to repair
 your gear, a break room to rest in, a portal to it from wherever you like, bots to fill out your
@@ -101,12 +101,15 @@ their own gear and skills put aside for the run (see below). Then, round after r
 
 Every three waves the monsters move up a biome: waves 1-3 are the Meadows, 4-6 the Black
 Forest, 7-9 the Swamp, and so on. The third wave of each biome is led by its boss. Eikthyr and
-the Elder normally arrive with half health, and every boss from Bonemass on with a quarter. Waves get
-bigger every round and with every extra player.
+the Elder arrive with 150% of their usual health, and every boss from Bonemass on with 75%, all
+starting full. The game makes every monster tougher for each extra player nearby, but stops counting at
+5 players and never counts bots, so a boss gets 25% more health for each fighter it leaves out
+(2.25 times with ten players). Waves get bigger every round and with every extra player, and more of
+a wave is out at once with more fighters: 20 for one, 3 more for each after (47 for ten).
 
 **Twin bosses.** Each boss wave has a 25% chance to bring two copies of its boss, splitting
-the usual starting health between them: two Eikthyrs or Elders at 25% each, or two Bonemasses
-(and later bosses) at 12.5% each. The pair shares the normal boss budget, and both count toward
+the boss's health between them: two Eikthyrs or Elders with 75% each, or two Bonemasses
+(and later bosses) with 37.5% each. The pair shares the normal boss budget, and both count toward
 the wave's spawn cap. A cap that fits only one boss keeps the single boss at its usual health.
 The wave's announcement and `arena plan 3` show the boss count and starting health.
 
@@ -114,8 +117,9 @@ Twins sit together in the mid-wave spawn queue, using separate pen mouths where 
 They follow the normal group and live-creature limits, so a small group or a full arena can
 stagger their arrivals. Both must die, along with the escort, before the wave ends. Set
 `2 - Waves / TwinBossChance` to 0 for single bosses or 1 to guarantee twins when two fit.
-Custom `BossHealth` and `LateBossHealth` values are divided in the same way. Bosses start with
-reduced current health; their maximum health, damage and abilities keep the existing rules.
+Custom `BossHealth` and `LateBossHealth` values are divided in the same way, and can go up to
+5 (five times the usual). A boss's most health is set to its share and it starts full; its
+damage and abilities keep the game's rules.
 
 **Ragnarök waves.** Every fifth wave mixes monsters from up to three unlocked biomes, starting
 once the Black Forest tier is available. Boss waves keep their slots: with default settings,
@@ -131,8 +135,10 @@ Use `2 - Waves / RagnarokEvery` to change the interval (0 disables it), and `Rag
 to choose between two and eight biomes. If the budget or cap cannot fit two biomes, the planner
 falls back to an ordinary wave. No arena rebuild is needed.
 
-**Monster traits.** From wave 4, each non-boss wave monster has a 20% chance of one random trait.
-The trait appears beside its name, and the wave announcement lists how many have each trait:
+**Monster traits.** From wave 4, each non-boss wave monster has a chance of a random trait: 20%
+on wave 4, climbing 2% a wave (30% by wave 9, 50% by wave 19) to 60%. From wave 10, a monster
+that gets one has a 25% chance of a second, different one. The traits appear beside its name,
+and the wave announcement lists how many have each trait:
 
 | Trait | Effect |
 | --- | --- |
@@ -140,6 +146,10 @@ The trait appears beside its name, and the wave announcement lists how many have
 | Armored | Takes 30% less damage, including damage over time and traps. |
 | Explosive | Leaves an orange 4 m warning ring when killed. After 1.25 seconds, fighters inside take an armor-piercing burst: 20 damage in the Meadows, +10 per creature biome tier. Dodge or move away; walls and the armory protect you. |
 | Vampiric | Heals for 25% of direct health damage dealt to a fighter, after mitigation. Blocked damage, overkill and later damage-over-time ticks do not pay extra healing. |
+| Giant | 30% bigger, with 75% more health. |
+| Regenerating | Heals 3% of its health every second (you'll see the green numbers). Burst it down. |
+| Fiery | Glows like embers. Its hits carry 30% more as fire, which sets you burning. A fire resistance mead helps. |
+| Unstoppable | Hits don't push it back or stagger it, so it keeps coming. |
 
 The **Fast Horde, Armored Horde, Explosive Horde and Vampiric Horde** curses guarantee their
 trait on every non-boss monster in that wave. They can be rolled normally, offered in the
@@ -147,13 +157,14 @@ curse challenge vote, or forced with `arena curse fast`, `armored`, `explosive`,
 The original `vampire`/`vampiric` command still means the player Vampire curse; use `leech`
 or `vampirichorde` for the monster curse. Horde curses earn the usual curse rewards.
 
-Traits from curses combine with at most one different random trait; duplicates never stack.
+Traits from curses combine with the random ones (one, or two from wave 10); duplicates never stack.
 Bosses (including twins), summoned/adopted creatures, bots and the Golden Fuling never gain
 traits. A burst hurts fighters, not other monsters or structures, and pending bursts vanish
 when the wave ends. Players outside the run are unaffected by bursts.
 
-`14 - Monster traits / Chance` sets the random chance (0 disables random traits), and `FirstWave`
-sets when random traits begin. Horde curses work even with random traits off or before that wave.
+`14 - Monster traits / Chance` sets the random chance on `FirstWave` (0 disables random traits),
+`ChancePerWave` and `MaxChance` how it climbs, and `SecondTraitWave` and `SecondTraitChance` the
+second trait. Horde curses work even with random traits off or before that wave.
 Their four switches in `9 - Curse list` control random curse/vote eligibility as usual.
 `arena plan` shows sample trait tags, including guaranteed traits already set for the current
 intermission. No arena rebuild is needed.
@@ -229,8 +240,8 @@ Stopping or skipping the wave also releases the gallery. Tombstones and anything
 the run are cleared away when it ends.
 
 **Harpooned waves.** From wave 2 on, a wave is harpooned half the time (by default). You're
-told at the start of the intermission before it. When the wave starts, every fighter is chained
-to the next in a line, with 8 m of chain. Within that the chain hangs slack. Pull further and it
+told at the start of the intermission before it. When the wave starts, the fighters are chained
+in pairs (three in a line if there's an odd number), new pairs each time, with 8 m of chain. Within that the chain hangs slack. Pull further and it
 slows you down and drags your partner after you. A few metres past its length it stops you. A
 chain breaks only when one end dies, and they all come off when the wave is beaten. Chains need
 at least two fighters, and bots count.
@@ -534,8 +545,9 @@ chooses their own, and they are not synced from the host.
 | `2 - Waves / TwinBossChance` | 0.25 | Chance of two copies of the boss sharing the usual starting health and boss budget. 0 disables; 1 guarantees twins when two fit. |
 | `2 - Waves / RagnarokEvery` | 5 | Every Nth wave mixes unlocked biomes once the Black Forest tier is available; boss waves take precedence. 0 disables it. |
 | `2 - Waves / RagnarokBiomes` | 3 | Maximum biomes in a Ragnarök wave (2–8), limited by unlocked creatures, budget and spawn cap. |
-| `2 - Waves / BossHealth` | 0.5 | Total starting share of full health for Eikthyr and the Elder, divided equally between twins. |
-| `2 - Waves / LateBossHealth` | 0.25 | Total starting share of full health from Bonemass on, divided equally between twins. |
+| `2 - Waves / BossHealth` | 1.5 | Health of Eikthyr and the Elder as a share of the usual (up to 5), divided equally between twins. They start full. |
+| `2 - Waves / LateBossHealth` | 0.75 | Health of the bosses from Bonemass on as a share of the usual (up to 5), divided equally between twins. They start full. |
+| `2 - Waves / BossHealthPerExtraFighter` | 0.25 | More boss health (a share of its own) for each fighter the game leaves out of its own crowd toughness: bots, and players past 5. 0 turns it off. |
 | `2 - Waves / BaseBudget` | 20 | Size of wave 1 for one player (a Greyling costs 1, a Troll 18). |
 | `2 - Waves / BudgetGrowth` | 1.15 | Each wave is this many times bigger than the last. |
 | `2 - Waves / PerExtraPlayer` | 0.5 | Extra wave size per player after the first. |
@@ -550,7 +562,8 @@ chooses their own, and they are not synced from the host.
 | `3 - Timing / GroupsPerWave` | 4 | A wave comes out in this many groups, one at a time. 1: all at once. |
 | `3 - Timing / GroupInterval` | 20 | Most seconds between groups. |
 | `3 - Timing / NextGroupWhenLeft` | 0.25 | The next group comes early once what's left in the arena is no more than this share of a group. |
-| `3 - Timing / MaxAlive` | 20 | Most of a wave's monsters in the arena at once. Company they bring, like the Elder's roots, doesn't count. |
+| `3 - Timing / MaxAlive` | 20 | Most of a wave's monsters in the arena at once with one fighter. Company they bring, like the Elder's roots, doesn't count. |
+| `3 - Timing / MaxAlivePerExtraFighter` | 3 | How many more can be out at once for each fighter after the first (bots count): 29 for four, 47 for ten. 0 keeps it at `MaxAlive`. |
 | `3 - Timing / WipeGraceSeconds` | 10 | Seconds with nobody alive in the arena before the run ends. Fighters outside the walls are warned. |
 | `3 - Timing / ReadySeconds` | 5 | Countdown once every living player has rung the ready bell; never lengthens a shorter countdown. |
 | `4 - Armory / FoodsPerPlayer` | 3 | Different foods on the table per player. |
@@ -605,8 +618,12 @@ chooses their own, and they are not synced from the host.
 | `13 - Traps / MoreTrapsEvery` | 3 | Waves between one more fire vent, sweeping log or lava pool and the next. |
 | `13 - Traps / LavaPools` | true | Lava pools among the traps the dice pick. False: only vents and logs, though `arena trap lava` still adds one. |
 | `13 - Traps / TrapDamage` | 1 | Multiplies trap damage, which grows with the wave's biome (0 to 5). 0 makes the traps harmless. |
-| `14 - Monster traits / Chance` | 0.2 | Chance that a non-boss wave monster gets a random trait (Fast, Armored, Explosive or Vampiric). 0 turns random traits off; the Horde curses still work. |
+| `14 - Monster traits / Chance` | 0.2 | Chance on `FirstWave` that a non-boss wave monster gets a random trait (Fast, Armored, Explosive, Vampiric, Giant, Regenerating, Fiery or Unstoppable). 0 turns random traits off; the Horde curses still work. |
 | `14 - Monster traits / FirstWave` | 4 | The first wave with random traits. The Horde curses can bring traits earlier. |
+| `14 - Monster traits / ChancePerWave` | 0.02 | How much the chance climbs each wave after `FirstWave`. 0 keeps it at `Chance`. |
+| `14 - Monster traits / MaxChance` | 0.6 | The most the chance climbs to. |
+| `14 - Monster traits / SecondTraitWave` | 10 | From this wave, a monster with a random trait can get a second one. |
+| `14 - Monster traits / SecondTraitChance` | 0.25 | Chance of that second trait. 0: never. |
 | `15 - Ultimates / Ultimates` | true | Ultimates: a big move each player chooses once and uses once a wave. False turns them off. |
 | `15 - Ultimates / FirstWave` | 10 | The first wave ultimates can be used in; they're chosen in the break before it. |
 | `15 - Ultimates / UltimateKey` | R | Unleashes your ultimate in the fight. In the arena it takes the key over from the game. Local to your game. |

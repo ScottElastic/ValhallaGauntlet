@@ -4,6 +4,7 @@ using System.Linq;
 
 namespace ValhallaGauntlet.Waves
 {
+    /// <summary>Sent over the network as bits of an int: add new traits as new bits, never renumber.</summary>
     [Flags]
     public enum MonsterTrait
     {
@@ -12,27 +13,81 @@ namespace ValhallaGauntlet.Waves
         Armored = 2,
         Explosive = 4,
         Vampiric = 8,
+        Giant = 16,
+        Regenerating = 32,
+        Fiery = 64,
+        Unstoppable = 128,
     }
 
     /// <summary>Pure trait selection and tuning. Traits are fixed in spawn orders, never rerolled on clients.</summary>
     public static class MonsterTraits
     {
-        public const MonsterTrait All = MonsterTrait.Fast | MonsterTrait.Armored | MonsterTrait.Explosive | MonsterTrait.Vampiric;
-        public static readonly MonsterTrait[] Kinds = { MonsterTrait.Fast, MonsterTrait.Armored, MonsterTrait.Explosive, MonsterTrait.Vampiric };
+        public const MonsterTrait All = MonsterTrait.Fast | MonsterTrait.Armored | MonsterTrait.Explosive | MonsterTrait.Vampiric |
+                                        MonsterTrait.Giant | MonsterTrait.Regenerating | MonsterTrait.Fiery | MonsterTrait.Unstoppable;
+
+        public static readonly MonsterTrait[] Kinds =
+        {
+            MonsterTrait.Fast, MonsterTrait.Armored, MonsterTrait.Explosive, MonsterTrait.Vampiric,
+            MonsterTrait.Giant, MonsterTrait.Regenerating, MonsterTrait.Fiery, MonsterTrait.Unstoppable,
+        };
+
         public const float SpeedMultiplier = 1.3f;
         public const float ArmoredDamage = 0.7f;
         public const float LeechShare = 0.25f;
         public const float BurstRadius = 4f;
         public const float BurstDelay = 1.25f;
 
+        /// <summary>Giant: how much bigger it's drawn, and how much more health it has.</summary>
+        public const float GiantScale = 1.3f;
+        public const float GiantHealth = 1.75f;
+
+        /// <summary>Regenerating: share of its most health it heals a second.</summary>
+        public const float RegenPerSecond = 0.03f;
+
+        /// <summary>Fiery: fire added to each of its hits, as a share of the hit, which sets you burning.</summary>
+        public const float FieryShare = 0.3f;
+
+        /// <summary>
+        /// The chance of a random trait on a wave: <c>TraitChance</c> on <c>FirstTraitWave</c>,
+        /// <c>TraitChancePerWave</c> more each wave after, up to <c>MaxTraitChance</c> (or
+        /// <c>TraitChance</c>, if that's higher). None before <c>FirstTraitWave</c>.
+        /// </summary>
+        public static float ChanceFor(int wave, WaveSettings s)
+        {
+            if (wave < s.FirstTraitWave || s.TraitChance <= 0f) return 0f;
+            float ceiling = Math.Max(s.TraitChance, s.MaxTraitChance);
+            float chance = s.TraitChance + Math.Max(0f, s.TraitChancePerWave) * (wave - s.FirstTraitWave);
+            return Math.Min(ceiling, Math.Min(1f, chance));
+        }
+
+        /// <summary>
+        /// A monster's traits: the curses' (<c>ForcedTraits</c>), and with <see cref="ChanceFor"/>
+        /// one more at random. From <c>SecondTraitWave</c> on, a monster that got one has
+        /// <c>SecondTraitChance</c> of another, different one. Bosses get none.
+        /// </summary>
         public static MonsterTrait Roll(int wave, bool boss, WaveSettings settings, Random rng)
         {
             if (boss) return MonsterTrait.None;
             MonsterTrait forced = settings.ForcedTraits & All;
-            if (wave < settings.FirstTraitWave || settings.TraitChance <= 0f || forced == All) return forced;
-            if (settings.TraitChance < 1f && rng.NextDouble() >= settings.TraitChance) return forced;
-            MonsterTrait[] available = Kinds.Where(t => (forced & t) == 0).ToArray();
-            return forced | available[rng.Next(available.Length)];
+            float chance = ChanceFor(wave, settings);
+            if (chance <= 0f || forced == All) return forced;
+            if (chance < 1f && rng.NextDouble() >= chance) return forced;
+
+            MonsterTrait result = forced | Pick(forced, rng);
+            if (wave >= settings.SecondTraitWave && settings.SecondTraitChance > 0f && result != All &&
+                (settings.SecondTraitChance >= 1f || rng.NextDouble() < settings.SecondTraitChance))
+            {
+                result |= Pick(result, rng);
+            }
+
+            return result;
+        }
+
+        /// <summary>A random trait the monster hasn't got.</summary>
+        private static MonsterTrait Pick(MonsterTrait has, Random rng)
+        {
+            MonsterTrait[] available = Kinds.Where(t => (has & t) == 0).ToArray();
+            return available.Length > 0 ? available[rng.Next(available.Length)] : MonsterTrait.None;
         }
 
         public static string Names(MonsterTrait traits) => string.Join(", ", Kinds.Where(t => (traits & t) != 0).Select(t => t.ToString()).ToArray());

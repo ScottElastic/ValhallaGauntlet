@@ -458,7 +458,7 @@ namespace ValhallaGauntlet.Armory
                 ItemDrop.ItemData item = MakeItem(prefabName, 1);
                 if (item == null) break;
                 float x = (i & 1) == 0 ? 2.95f : -2.95f;
-                float z = ((i / 2) % 3 - 1) * 0.3f;
+                float z = ((i / 2) % 5 - 2) * 0.3f; // five a side across the 1.85 m table: room for ten fighters
                 Vector3 position = center + length * x + width * z;
                 position.y = top + 0.15f;
                 DropAt(item, position);

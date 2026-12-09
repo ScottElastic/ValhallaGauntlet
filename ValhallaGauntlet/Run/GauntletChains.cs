@@ -5,7 +5,7 @@ using UnityEngine;
 namespace ValhallaGauntlet.Run
 {
     /// <summary>
-    /// Harpooned waves: every fighter is chained to the next, in a line. The host decides who is
+    /// Harpooned waves: the fighters are chained in pairs (three in a line if there's an odd number). The host decides who is
     /// chained to whom and tells every game. Each game pulls the characters it simulates (its own
     /// player, and any bots it runs) towards their partners, and draws every chain.
     ///

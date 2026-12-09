@@ -20,6 +20,9 @@ namespace ValhallaGauntlet.Run
         /// <summary>ZDO key holding the run id. Finds a run's creatures again after a reload.</summary>
         public static readonly int RunKey = "ValhallaGauntlet.Run".GetStableHashCode();
 
+        /// <summary>The most health a creature was given (a boss's share, a Giant's), kept if the game works its health out again.</summary>
+        public static readonly int MaxHealthKey = "ValhallaGauntlet.MaxHealth".GetStableHashCode();
+
         /// <summary>ZDO key marking a creature that joined a wave on its own (see <see cref="Adopt"/>).</summary>
         private static readonly int JoinedKey = "ValhallaGauntlet.Joined".GetStableHashCode();
 
@@ -53,13 +56,13 @@ namespace ValhallaGauntlet.Run
             }
 
             if (order.Level > 1) character.SetLevel(order.Level);
-            if (order.Boss)
-            {
-                // Health lives on the network object and only the owner (us, right now) can set it.
-                // Already clamped before splitting in the planner. Clamping here to 5% would
-                // give twins too much health when the configured single-boss share is 5%.
-                character.SetHealth(character.GetMaxHealth() * order.BossHealthFraction);
-            }
+
+            // Health lives on the network object and only the owner (us, right now) can set it. A
+            // boss's share was clamped before splitting in the planner: clamping here to 5% would
+            // give twins too much health when the configured single-boss share is 5%.
+            float health = order.Boss ? order.BossHealthFraction : 1f;
+            if ((order.Traits & MonsterTrait.Giant) != 0) health *= MonsterTraits.GiantHealth;
+            if (!Mathf.Approximately(health, 1f)) SetMostHealth(character, character.GetMaxHealth() * health);
             if (character.GetBaseAI() is MonsterAI monster) monster.SetDespawnInDay(false);
 
             nview.GetZDO().Set(RunKey, runId);
@@ -67,6 +70,31 @@ namespace ValhallaGauntlet.Run
             ApplyArenaRules(character);
             MakeHostile(character);
             return character;
+        }
+
+        /// <summary>
+        /// Gives a creature this much health, full, and keeps it there if the game works out its
+        /// health again (on a new level, say): see <see cref="KeepMostHealth"/>.
+        /// </summary>
+        private static void SetMostHealth(Character character, float health)
+        {
+            health = Mathf.Max(1f, health);
+            character.m_nview.GetZDO().Set(MaxHealthKey, health);
+            character.SetMaxHealth(health);
+            character.SetHealth(health);
+        }
+
+        /// <summary>The game works a creature's most health out from its prefab and level; a creature given its own keeps that.</summary>
+        [HarmonyPatch(typeof(Character), nameof(Character.SetupMaxHealth))]
+        private static class KeepMostHealth
+        {
+            private static void Postfix(Character __instance)
+            {
+                ZNetView view = __instance.m_nview;
+                if (!view || !view.IsValid() || !view.IsOwner()) return;
+                float health = view.GetZDO().GetFloat(MaxHealthKey);
+                if (health > 0f && Mathf.Abs(__instance.GetMaxHealth() - health) > 0.5f) __instance.SetMaxHealth(health);
+            }
         }
 
         /// <summary>

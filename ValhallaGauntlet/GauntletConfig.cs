@@ -35,8 +35,13 @@ namespace ValhallaGauntlet
         public static ConfigEntry<int> RagnarokBiomes;
         public static ConfigEntry<float> MonsterTraitChance;
         public static ConfigEntry<int> FirstMonsterTraitWave;
+        public static ConfigEntry<float> MonsterTraitChancePerWave;
+        public static ConfigEntry<float> MaxMonsterTraitChance;
+        public static ConfigEntry<int> SecondMonsterTraitWave;
+        public static ConfigEntry<float> SecondMonsterTraitChance;
         public static ConfigEntry<float> BossHealth;
         public static ConfigEntry<float> LateBossHealth;
+        public static ConfigEntry<float> BossHealthPerExtraFighter;
         public static ConfigEntry<float> BaseBudget;
         public static ConfigEntry<float> BudgetGrowth;
         public static ConfigEntry<float> PerExtraPlayer;
@@ -54,6 +59,7 @@ namespace ValhallaGauntlet
         public static ConfigEntry<float> GroupInterval;
         public static ConfigEntry<float> NextGroupWhenLeft;
         public static ConfigEntry<int> MaxAlive;
+        public static ConfigEntry<int> MaxAlivePerExtraFighter;
         public static ConfigEntry<float> WipeGraceSeconds;
         public static ConfigEntry<float> ReadySeconds;
 
@@ -157,11 +163,22 @@ namespace ValhallaGauntlet
                 "supports. Applies to the next 'arena build' or 'arena rebuild'.");
 
             const string waves = "2 - Waves";
-            MonsterTraitChance = Synced(cfg, "14 - Monster traits", "Chance", 0.2f, new AcceptableValueRange<float>(0f, 1f),
-                "Chance per non-boss wave monster of one random trait: Fast, Armored, Explosive or Vampiric. " +
+            const string traits = "14 - Monster traits";
+            MonsterTraitChance = Synced(cfg, traits, "Chance", 0.2f, new AcceptableValueRange<float>(0f, 1f),
+                "Chance per non-boss wave monster of a random trait on FirstWave: Fast, Armored, Explosive, Vampiric, Giant, " +
+                "Regenerating, Fiery or Unstoppable. It climbs by ChancePerWave each wave after, up to MaxChance. " +
                 "0 disables random traits; Horde curses can still guarantee traits. Summons and the Golden Fuling are exempt.");
-            FirstMonsterTraitWave = Synced(cfg, "14 - Monster traits", "FirstWave", 4, new AcceptableValueRange<int>(1, 100),
+            FirstMonsterTraitWave = Synced(cfg, traits, "FirstWave", 4, new AcceptableValueRange<int>(1, 100),
                 "First wave with random monster traits. Horde curses can grant traits earlier.");
+            MonsterTraitChancePerWave = Synced(cfg, traits, "ChancePerWave", 0.02f, new AcceptableValueRange<float>(0f, 0.2f),
+                "How much the random trait chance climbs each wave after FirstWave: 0.02 takes 20% on wave 4 to 30% on " +
+                "wave 9 and 50% on wave 19. 0 keeps it at Chance.");
+            MaxMonsterTraitChance = Synced(cfg, traits, "MaxChance", 0.6f, new AcceptableValueRange<float>(0f, 1f),
+                "The most the random trait chance climbs to.");
+            SecondMonsterTraitWave = Synced(cfg, traits, "SecondTraitWave", 10, new AcceptableValueRange<int>(1, 100),
+                "From this wave, a monster that gets a random trait can get a second, different one.");
+            SecondMonsterTraitChance = Synced(cfg, traits, "SecondTraitChance", 0.25f, new AcceptableValueRange<float>(0f, 1f),
+                "Chance that a monster with a random trait gets a second one, from SecondTraitWave on. 0: never.");
             WavesPerTier = Synced(cfg, waves, "WavesPerTier", 3, new AcceptableValueRange<int>(1, 10),
                 "Waves in each biome before the next biome's creatures (and gear) arrive. 3 means waves 1-3 are the Meadows, 4-6 the Black Forest, and so on.");
             BossWaves = Synced(cfg, waves, "BossWaves", true, null,
@@ -175,12 +192,18 @@ namespace ValhallaGauntlet
             RagnarokBiomes = Synced(cfg, waves, "RagnarokBiomes", 3, new AcceptableValueRange<int>(2, 8),
                 "Most biomes in a Ragnarok wave: the newest available biome plus random older ones. Each gets a creature " +
                 "before the remaining budget is balanced between them. Limited by affordable creatures and the spawn cap.");
-            BossHealth = Synced(cfg, waves, "BossHealth", 0.5f, new AcceptableValueRange<float>(0.05f, 1f),
-                "Total starting share of full health for Eikthyr and the Elder, divided equally if twins are rolled. " +
-                "0.5 means one at 50% or two at 25% each. The bosses after them use LateBossHealth.");
-            LateBossHealth = Synced(cfg, waves, "LateBossHealth", 0.25f, new AcceptableValueRange<float>(0.05f, 1f),
-                "Total starting share of full health from Bonemass on, divided equally between twins: " +
-                "Bonemass, Moder, Yagluth, the Queen, Fader and Kall. 0.25 means one at 25% or two at 12.5% each.");
+            BossHealth = Synced(cfg, waves, "BossHealth", 1.5f, new AcceptableValueRange<float>(0.05f, WavePlanner.MaxBossHealth),
+                "Health of Eikthyr and the Elder, as a share of the game's own, divided equally if twins are rolled. " +
+                "1.5 means one with 150% (Eikthyr 750, the Elder 3750) or two with 75% each. They start at full health. " +
+                "The bosses after them use LateBossHealth. The game adds its own on top for every extra player nearby.");
+            LateBossHealth = Synced(cfg, waves, "LateBossHealth", 0.75f, new AcceptableValueRange<float>(0.05f, WavePlanner.MaxBossHealth),
+                "Health of the bosses from Bonemass on (Bonemass, Moder, Yagluth, the Queen, Fader and Kall), as a share of " +
+                "the game's own, divided equally between twins. 0.75 means one with 75% (Bonemass 3750, Yagluth 7500) or two " +
+                "with 37.5% each. They start at full health.");
+            BossHealthPerExtraFighter = Synced(cfg, waves, "BossHealthPerExtraFighter", 0.25f, new AcceptableValueRange<float>(0f, 2f),
+                "The game makes monsters tougher for each extra player nearby, but it doesn't count bots, or players past 5. " +
+                "A boss gets this much more health (a share of its own) for each fighter the game leaves out: with ten players, " +
+                "0.25 gives 25% more for each of the five past the fifth, so 2.25 times. 0: none.");
             BaseBudget = Synced(cfg, waves, "BaseBudget", 20f, new AcceptableValueRange<float>(1f, 500f),
                 "Size of wave 1 for one player, in spawn points (a Greyling costs 1, a Troll 18).");
             BudgetGrowth = Synced(cfg, waves, "BudgetGrowth", 1.15f, new AcceptableValueRange<float>(1f, 2f),
@@ -216,8 +239,12 @@ namespace ValhallaGauntlet
                 "The next group comes out early once the creatures left in the arena are no more than this share of a group " +
                 "(0.25: a quarter of one). 0: only once the arena is clear, or when GroupInterval is up.");
             MaxAlive = Synced(cfg, timing, "MaxAlive", 20, new AcceptableValueRange<int>(1, 100),
-                "Most of a wave's creatures in the arena at once. The rest wait their turn. Creatures that join a wave on " +
-                "their own, like the Elder's roots, don't count.");
+                "Most of a wave's creatures in the arena at once with one fighter (more with more: MaxAlivePerExtraFighter). " +
+                "The rest wait their turn. Creatures that join a wave on their own, like the Elder's roots, don't count.");
+            MaxAlivePerExtraFighter = Synced(cfg, timing, "MaxAlivePerExtraFighter", 3, new AcceptableValueRange<int>(0, 20),
+                "How many more of a wave's creatures can be in the arena at once for each fighter after the first (bots count): " +
+                "with MaxAlive 20, 3 makes it 29 for four fighters and 47 for ten. More is more work for the game running " +
+                "them. 0: MaxAlive however many fight.");
             WipeGraceSeconds = Synced(cfg, timing, "WipeGraceSeconds", 10f, new AcceptableValueRange<float>(0f, 120f),
                 "Seconds with nobody alive in the arena before the run ends. Fighters who walk out are warned when it starts counting.");
             ReadySeconds = Synced(cfg, timing, "ReadySeconds", 5f, new AcceptableValueRange<float>(0f, 60f),
@@ -266,7 +293,8 @@ namespace ValhallaGauntlet
 
             const string harpoon = "7 - Harpooned";
             HarpoonedChance = Synced(cfg, harpoon, "HarpoonedChance", 0.5f, new AcceptableValueRange<float>(0f, 1f),
-                "Chance that a wave is harpooned: every fighter is chained to the next. It's rolled apart from the curses, so " +
+                "Chance that a wave is harpooned: the fighters are chained in pairs (three in a line if there's an odd number). " +
+                "It's rolled apart from the curses, so " +
                 "a wave can be both. Announced at the start of the intermission before the wave. 0 turns it off, 1 harpoons " +
                 "every wave. Takes two fighters (bots count). 'arena chain' harpoons the next wave whatever the chance.");
             FirstHarpoonedWave = Synced(cfg, harpoon, "FirstHarpoonedWave", 2, new AcceptableValueRange<int>(1, 100),
@@ -465,10 +493,15 @@ namespace ValhallaGauntlet
                 TwinBossChance = TwinBossChance.Value,
                 BossHealth = BossHealth.Value,
                 LateBossHealth = LateBossHealth.Value,
+                BossHealthPerExtraFighter = BossHealthPerExtraFighter.Value,
                 RagnarokEvery = RagnarokEvery.Value,
                 RagnarokBiomes = RagnarokBiomes.Value,
                 TraitChance = MonsterTraitChance.Value,
                 FirstTraitWave = FirstMonsterTraitWave.Value,
+                TraitChancePerWave = MonsterTraitChancePerWave.Value,
+                MaxTraitChance = MaxMonsterTraitChance.Value,
+                SecondTraitWave = SecondMonsterTraitWave.Value,
+                SecondTraitChance = SecondMonsterTraitChance.Value,
                 WavesPerTier = WavesPerTier.Value,
             };
         }

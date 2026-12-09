@@ -12,6 +12,10 @@ namespace ValhallaGauntlet.Run
     /// Tags live in each monster's ZDO, so reloading and ownership migration never roll or
     /// multiply them again. Damage runs on its victim's owner; healing uses vanilla Heal RPCs.
     /// Death bursts are acknowledged once by the host and executed on each fighter's owner.
+    /// Every game draws a Giant bigger and gives a Fiery one a glow (<see cref="TraitLook"/>);
+    /// a Regenerating one heals on its owner; Fiery adds fire to its hits on the victim's owner;
+    /// an Unstoppable one shrugs off pushes and staggers on its own owner. A Giant's extra health
+    /// is set when it's spawned (<see cref="GauntletSpawner"/>).
     /// </summary>
     internal sealed class MonsterTraitEffects : MonoBehaviour
     {
@@ -22,6 +26,16 @@ namespace ValhallaGauntlet.Run
         private static readonly HashSet<ZDOID> seen = new HashSet<ZDOID>();
         private static int seenRun, seenWave;
         private static Material ringMaterial;
+
+        /// <summary>Seconds between heals for Regenerating monsters, and between looks for new monsters with a trait that shows.</summary>
+        private const float RegenTick = 1f;
+        private const float LookScan = 0.5f;
+        private float regenAt, lookAt;
+
+        /// <summary>Marks a monster whose trait looks (a Giant's size, a Fiery one's glow) are on, on this game.</summary>
+        private sealed class TraitLook : MonoBehaviour
+        {
+        }
 
         private sealed class Burst
         {
@@ -85,6 +99,18 @@ namespace ValhallaGauntlet.Run
 
         private void Update()
         {
+            if (Time.time >= lookAt)
+            {
+                lookAt = Time.time + LookScan;
+                DressNewcomers();
+            }
+
+            if (Time.time >= regenAt)
+            {
+                regenAt = Time.time + RegenTick;
+                Regenerate();
+            }
+
             if (!Fighting(GauntletHud.Current, seenWave)) { Clear(); return; }
             for (int i = pending.Count - 1; i >= 0; i--)
             {
@@ -121,6 +147,47 @@ namespace ValhallaGauntlet.Run
                 };
                 hit.m_damage.m_blunt = burst.Damage;
                 Hazards.Hurt(c, hit);
+            }
+        }
+
+        /// <summary>
+        /// Every game: a Giant is drawn (and its body made) bigger, and a Fiery one glows like
+        /// embers, once each, as they come into this game's world.
+        /// </summary>
+        private static void DressNewcomers()
+        {
+            foreach (Character c in Character.GetAllCharacters())
+            {
+                if (!c || c.IsDead() || c.GetComponent<TraitLook>()) continue;
+                MonsterTrait traits = Traits(c);
+                if ((traits & (MonsterTrait.Giant | MonsterTrait.Fiery)) == 0) continue;
+                c.gameObject.AddComponent<TraitLook>();
+
+                if ((traits & MonsterTrait.Giant) != 0) c.transform.localScale *= MonsterTraits.GiantScale;
+                if ((traits & MonsterTrait.Fiery) != 0)
+                {
+                    var glow = new GameObject("Fiery monster glow");
+                    glow.transform.SetParent(c.transform, false);
+                    glow.transform.position = c.GetCenterPoint();
+                    Light light = glow.AddComponent<Light>();
+                    light.type = LightType.Point;
+                    light.color = new Color(1f, 0.42f, 0.1f);
+                    light.range = 4f;
+                    light.intensity = 1.8f;
+                    light.shadows = LightShadows.None;
+                }
+            }
+        }
+
+        /// <summary>The Regenerating monsters this game runs heal a little every second, showing the numbers.</summary>
+        private static void Regenerate()
+        {
+            foreach (Character c in Character.GetAllCharacters())
+            {
+                if (!Owned(c) || c.IsDead() || !Has(c, MonsterTrait.Regenerating)) continue;
+                float most = c.GetMaxHealth();
+                if (c.GetHealth() >= most) continue;
+                c.Heal(most * MonsterTraits.RegenPerSecond * RegenTick, true);
             }
         }
 
@@ -219,6 +286,34 @@ namespace ValhallaGauntlet.Run
                 if (!attacker || attacker.IsDead() || !Has(attacker, MonsterTrait.Vampiric)) return;
                 float heal = MonsterTraits.Leech(__state, __instance.GetHealth());
                 if (heal > 0f) attacker.Heal(heal, true);
+            }
+        }
+
+        /// <summary>
+        /// On the victim's owner. A Fiery monster's hit on a fighter carries fire as well, which
+        /// sets them burning. An Unstoppable monster isn't pushed or staggered by what hits it.
+        /// </summary>
+        [HarmonyPatch(typeof(Character), nameof(Character.RPC_Damage))]
+        private static class FieryAndUnstoppable
+        {
+            private static void Prefix(Character __instance, HitData hit)
+            {
+                if (hit == null || !Owned(__instance) || __instance.IsDead()) return;
+
+                if (Has(__instance, MonsterTrait.Unstoppable))
+                {
+                    hit.m_pushForce = 0f;
+                    hit.m_staggerMultiplier = 0f;
+                    return;
+                }
+
+                if (!__instance.IsPlayer() && !GauntletBot.IsBot(__instance)) return;
+                Character attacker = hit.GetAttacker();
+                if (!attacker || attacker.IsDead() || !Has(attacker, MonsterTrait.Fiery)) return;
+                if (__instance.IsPlayer() && RunSnapshot.ActiveRun != GauntletSpawner.GetRunId(attacker)) return;
+                if (!KnownArenas.Near(__instance.transform.position, 0f) || KnownArenas.InArmory(__instance.transform.position)) return;
+                float fire = hit.GetTotalDamage() * MonsterTraits.FieryShare;
+                if (fire > 0f) hit.m_damage.m_fire += fire;
             }
         }
 

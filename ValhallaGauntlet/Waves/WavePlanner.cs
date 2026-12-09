@@ -80,8 +80,24 @@ namespace ValhallaGauntlet.Waves
         public bool BossWaves = true;
         public float BossBudgetShare = 0.4f;
         public float TwinBossChance = 0.25f;
-        public float BossHealth = 0.5f;
-        public float LateBossHealth = 0.25f;
+        /// <summary>
+        /// A boss's health, as a share of the game's own (Eikthyr and the Elder, then the later
+        /// bosses), split between twins. It starts full, at this share of its usual maximum.
+        /// </summary>
+        public float BossHealth = 1.5f;
+        public float LateBossHealth = 0.75f;
+
+        /// <summary>
+        /// Bosses get this much more health, as a share of their own, for each of the
+        /// <see cref="UncountedFighters"/>: 0.25 gives a boss with two of them 50% more.
+        /// </summary>
+        public float BossHealthPerExtraFighter = 0.25f;
+
+        /// <summary>
+        /// Fighters in the wave that the game leaves out when it toughens monsters for a crowd: bots,
+        /// and players past its limit (5). Set by the run for each wave, like <see cref="ForcedTraits"/>.
+        /// </summary>
+        public int UncountedFighters;
 
         /// <summary>Waves spent in each biome tier before the next biome's creatures arrive.</summary>
         public int WavesPerTier = 3;
@@ -92,6 +108,15 @@ namespace ValhallaGauntlet.Waves
         public int RagnarokBiomes = 3;
         public float TraitChance = 0.2f;
         public int FirstTraitWave = 4;
+
+        /// <summary>The random trait chance climbs this much each wave after <see cref="FirstTraitWave"/>, up to <see cref="MaxTraitChance"/>.</summary>
+        public float TraitChancePerWave = 0.02f;
+        public float MaxTraitChance = 0.6f;
+
+        /// <summary>From this wave, a monster with a random trait has <see cref="SecondTraitChance"/> of a second one.</summary>
+        public int SecondTraitWave = 10;
+        public float SecondTraitChance = 0.25f;
+
         public MonsterTrait ForcedTraits;
     }
 
@@ -373,9 +398,16 @@ namespace ValhallaGauntlet.Waves
         private static bool IsEliteKind(WaveKind kind) =>
             kind == WaveKind.Elite || kind == WaveKind.Champion || kind == WaveKind.Boss;
 
-        /// <summary>Clamp the configured single-boss share before dividing it between twins.</summary>
+        /// <summary>Most a boss's health can be raised to, as a share of the game's own.</summary>
+        public const float MaxBossHealth = 5f;
+
+        /// <summary>
+        /// A boss's whole share, before dividing it between twins: the configured share, clamped,
+        /// then raised for the fighters the game doesn't count (<see cref="WaveSettings.UncountedFighters"/>).
+        /// </summary>
         public static float BossHealthFor(int tier, WaveSettings settings) =>
-            Math.Max(0.05f, Math.Min(1f, tier >= 2 ? settings.LateBossHealth : settings.BossHealth));
+            Math.Max(0.05f, Math.Min(MaxBossHealth, tier >= 2 ? settings.LateBossHealth : settings.BossHealth)) *
+            (1f + Math.Max(0f, settings.BossHealthPerExtraFighter) * Math.Max(0, settings.UncountedFighters));
 
         public static string KindName(WaveKind kind) => kind == WaveKind.Ragnarok ? "Ragnarök" : kind.ToString();
 
