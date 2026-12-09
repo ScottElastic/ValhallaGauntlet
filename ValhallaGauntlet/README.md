@@ -5,8 +5,9 @@ after wave of monsters pours through the gates. Some waves chain you all togethe
 cursed: drunk, on ice, swapping places. Between waves, the armory restocks with better gear,
 the dining table fills with food and meads, and the break room gets you Rested.
 
-**Status: 0.19.0, early development.** You can build the arena and run the gauntlet: waves,
-bosses, an armory that restocks gear, staves and food, a wardrobe of spoils, stations to repair
+**Status: 0.21.0, early development.** You can build the arena and run the gauntlet, for up to
+ten players: waves, bosses, an armory that restocks gear, staves and food into each player's own
+wardrobe, an obliterator each for what you don't want, stations to repair
 your gear, a break room to rest in, a portal to it from wherever you like, bots to fill out your
 team, harpooned waves, twenty curses and traps that hurt monsters as well as you. Fall in a wave and you watch the rest from the gallery.
 Start at the rune stone, ring the ready bell to shorten breaks, pick a perk after every wave
@@ -42,20 +43,29 @@ or a guest, and `BepInEx/LogOutput.log` from the affected player's profile. Repo
 Stand where you want the middle of the arena, face where the armory should go, open the
 console (F5) and type `arena build`. You get:
 
-- A flat, paved stone octagon about 58 m across, with 8 m walls, marble columns and low walls
-  for cover, and a brazier in every corner.
+- A flat, paved stone octagon about 58 m across, with 12 m walls, marble columns with points on
+  top and low walls for cover, and a brazier in every corner.
 - Four walled pens on the diagonals, where the waves come from.
-- The armory behind an iron gate: a long dining table, a gear station for each player
-  (an armor stand and two item stands), a wardrobe of spoils, a barrel of Bukeperries, a
-  workbench, forge, black forge and galdr table for repairs, and a portal out. It doubles as a
-  break room, with rugs, a throne, a chair, a bench, banners, a maypole and a jack-o-turnip.
-- A rune stone and ready bell, one on either side of the armory gate.
+- The armory behind an iron gate, 24 m wide: a long dining table, a locker for each of up to
+  ten players along its side walls (a wardrobe and an obliterator, with the player's name on
+  them during a run), a barrel of Bukeperries, and a workbench, forge, black forge and galdr
+  table for repairs. It doubles as a break room, with rugs, a throne, a chair, a bench, banners,
+  a maypole and a jack-o-turnip.
+- An upper floor over the armory, up the stairs at its back, with the portal out, so nobody
+  steps through it by accident in the rush between waves.
+- A rune stone and ready bell, one on either side of the armory gate, and four signs inside
+  the gate that explain the curses: look at one for the details.
 
 Built an arena with an older version? Stand within 150 m of it and type `arena rebuild` to
-rebuild it in place with the current layout. That's how an older arena gets the rune stone,
-ready bell, break room, wardrobe and portal.
+rebuild it in place with the current layout; its records are kept. A run won't start in an
+arena built before 0.21.0 (the lockers and upper floor) until it's rebuilt.
 
-**The portal.** The armory's portal goes to one other portal, which the host puts up wherever
+**No perching, no escaping.** During a wave, a player standing more than 3.5 m above the arena
+floor (on a column, a wall or a pen) is told to get down, then pricked and pushed toward the
+middle every second, through their armor. The low walls are fine to stand on. A fighter who goes
+over the wall anyway (a Moon Gravity jump, a Yeet, a Gale) is put back in, facing the middle.
+
+**The portal.** The armory's portal, upstairs, goes to one other portal, which the host puts up wherever
 they like: stand at the world's spawn, say, and type `arena portal`. It goes up a few metres
 ahead of you, facing you. Walk through either to travel between them, with anything you
 carry, metal included. Neither can be broken, taken down or renamed, and there's only one far
@@ -75,19 +85,19 @@ the arena's best wave for the selected difficulty. Any player can use it; starti
 no console or admin rights. During a run, Shift+E twice within five seconds ends it.
 
 The host can still type `arena start` (or `arena start easy`, `arena start hard`). Everyone
-in the arena or armory (up to one player per gear station) is taken to their station, with
+in the arena or armory (up to one player per locker) is taken into the armory, with
 their own gear and skills put aside for the run (see below). Then, round after round:
 
-1. **Intermission.** The gate is open. Take your gear from your station: E on the armor stand
-   takes what it wears or holds, hold E on a wall hook to take its weapon, E on items on the
-   floor and table. Eat, drink, get ready. The next wave starts after
+1. **Intermission.** The gate is open. Take your gear from your wardrobe (the one with your
+   name on it), and put what you don't want in your obliterator. Take food and meads from the
+   table. Eat, drink, get ready. The next wave starts after
    90 seconds. Ring the **ready bell** by the gate when you are ready: once every living
    player has rung it, the countdown shortens to five seconds. Bots are always ready.
 2. **The wave.** The gate shuts and stays locked, and anyone still inside the armory is put out
    in front of it. The wave comes out of the pens in four groups, one at a time. The next group
    comes once you've nearly cleared the last one, or after 20 seconds at most.
 3. **Beaten.** When the last one dies, the gate opens, the armory restocks for the next wave
-   and the spoils wardrobe fills up.
+   and every player's wardrobe gets the same share of spoils.
 
 Every three waves the monsters move up a biome: waves 1-3 are the Meadows, 4-6 the Black
 Forest, 7-9 the Swamp, and so on. The third wave of each biome is led by its boss. Eikthyr and
@@ -172,11 +182,12 @@ spend, a yellow line says how many and which key opens the perk panel.
 **The score.** When the run ends, a score screen shows the waves beaten, the kills, the time,
 and each fighter's kills, damage and deaths. Each arena keeps its best wave and who reached it,
 and the score screen tells you when you beat it. Only a run that started at wave 1 and skipped
-no wave can set the record. `arena score` brings the screen back.
+no wave can set the record. Every player can close it with Left Shift (after its first second)
+or wait 30 s for it to go; `arena score` brings it back.
 
 **Dropped out?** If your game crashes or you lose your connection mid-run, come back into the
-world and you're taken back into the run, at your own station. Any gear you had from the run
-is gone, but your station restocks every round.
+world and you're taken back into the run, in the armory. Any gear you had from the run
+is gone, but your wardrobe restocks every round.
 
 **Your gear and skills.** When a run starts, everything you carry and your skills are put
 aside, saved with your character. You go in empty-handed and fight with what the armory hands
@@ -191,8 +202,8 @@ one for the whole run (P brings the panel back, or type `arena path warrior|arch
 bell waits until you've chosen; whoever hasn't by the 10-second warning is a Warrior.
 
 - **Warrior:** each biome's heaviest armor, its melee weapons and a shield or two.
-- **Archer:** each biome's bow, a knife or spear, lighter armor, and arrows at your station every wave.
-- **Mage:** a staff from the very first wave, robes and a knife, and eitr food at your station every
+- **Archer:** each biome's bow, a knife or spear, lighter armor, and arrows in your wardrobe every wave.
+- **Mage:** a staff from the very first wave, robes and a knife, and eitr food in your wardrobe every
   wave. Each biome rolls your staff's element: fire, frost or poison.
 
 Your path's perks come up three times as often as any other of their tier, and each path has three
@@ -235,7 +246,9 @@ knocked down again for a few seconds, and bosses take longer.
 **Curses.** From wave 2 on, every wave is also cursed (by default), and a third of them get a
 second curse. The harpoon and the curses are rolled apart, so a wave can
 be both. You're told at the start of the intermission before it, and the curse lifts when the
-wave is beaten.
+wave is beaten. The four signs inside the armory gate explain them: how curses come and the
+challenge vote, then the weather and world curses, the fighter curses and the Horde curses, each
+with the coming wave's marked.
 
 | Curse | What happens |
 | --- | --- |
@@ -245,7 +258,7 @@ wave is beaten.
 | Drunk | Your walk wobbles from side to side. |
 | Butterfingers | Every 12 to 25 seconds you drop the weapon in your hands. Pick it up quick. |
 | Ice Rink | Everyone slides: slow to get going, slow to stop. Let go from a jog and you glide about 7 m. |
-| Moon Gravity | Slow falls and high jumps, with no fall damage. |
+| Moon Gravity | Slow falls and high jumps, with no fall damage. The lift stops 4 m below the top of the walls. |
 | Yeet | Every hit pushes four times as hard and lifts its target off the ground. Monsters too. |
 | Delicious | One fighter smells delicious and every monster goes for them. When they fall, it's the next one's turn. |
 | Musical Chairs | Every 30 seconds the fighters in the arena swap places. You get a 5-second warning. |
@@ -371,13 +384,14 @@ would have earned. `arena perks` lists yours and what's on offer, and `arena per
 
 **Traps.** From wave 2 on, the arena has traps, and they hurt monsters as much as fighters.
 Every wave has two spike strips across the paths from the pens to the middle. Each wave also
-gets fire vents and sweeping logs: one at first, then one more every three waves, up to four.
+gets fire vents, sweeping logs and lava pools: one at first, then one more every three waves, up to four.
 
 | Trap | What it does | How to handle it |
 | --- | --- | --- |
 | Spike strip | Stabs whatever stands on it, once a second. | Jump over it, or lead monsters across it. |
 | Fire vent | Smoulders for two seconds, then flares for two. Anything in the flames burns. | Step out when it smokes. |
 | Sweeping log | A log on a post that turns at knee height and knocks down whatever it hits. | Jump it, or roll through it. |
+| Lava pool | A pool of the black forge's lava, 4.4 m across, that burns whatever stands in it twice a second. | Go round it, and lead monsters through it. |
 
 A wave's traps appear, harmless, at the start of the break before it, so you can plan around
 them. They switch on three seconds after the wave starts and go when it ends. Bosses take half
@@ -405,26 +419,28 @@ round. Eat one to throw up your food, then eat something better from the table.
 
 **The armory** restocks before every wave, one set per player:
 
-- **Gear** for your path, on your station: all of a biome's at once, before its first wave
+- **Gear** for your path, in your wardrobe: all of a biome's at once, before its first wave
   (waves 1-3 are the Meadows, and all its gear comes before wave 1; waves 4-6 the Black Forest,
-  and all of it comes before wave 4). It goes on up to the Deep North's gold. Gear you leave on
-  a stand is replaced when the next biome's comes.
+  and all of it comes before wave 4). It goes on up to the Deep North's gold. Whatever you
+  leave in your wardrobe stays there: put what you've outgrown in your obliterator and use it.
+  If your wardrobe is full, the rest goes on the floor in front of it, and is cleared away at
+  the next restock.
 - **Staves** for mages from wave 1. Before the Mistlands they're the arena's own: the Staff of
   Cinders (fire, a lesser Staff of Embers), the Staff of Rime (frost, a lesser Staff of Frost) and
   the Staff of Venom (poison). They start at a fifth of the real thing's damage and gain a star
   (+15%) each biome, so they're about as strong by the Mistlands; they cost 40% less eitr and
   don't wear out. From the Mistlands on, mages get the biome's own staves as well.
 - **Arrows**, 40 a round, for archers.
-- **Eitr food** for mages: two eitr foods at your station every round, from wave 1 (the
+- **Eitr food** for mages: two eitr foods in your wardrobe every round, from wave 1 (the
   Mistlands' lightest before then: stuffed mushrooms, porridge, aspic).
 - **The table:** three different foods from the current biome for each player, a healing mead
   each, and sometimes a bonus mead.
 - **Meads against the boss:** before Bonemass's wave, everyone gets a Poison Resistance mead.
   Before Yagluth's and Fader's, everyone gets a Fire Resistance barley wine. In the two waves
   before each of those, there's a 50% chance of them too. You're told when they're on the table.
-- **Spoils**, after every beaten wave: two random extras per fighter in the chest. They are
-  the biome's other armor sets (berserker, root, fenris, lox, eitr-weave...), odd weapons,
-  bombs, arrows and meads, or a 2-3 star copy of the biome's gear. First come, first served.
+- **Spoils**, after every beaten wave: two random extras in every player's wardrobe, the same
+  number each. They are the biome's other armor sets (berserker, root, fenris, lox,
+  eitr-weave...), odd weapons, bombs, arrows and meads, or a 2-3 star copy of the biome's gear.
 - **Repairs:** the workbench, forge, black forge and galdr table work at full level with no
   roof or fire, and every piece of armory gear can be repaired at one of them.
 - **Upgrades for coins:** in a run, the Upgrade tab at those stations costs coins instead of
@@ -441,17 +457,17 @@ world.
 ## Bots
 
 No friends online? `arena bots 3` before `arena start` adds three AI Vikings to the run. Each
-one takes a gear station of its own and the waves are sized as if three more players had
+one takes a locker of its own and the waves are sized as if three more players had
 joined, so it's a way to try a bigger fight alone or fill out a small group.
 
-- Bots are warriors. They wear their station's gear as it's handed out (their station stays
-  empty) and fight the wave alongside you. Between waves they wait at their station.
+- Bots are warriors. They wear their gear as it's handed out (their wardrobe stays empty) and
+  fight the wave alongside you. Between waves they wait in the armory.
 - A bot that falls is back at the next intermission, healed and re-geared.
 - Bots can't block, dodge or drink meads, so they're given more health than a player and take
   half damage from monsters (`5 - Bots / BotDamageTaken`). You and your bots can't hurt each
   other.
-- The armory has one station per fighter, so with the default 4 stations that's you and up
-  to three bots. `arena bots 0` turns them off; the count resets when you restart the game.
+- The armory has one locker per fighter, so with the default 10 lockers that's you and up
+  to nine bots. `arena bots 0` turns them off; the count resets when you restart the game.
 
 ## Installing
 
@@ -494,7 +510,7 @@ Open the console with F5 (start Valheim with `-console` to enable it).
 | `arena bots [count]` | Sets how many bots join the next run, or shows the count. Host only. |
 | `arena chain [none]` | Harpoons the next wave whatever the odds, or keeps the harpoon off it. Works before a run, during a wave or in the break before the wave. Host only. |
 | `arena curse [name\|random\|none]` | Curses the next wave whatever the odds (run it twice for two curses), picks a random curse, or keeps the curses off it (`none`, then a name, gives only that curse). Works before a run, during a wave or in the break before the wave. On its own it lists the curses and the odds. Host only. |
-| `arena trap [spikes\|vent\|log\|random\|none]` | Adds a trap to the next wave (run it again for more), picks a random one, or keeps the dice's traps off it. In the break before a wave, it changes that wave's traps straight away. On its own it lists the traps and how many come. Host only. |
+| `arena trap [spikes\|vent\|log\|lava\|random\|none]` | Adds a trap to the next wave (run it again for more), picks a random one, or keeps the dice's traps off it. In the break before a wave, it changes that wave's traps straight away. On its own it lists the traps and how many come. Host only. |
 | `arena restore` | Gives back the gear and skills a run put aside, if they didn't come back on their own. |
 | `arena plan [wave] [easy\|normal\|hard]` | Shows what a wave would bring and in how many groups, and the gear handed out before it. |
 | `arena items [filter]` | Lists item names and types, and any armory item the game doesn't have. |
@@ -504,14 +520,14 @@ Open the console with F5 (start Valheim with `-console` to enable it).
 
 `BepInEx/config/com.valhallagauntlet.valheim.cfg`. The host's values apply to everyone, and
 only admins can change them in game. The `11 - Sound` settings, `12 - Perks / PerkKey` and
-`15 - Ultimates / UltimateKey` are the exception: each player chooses their own, and they are
-not synced from the host.
+`15 - Ultimates / UltimateKey` and `16 - Score screen / CloseKey` are the exception: each player
+chooses their own, and they are not synced from the host.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| `1 - Arena / WallSegments` | 6 | 4 m wall pieces per side of the octagon (6 makes it about 58 m across). |
-| `1 - Arena / WallRows` | 4 | Wall height in 2 m rows. |
-| `1 - Arena / Stations` | 4 | Gear stations in the armory, so the most players a run supports. |
+| `1 - Arena / WallSegments` | 6 | 4 m wall pieces per side of the octagon, 6 to 12 (6 makes it about 58 m across). |
+| `1 - Arena / WallRows` | 6 | Wall height in 2 m rows, 5 to 10. 6 is 12 m, too high to jump out of under Moon Gravity. |
+| `1 - Arena / Stations` | 10 | Lockers in the armory (a wardrobe and an obliterator each), so the most players a run supports, up to 10. |
 | `2 - Waves / WavesPerTier` | 3 | Waves in each biome before the next biome's monsters and gear. |
 | `2 - Waves / BossWaves` | true | The last wave of each biome is led by its boss. |
 | `2 - Waves / TwinBossChance` | 0.25 | Chance of two copies of the boss sharing the usual starting health and boss budget. 0 disables; 1 guarantees twins when two fit. |
@@ -537,11 +553,11 @@ not synced from the host.
 | `3 - Timing / WipeGraceSeconds` | 10 | Seconds with nobody alive in the arena before the run ends. Fighters outside the walls are warned. |
 | `3 - Timing / ReadySeconds` | 5 | Countdown once every living player has rung the ready bell; never lengthens a shorter countdown. |
 | `4 - Armory / FoodsPerPlayer` | 3 | Different foods on the table per player. |
-| `4 - Armory / EitrFoodsPerPlayer` | 2 | Different eitr foods at each mage's station every round, on top of the food on the table. |
+| `4 - Armory / EitrFoodsPerPlayer` | 2 | Different eitr foods in each mage's wardrobe every round, on top of the food on the table. |
 | `4 - Armory / ExtraMeadChance` | 0.35 | Chance per player of a bonus mead. |
 | `4 - Armory / BossMeadChance` | 0.5 | Chance of the mead against Bonemass, Yagluth or Fader in each of the two waves before theirs. Before the boss's own wave it's always there. |
-| `4 - Armory / Arrows` | 40 | Arrows per station each round, once a bow has been handed out. |
-| `4 - Armory / SpoilsPerPlayer` | 2 | Random extras per fighter in the spoils chest after every beaten wave. |
+| `4 - Armory / Arrows` | 40 | Arrows in each archer's wardrobe every round, once a bow has been handed out. |
+| `4 - Armory / SpoilsPerPlayer` | 2 | Random extras in every player's wardrobe after every beaten wave, the same number each. |
 | `4 - Armory / UpgradeCoins` | 5 | Coins an upgrade costs at the armory's stations in a run: this for 2 stars, twice it for 3, three times for 4. 0: the usual materials. |
 | `4 - Armory / CreatureLoot` | false | Monsters drop their usual loot. |
 | `5 - Bots / BotDamageTaken` | 0.5 | Share of the damage bots take from monsters. Raise it to make them more fragile. |
@@ -582,14 +598,16 @@ not synced from the host.
 | `13 - Traps / Traps` | true | Traps in the arena. False: none, though `arena trap <name>` still adds one. |
 | `13 - Traps / FirstTrapWave` | 2 | The first wave with traps. |
 | `13 - Traps / SpikeStrips` | 2 | Spike strips on every wave from `FirstTrapWave` (0 to 4). |
-| `13 - Traps / MaxTraps` | 4 | Most fire vents and sweeping logs on a wave (0 to 8). 0 leaves only the spike strips. |
-| `13 - Traps / MoreTrapsEvery` | 3 | Waves between one more fire vent or sweeping log and the next. |
+| `13 - Traps / MaxTraps` | 4 | Most fire vents, sweeping logs and lava pools on a wave (0 to 8). 0 leaves only the spike strips. |
+| `13 - Traps / MoreTrapsEvery` | 3 | Waves between one more fire vent, sweeping log or lava pool and the next. |
+| `13 - Traps / LavaPools` | true | Lava pools among the traps the dice pick. False: only vents and logs, though `arena trap lava` still adds one. |
 | `13 - Traps / TrapDamage` | 1 | Multiplies trap damage, which grows with the wave's biome (0 to 5). 0 makes the traps harmless. |
 | `14 - Monster traits / Chance` | 0.2 | Chance that a non-boss wave monster gets a random trait (Fast, Armored, Explosive or Vampiric). 0 turns random traits off; the Horde curses still work. |
 | `14 - Monster traits / FirstWave` | 4 | The first wave with random traits. The Horde curses can bring traits earlier. |
 | `15 - Ultimates / Ultimates` | true | Ultimates: a big move each player chooses once and uses once a wave. False turns them off. |
 | `15 - Ultimates / FirstWave` | 10 | The first wave ultimates can be used in; they're chosen in the break before it. |
 | `15 - Ultimates / UltimateKey` | R | Unleashes your ultimate in the fight. In the arena it takes the key over from the game. Local to your game. |
+| `16 - Score screen / CloseKey` | LeftShift | Closes the score screen at the end of a run, after its first second. Local to your game. |
 
 ## License
 

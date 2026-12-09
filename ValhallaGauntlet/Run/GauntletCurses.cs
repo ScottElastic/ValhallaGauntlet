@@ -66,6 +66,18 @@ namespace ValhallaGauntlet.Run
             _ => "",
         };
 
+        /// <summary>
+        /// What sort of curse it is, for the signs by the rune stone (<see cref="Arena.ArenaSigns"/>):
+        /// 0 the weather and the world, 1 the fighters, 2 the monsters.
+        /// </summary>
+        public static int Kind(Curse curse) => curse switch
+        {
+            Curse.Blizzard or Curse.Rain or Curse.Blackout or Curse.Gale or Curse.MoonGravity or Curse.IceRink or
+                Curse.FloorIsLava or Curse.Mirror => 0,
+            Curse.FastHorde or Curse.ArmoredHorde or Curse.ExplosiveHorde or Curse.VampiricHorde => 2,
+            _ => 1,
+        };
+
         /// <summary>Curses that take two fighters (bots count): someone to pick between, to swap with.</summary>
         public static bool NeedsTwo(Curse curse) => curse is Curse.Delicious or Curse.MusicalChairs;
 

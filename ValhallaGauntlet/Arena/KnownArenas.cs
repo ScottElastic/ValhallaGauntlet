@@ -13,8 +13,8 @@ namespace ValhallaGauntlet.Arena
     /// </summary>
     internal static class KnownArenas
     {
-        /// <summary>No point of an arena is further than this from its table, which stands in the armory.</summary>
-        private const float TableReach = 90f;
+        /// <summary>No point of an arena is further than this from its table, which stands in the armory (the biggest arena reaches about 140 m).</summary>
+        private const float TableReach = 160f;
 
         private const float RefreshSeconds = 5f;
 

@@ -10,8 +10,9 @@ namespace ValhallaGauntlet.Run
     /// What the traps look like, on every game: copies of the game's own pieces with everything but
     /// their looks taken out (no colliders, no network, no damage or warmth of their own), so they're
     /// only pictures, and <see cref="TrapEffects"/> does the hurting. A spike strip is a row of
-    /// sharpened stakes, a fire vent an iron fire pit whose fire smoulders, then flares, and a
-    /// sweeping log a log turning on a post. They aren't networked: every game builds its own from
+    /// sharpened stakes, a fire vent an iron fire pit whose fire smoulders, then flares, a
+    /// sweeping log a log turning on a post, and a lava pool a disc of the black forge's lava in a
+    /// ring of stone, bubbling and glowing. They aren't networked: every game builds its own from
     /// what the host says. If a piece is missing, plain shapes stand in. Only a sweeping log's post is
     /// solid: you go round it.
     /// </summary>
@@ -22,6 +23,10 @@ namespace ValhallaGauntlet.Run
         private static readonly string[] PostTemplates = { "wood_pole_log", "wood_pole2" };
         private static readonly string[] VentTemplates = { "fire_pit_iron", "fire_pit", "piece_brazierfloor01" };
         private const string StoneTemplate = "stone_wall_1x1";
+
+        /// <summary>The black forge (from the Mistlands) has a pool of lava in it: the lava pools are made of that.</summary>
+        private const string LavaTemplate = "blackforge";
+        private static readonly string[] BubbleTemplates = { "fx_lavabubbling" };
         private const string FireName = "trap_fire";
 
         /// <summary>A fire vent's pit, across.</summary>
@@ -38,7 +43,10 @@ namespace ValhallaGauntlet.Run
         /// <summary>Inactive, so nothing under it wakes up: the templates.</summary>
         private static GameObject holder;
 
-        private static Template stakes, log, post, vent, cube, cylinder;
+        private static Template stakes, log, post, vent, cube, cylinder, bubbles;
+
+        /// <summary>The black forge's lava, and the copy of it a pool wears; null if there's no black forge.</summary>
+        private static Material lavaMaterial, poolMaterial;
 
         private sealed class Template
         {
@@ -65,12 +73,15 @@ namespace ValhallaGauntlet.Run
             log = Copy("log", LogTemplates);
             post = Copy("post", PostTemplates);
             vent = Copy("vent", VentTemplates, GatherFire);
+            bubbles = Copy("bubbles", BubbleTemplates, LoopParticles);
+            lavaMaterial = LavaMaterial();
 
             var missing = new List<string>();
             if (stakes == null) missing.Add("stakes");
             if (log == null) missing.Add("log");
             if (post == null) missing.Add("post");
             if (vent == null) missing.Add("fire pit");
+            if (lavaMaterial == null) missing.Add("black forge lava");
             if (missing.Count > 0)
                 Jotunn.Logger.LogWarning($"No {string.Join(", ", missing.ToArray())} to make traps from; plain shapes stand in.");
         }
@@ -116,6 +127,42 @@ namespace ValhallaGauntlet.Run
             GameObject wall = PrefabManager.Instance.GetPrefab(StoneTemplate);
             Renderer renderer = wall ? wall.GetComponentInChildren<MeshRenderer>(true) : null;
             return renderer ? renderer.sharedMaterial : null;
+        }
+
+        /// <summary>The lava in the black forge: the first of its materials named for lava, or null.</summary>
+        private static Material LavaMaterial()
+        {
+            GameObject forge = PrefabManager.Instance.GetPrefab(LavaTemplate);
+            if (!forge) return null;
+            foreach (Renderer renderer in forge.GetComponentsInChildren<Renderer>(true))
+            {
+                foreach (Material material in renderer.sharedMaterials)
+                {
+                    if (material && material.name.IndexOf("lava", StringComparison.OrdinalIgnoreCase) >= 0) return material;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>The forge's lava for a pool, its texture tiled for the size, or null.</summary>
+        private static Material PoolMaterial()
+        {
+            if (poolMaterial || !lavaMaterial) return poolMaterial;
+            poolMaterial = new Material(lavaMaterial) { name = "trap_lava" };
+            if (poolMaterial.HasProperty("_MainTex")) poolMaterial.mainTextureScale = Vector2.one * 2f;
+            return poolMaterial;
+        }
+
+        /// <summary>Bubbling that goes on as long as the pool is there.</summary>
+        private static void LoopParticles(GameObject effect)
+        {
+            foreach (ParticleSystem particles in effect.GetComponentsInChildren<ParticleSystem>(true))
+            {
+                ParticleSystem.MainModule main = particles.main;
+                main.loop = true;
+                main.playOnAwake = true;
+            }
         }
 
         /// <summary>
@@ -247,6 +294,9 @@ namespace ValhallaGauntlet.Run
                 case TrapKind.FireVent:
                     BuildVent(trap, root.transform);
                     break;
+                case TrapKind.Lava:
+                    BuildLava(root.transform);
+                    break;
                 default:
                     BuildSweeper(trap, root.transform);
                     break;
@@ -320,6 +370,46 @@ namespace ValhallaGauntlet.Run
             }
 
             trap.FireScale = trap.Fire.transform.localScale;
+        }
+
+        /// <summary>
+        /// A disc of the black forge's lava a hand above the floor, in a ring of stone, with lava
+        /// bubbling in it if the game has the bubbles, and a glow. Without the forge's lava, an
+        /// orange disc stands in.
+        /// </summary>
+        private static void BuildLava(Transform root)
+        {
+            const float radius = TrapPlan.LavaRadius;
+            Place(cylinder, root, new Vector3(0f, 0.04f, 0f), new Vector3(2f * radius + 0.5f, 0.08f, 2f * radius + 0.5f), keepUp: true);
+            GameObject pool = Place(cylinder, root, new Vector3(0f, 0.06f, 0f), new Vector3(2f * radius, 0.08f, 2f * radius), keepUp: true);
+            Renderer renderer = pool.GetComponent<Renderer>();
+            if (renderer)
+            {
+                Material lava = PoolMaterial();
+                if (lava) renderer.sharedMaterial = lava;
+                else renderer.material.color = new Color(1f, 0.35f, 0.05f);
+            }
+
+            if (bubbles != null)
+            {
+                for (int i = 0; i < 4; i++)
+                {
+                    GameObject bubbling = Object.Instantiate(bubbles.Prefab, root, false);
+                    bubbling.SetActive(true);
+                    Vector3 at = i == 0 ? Vector3.zero : Quaternion.Euler(0f, 120f * i, 0f) * Vector3.forward * (radius * 0.55f);
+                    bubbling.transform.localPosition = at + Vector3.up * 0.1f;
+                }
+            }
+
+            var glow = new GameObject("lava_glow");
+            glow.transform.SetParent(root, false);
+            glow.transform.localPosition = new Vector3(0f, 0.8f, 0f);
+            Light light = glow.AddComponent<Light>();
+            light.type = LightType.Point;
+            light.color = new Color(1f, 0.45f, 0.15f);
+            light.range = 2f * radius + 2f;
+            light.intensity = 1.6f;
+            light.shadows = LightShadows.None;
         }
 
         /// <summary>A post, and a log across it at <see cref="TrapPlan.BeamHeight"/>, reaching out both ways, that turns on it.</summary>

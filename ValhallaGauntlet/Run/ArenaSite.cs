@@ -6,7 +6,7 @@ namespace ValhallaGauntlet.Run
 {
     /// <summary>
     /// A built arena in the world: its layout, recomputed from the settings stored on its table,
-    /// and the pieces a run works with (the gate and the gear stations).
+    /// and the pieces a run works with (the gate and the lockers).
     /// </summary>
     internal sealed class ArenaSite
     {
@@ -17,12 +17,19 @@ namespace ValhallaGauntlet.Run
 
         public readonly Quaternion Facing;
 
-        private ArenaSite(ArenaLayout layout, Vector3 center, float yaw)
+        /// <summary>The <see cref="ArenaLayout.Version"/> it was built to (0: before there was one). An older one needs 'arena rebuild'.</summary>
+        public readonly int LayoutVersion;
+
+        private ArenaSite(ArenaLayout layout, Vector3 center, float yaw, int layoutVersion)
         {
             Layout = layout;
             Center = center;
             Facing = Quaternion.Euler(0f, yaw, 0f);
+            LayoutVersion = layoutVersion;
         }
+
+        /// <summary>Built to the current layout: a run can use it.</summary>
+        public bool UpToDate => LayoutVersion >= ArenaLayout.Version;
 
         /// <summary>The arena whose table is within <see cref="ArenaBuilder.SearchRadius"/> of a point, or null.</summary>
         public static ArenaSite Find(Vector3 near) => FromTable(ArenaBuilder.FindTable(near, out _));
@@ -37,7 +44,7 @@ namespace ValhallaGauntlet.Run
             var layout = new ArenaLayout(zdo.GetInt(ArenaPieces.SegmentsKey), zdo.GetInt(ArenaPieces.RowsKey),
                 zdo.GetInt(ArenaPieces.StationsKey));
             return new ArenaSite(layout, zdo.GetVec3(ArenaPieces.CenterKey, table.transform.position),
-                zdo.GetFloat(ArenaPieces.YawKey));
+                zdo.GetFloat(ArenaPieces.YawKey), zdo.GetInt(ArenaPieces.LayoutKey));
         }
 
         public Vector3 ToWorld(Vector3 local) => Center + Facing * local;
@@ -97,11 +104,13 @@ namespace ValhallaGauntlet.Run
 
         public ZNetView FindTable() => Find(ArenaLayout.RoleTable);
 
-        public ArmorStand FindArmorStand(Dictionary<string, ZNetView> roles, int station) =>
-            roles.TryGetValue($"{ArenaLayout.RoleArmorStand}:{station}", out ZNetView v) && v ? v.GetComponent<ArmorStand>() : null;
+        /// <summary>A station's wardrobe (or the chest that stands in for one), if it's loaded.</summary>
+        public Container FindWardrobe(Dictionary<string, ZNetView> roles, int station) =>
+            roles.TryGetValue($"{ArenaLayout.RoleWardrobe}:{station}", out ZNetView v) && v ? v.GetComponentInChildren<Container>() : null;
 
-        public ItemStand FindItemStand(Dictionary<string, ZNetView> roles, int station, int slot) =>
-            roles.TryGetValue($"{ArenaLayout.RoleItemStand}:{station}:{slot}", out ZNetView v) && v ? v.GetComponentInChildren<ItemStand>() : null;
+        /// <summary>A station's obliterator, if it's loaded.</summary>
+        public ZNetView FindObliterator(Dictionary<string, ZNetView> roles, int station) =>
+            roles.TryGetValue($"{ArenaLayout.RoleObliterator}:{station}", out ZNetView v) && v ? v : null;
 
         /// <summary>The armory gate, if it's loaded.</summary>
         public Door FindGate()

@@ -128,23 +128,31 @@ namespace ValhallaGauntlet
         public static ConfigEntry<int> FirstUltimateWave;
         public static ConfigEntry<KeyboardShortcut> UltimateKey;
 
+        // 16 - Score screen
+        /// <summary>Each player's own key for closing the score screen; not synced.</summary>
+        public static ConfigEntry<KeyboardShortcut> ScoreKey;
+
         // 13 - Traps
         public static ConfigEntry<bool> Traps;
         public static ConfigEntry<int> FirstTrapWave;
         public static ConfigEntry<int> SpikeStrips;
         public static ConfigEntry<int> MaxTraps;
         public static ConfigEntry<int> MoreTrapsEvery;
+        public static ConfigEntry<bool> LavaPools;
         public static ConfigEntry<float> TrapDamage;
 
         public static void Bind(ConfigFile cfg)
         {
             const string arena = "1 - Arena";
-            WallSegments = Synced(cfg, arena, "WallSegments", 6, new AcceptableValueRange<int>(4, 12),
-                "4 m wall pieces per side of the octagon (odd numbers round up). 6 makes an arena about 58 m across. Applies to the next 'arena build'.");
-            WallRows = Synced(cfg, arena, "WallRows", 4, new AcceptableValueRange<int>(3, 8),
-                "Height of the arena walls in 2 m rows. Applies to the next 'arena build'.");
-            Stations = Synced(cfg, arena, "Stations", 4, new AcceptableValueRange<int>(1, ArenaLayout.MaxStations),
-                "Gear stations in the armory: one per player, so this is the most players a run supports. Applies to the next 'arena build'.");
+            WallSegments = Synced(cfg, arena, "WallSegments", 6, new AcceptableValueRange<int>(6, 12),
+                "4 m wall pieces per side of the octagon (odd numbers round up). 6 makes an arena about 58 m across, " +
+                "and is the least the armory fits behind. Applies to the next 'arena build' or 'arena rebuild'.");
+            WallRows = Synced(cfg, arena, "WallRows", 6, new AcceptableValueRange<int>(5, 10),
+                "Height of the arena walls in 2 m rows: 6 is 12 m, too high to jump out of even under Moon Gravity. " +
+                "Applies to the next 'arena build' or 'arena rebuild'.");
+            Stations = Synced(cfg, arena, "Stations", ArenaLayout.MaxStations, new AcceptableValueRange<int>(1, ArenaLayout.MaxStations),
+                "Lockers in the armory, each a wardrobe and an obliterator for one player: this is the most players a run " +
+                "supports. Applies to the next 'arena build' or 'arena rebuild'.");
 
             const string waves = "2 - Waves";
             MonsterTraitChance = Synced(cfg, "14 - Monster traits", "Chance", 0.2f, new AcceptableValueRange<float>(0f, 1f),
@@ -217,7 +225,7 @@ namespace ValhallaGauntlet
             FoodsPerPlayer = Synced(cfg, armory, "FoodsPerPlayer", 3, new AcceptableValueRange<int>(0, 3),
                 "Different foods on the table per player each intermission.");
             EitrFoodsPerPlayer = Synced(cfg, armory, "EitrFoodsPerPlayer", 2, new AcceptableValueRange<int>(0, 3),
-                "Different eitr foods at each mage's station every intermission, on top of the food on the table, for their staff.");
+                "Different eitr foods in each mage's wardrobe every intermission, on top of the food on the table, for their staff.");
             ExtraMeadChance = Synced(cfg, armory, "ExtraMeadChance", 0.35f, new AcceptableValueRange<float>(0f, 1f),
                 "Chance per player of a bonus mead (stamina, resistance...) on top of the healing mead.");
             BossMeadChance = Synced(cfg, armory, "BossMeadChance", 0.5f, new AcceptableValueRange<float>(0f, 1f),
@@ -225,13 +233,13 @@ namespace ValhallaGauntlet
                 "Resistance for Bonemass, Fire Resistance barley wine for Yagluth and Fader. It's always there before the " +
                 "boss's own wave. This is the chance of it before each of the two waves leading up to it.");
             Arrows = Synced(cfg, armory, "Arrows", 40, new AcceptableValueRange<int>(0, 100),
-                "Arrows per station each intermission, once the armory has handed out a bow.");
+                "Arrows in each archer's wardrobe every intermission, once the armory has handed out a bow.");
             UpgradeCoins = Synced(cfg, armory, "UpgradeCoins", 5, new AcceptableValueRange<int>(0, 100),
                 "During a run, upgrading gear at the armory's stations costs coins instead of materials: this many for " +
                 "2 stars, twice as many for 3, three times for 4. Coins come from the Golden Fuling and the curse " +
                 "challenge, and keep until spent. 0: upgrades cost the usual materials.");
             SpoilsPerPlayer = Synced(cfg, armory, "SpoilsPerPlayer", 2, new AcceptableValueRange<int>(0, 10),
-                "Random extras per fighter in the armory's spoils chest after every beaten wave: the biome's other armor sets, " +
+                "Random extras in every player's wardrobe after every beaten wave, the same number each: the biome's other armor sets, " +
                 "odd weapons, bombs, arrows and meads, or a 2-3 star copy of the biome's gear.");
             CreatureLoot = Synced(cfg, armory, "CreatureLoot", false, null,
                 "Creatures drop their usual loot. Off by default: the armory provides.");
@@ -287,7 +295,7 @@ namespace ValhallaGauntlet
             CurseVote = Synced(cfg, curses, "CurseVote", true, null,
                 "The curse challenge: between waves, one more curse is offered on top of the coming wave's own. The " +
                 "fighters vote at the rune stone; if more than half of the players alive at the arena vote for it before " +
-                "the wave starts, the wave gets it, and beating the wave puts extra treasure in the spoils chest. " +
+                "the wave starts, the wave gets it, and beating the wave pays out coins and perk picks. " +
                 "Not voting counts as no, so nobody is cursed without agreeing to it.");
             CurseVoteFirstWave = Synced(cfg, curses, "CurseVoteFirstWave", 2, new AcceptableValueRange<int>(1, 100),
                 "The first wave the curse challenge is offered for.");
@@ -370,10 +378,14 @@ namespace ValhallaGauntlet
                 "Unleashes your ultimate, once a wave, in the fight. In the arena it takes the key over from the game " +
                 "(R normally puts your weapons away); anywhere else the key works as usual. Only your own game.");
 
+            ScoreKey = cfg.Bind("16 - Score screen", "CloseKey", new KeyboardShortcut(UnityEngine.KeyCode.LeftShift),
+                "Closes the score screen at the end of a run (after its first second, so a sprint as the run ends doesn't " +
+                "close it unseen). 'arena score' in the console shows it again. Only your own game.");
+
             const string traps = "13 - Traps";
             Traps = Synced(cfg, traps, "Traps", true, null,
                 "Traps in the arena, which hurt monsters and fighters alike: spike strips across the paths from the pens, " +
-                "and fire vents and sweeping logs that turn up as the waves go on. A wave's traps show, harmless, through " +
+                "and fire vents, sweeping logs and lava pools that turn up as the waves go on. A wave's traps show, harmless, through " +
                 "the break before it, and work from a few seconds after it starts. Off: no traps, though 'arena trap <name>' " +
                 "still puts one in.");
             FirstTrapWave = Synced(cfg, traps, "FirstTrapWave", 2, new AcceptableValueRange<int>(1, 100),
@@ -382,10 +394,13 @@ namespace ValhallaGauntlet
                 "Spike strips on every wave from FirstTrapWave, across the paths from the pens to the middle. They stab " +
                 "whatever stands on them, once a second; jump them, or lead monsters over them.");
             MaxTraps = Synced(cfg, traps, "MaxTraps", 4, new AcceptableValueRange<int>(0, 8),
-                "Most fire vents and sweeping logs on a wave. The first wave with traps gets one, and one more comes " +
+                "Most fire vents, sweeping logs and lava pools on a wave. The first wave with traps gets one, and one more comes " +
                 "every MoreTrapsEvery waves. 0: only the spike strips.");
             MoreTrapsEvery = Synced(cfg, traps, "MoreTrapsEvery", 3, new AcceptableValueRange<int>(1, 20),
-                "Waves between one more fire vent or sweeping log and the next.");
+                "Waves between one more fire vent, sweeping log or lava pool and the next.");
+            LavaPools = Synced(cfg, traps, "LavaPools", true, null,
+                "Lava pools among the traps the dice pick: a disc of the black forge's lava that burns whatever walks in. " +
+                "Off: only fire vents and sweeping logs, though 'arena trap lava' still puts one in.");
             TrapDamage = Synced(cfg, traps, "TrapDamage", 1f, new AcceptableValueRange<float>(0f, 5f),
                 "How hard the traps hit, times their usual damage (which grows with the wave's biome). Bosses take half. " +
                 "0: the traps are only for show.");
@@ -398,6 +413,7 @@ namespace ValhallaGauntlet
             SpikeStrips = SpikeStrips.Value,
             MaxTraps = MaxTraps.Value,
             MoreEvery = MoreTrapsEvery.Value,
+            NoLava = !LavaPools.Value,
         };
 
         /// <summary>What a curse does, for its line in the config file.</summary>

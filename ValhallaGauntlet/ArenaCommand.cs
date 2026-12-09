@@ -235,6 +235,15 @@ namespace ValhallaGauntlet
         /// <summary>Collider bounds of a prefab in its own space, without instantiating it.</summary>
         internal static string DescribeBounds(GameObject prefab)
         {
+            Bounds? total = ColliderBounds(prefab);
+            if (total == null) return "no colliders";
+            Bounds t = total.Value;
+            return $"{V(t.min)}..{V(t.max)} size {V(t.size)}";
+        }
+
+        /// <summary>The box round a prefab's solid colliders, in its own space, without instantiating it; null if it has none.</summary>
+        internal static Bounds? ColliderBounds(GameObject prefab)
+        {
             Bounds? total = null;
             Matrix4x4 toRoot = prefab.transform.worldToLocalMatrix;
             foreach (Collider collider in prefab.GetComponentsInChildren<Collider>(true))
@@ -249,6 +258,16 @@ namespace ValhallaGauntlet
                     case MeshCollider mesh when mesh.sharedMesh:
                         local = mesh.sharedMesh.bounds;
                         break;
+                    case SphereCollider sphere:
+                        local = new Bounds(sphere.center, Vector3.one * (2f * sphere.radius));
+                        break;
+                    case CapsuleCollider capsule:
+                    {
+                        Vector3 size = Vector3.one * (2f * capsule.radius);
+                        size[Mathf.Clamp(capsule.direction, 0, 2)] = Mathf.Max(capsule.height, 2f * capsule.radius);
+                        local = new Bounds(capsule.center, size);
+                        break;
+                    }
                     default:
                         continue;
                 }
@@ -267,9 +286,7 @@ namespace ValhallaGauntlet
                 }
             }
 
-            if (total == null) return "no colliders";
-            Bounds t = total.Value;
-            return $"{V(t.min)}..{V(t.max)} size {V(t.size)}";
+            return total;
         }
 
         private static IEnumerable<Vector3> Corners(Bounds b)

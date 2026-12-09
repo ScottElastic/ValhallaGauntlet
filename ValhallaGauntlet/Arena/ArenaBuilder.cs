@@ -76,7 +76,8 @@ namespace ValhallaGauntlet.Arena
             }
 
             Print($"Built the arena: {placed} pieces, {2f * layout.Apothem:0} m across, floor at {floor:0.0} m. " +
-                  $"Cleared {cleared} trees, rocks and plants. The armory is straight ahead, through the iron gate.");
+                  $"Cleared {cleared} trees, rocks and plants. The armory is straight ahead, through the iron gate, " +
+                  "and its portal out is upstairs.");
             if (missing.Count > 0)
             {
                 Print($"Missing prefabs (skipped): {string.Join(", ", missing.Distinct())}");
@@ -207,9 +208,15 @@ namespace ValhallaGauntlet.Arena
                 zdo.GetInt(ArenaPieces.StationsKey));
             float distance = Vector3.Distance(player.transform.position, center);
             Print($"Arena centre {center.x:0}, {center.z:0} (floor {center.y:0.0} m), {distance:0} m from you. " +
-                  $"{2f * layout.Apothem:0} m across, walls {2 * layout.Rows} m high, {layout.Stations} gear stations, " +
+                  $"{2f * layout.Apothem:0} m across, walls {2 * layout.Rows} m high, {layout.Stations} lockers, " +
                   $"{layout.SpawnPoints.Count} spawn pens. {count} of its {layout.Pieces.Count} pieces are loaded.");
+            if (zdo.GetInt(ArenaPieces.LayoutKey) < ArenaLayout.Version) Print(OutdatedLayout);
         }
+
+        /// <summary>What a run, and 'arena info', say about an arena built to an older layout.</summary>
+        internal const string OutdatedLayout =
+            "This arena was built by an older version of the mod, before the armory's lockers and upper floor. " +
+            "Type 'arena rebuild' near it to bring it up to date (its records are kept).";
 
         /// <summary>
         /// Finds the floor height and whether the site works: no no-build zone or landmark, no
@@ -366,8 +373,9 @@ namespace ValhallaGauntlet.Arena
                     continue;
                 }
 
-                GameObject piece = Object.Instantiate(prefab, origin + facing * p.Position,
-                    Quaternion.Euler(0f, yaw + p.Yaw, 0f));
+                Quaternion rotation = Quaternion.Euler(0f, yaw + p.Yaw + Turn(prefab), 0f);
+                Vector3 position = origin + facing * p.Position + rotation * Offset(prefab, p.Align);
+                GameObject piece = Object.Instantiate(prefab, position, rotation);
                 ArenaPieces.Tag(piece, p.Role);
                 placed++;
 
@@ -379,11 +387,76 @@ namespace ValhallaGauntlet.Arena
                     zdo.Set(ArenaPieces.SegmentsKey, layout.Segments);
                     zdo.Set(ArenaPieces.RowsKey, layout.Rows);
                     zdo.Set(ArenaPieces.StationsKey, layout.Stations);
+                    zdo.Set(ArenaPieces.LayoutKey, ArenaLayout.Version);
                     Run.GauntletScore.WriteRecords(zdo, records);
                 }
             }
 
             return placed;
+        }
+
+        /// <summary>
+        /// From a placement's position to where its piece's pivot goes, in the piece's own space
+        /// (see <see cref="PieceAlign"/>), from the piece's colliders. Nothing for a piece without any.
+        /// </summary>
+        private static Vector3 Offset(GameObject prefab, PieceAlign align)
+        {
+            if (align == PieceAlign.Pivot) return Vector3.zero;
+            Bounds? found = ArenaCommand.ColliderBounds(prefab);
+            if (!found.HasValue) return Vector3.zero;
+            Bounds b = found.Value;
+            // A couple of centimetres off a wall, so the two don't flicker into each other.
+            float back = align == PieceAlign.Back ? 0.02f - b.min.z : -b.center.z;
+            return new Vector3(-b.center.x, -b.min.y, back);
+        }
+
+        private static readonly Dictionary<string, float> turns = new Dictionary<string, float>();
+
+        /// <summary>
+        /// Degrees a piece is turned by, beyond its placement, to face the way the layout means:
+        /// stairs rise towards their +z, a curse sign is read from its +z. Worked out from the
+        /// prefab, once each.
+        /// </summary>
+        private static float Turn(GameObject prefab)
+        {
+            string name = prefab.name;
+            if (turns.TryGetValue(name, out float turn)) return turn;
+            turn = 0f;
+            if (name == ArenaLayout.Stair && !RisesForward(prefab)) turn = 180f;
+            if (prefab.GetComponentInChildren<Sign>(true) && !ArenaPieces.SignReadsFromFront(prefab)) turn = 180f;
+            turns[name] = turn;
+            if (turn != 0f) Jotunn.Logger.LogInfo($"'{name}' faces the other way from the arena's plan; it's turned round.");
+            return turn;
+        }
+
+        /// <summary>
+        /// Whether a stair rises towards its +z: its upper snap points (where the next piece goes) are
+        /// further along than its lower ones. Without snap points to tell, it's taken to.
+        /// </summary>
+        private static bool RisesForward(GameObject prefab)
+        {
+            Bounds? box = ArenaCommand.ColliderBounds(prefab);
+            float middle = box.HasValue ? box.Value.center.y : 0.5f;
+            float high = 0f, low = 0f;
+            int highs = 0, lows = 0;
+            foreach (Transform t in prefab.GetComponentsInChildren<Transform>(true))
+            {
+                if (t == prefab.transform || !t.CompareTag("snappoint")) continue;
+                Vector3 p = prefab.transform.InverseTransformPoint(t.position);
+                if (p.y > middle)
+                {
+                    high += p.z;
+                    highs++;
+                }
+                else
+                {
+                    low += p.z;
+                    lows++;
+                }
+            }
+
+            if (highs == 0 || lows == 0) return true;
+            return high / highs >= low / lows - 0.01f;
         }
 
         /// <summary>The arena's table (which holds its settings) near a point, and how many arena pieces are loaded there.</summary>

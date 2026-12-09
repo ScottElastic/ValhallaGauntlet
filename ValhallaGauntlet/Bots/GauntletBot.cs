@@ -9,7 +9,7 @@ namespace ValhallaGauntlet.Bots
 {
     /// <summary>
     /// A bot viking: a stand-in for another player, to try runs with more fighters alone. It
-    /// takes a gear station, counts toward wave size and the table, wears and swings the gear
+    /// takes a locker, counts toward wave size and the table, wears and swings the gear
     /// the armory hands out, and fights the waves.
     ///
     /// The host's run gives the orders through the bot's network object (name, gear, health,
@@ -124,7 +124,7 @@ namespace ValhallaGauntlet.Bots
             ai.SetFollowTarget(player ? player.gameObject : null);
         }
 
-        /// <summary>Waits by its gear station.</summary>
+        /// <summary>Waits by its locker.</summary>
         private void Rest(ZDO zdo)
         {
             ai.SetFollowTarget(null);

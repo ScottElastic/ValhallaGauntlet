@@ -38,10 +38,10 @@ namespace ValhallaGauntlet.Run
         {
             FighterPath.Warrior => "Steel and shields: each biome's heaviest armor, its melee weapons and a shield or two. " +
                                    "Perks of blade and brawn come up more often.",
-            FighterPath.Archer => "Each biome's bow, a knife or spear, lighter armor, and arrows at your station every wave. " +
+            FighterPath.Archer => "Each biome's bow, a knife or spear, lighter armor, and arrows in your wardrobe every wave. " +
                                   "Perks of the hunt come up more often.",
             FighterPath.Mage => "A staff from the first wave (fire, frost or poison, a new one each biome), robes, and eitr " +
-                                "food at your station every wave. Magic perks come up more often.",
+                                "food in your wardrobe every wave. Magic perks come up more often.",
             _ => "",
         };
 

@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.Linq;
+using BepInEx.Configuration;
 using Jotunn.Managers;
 using UnityEngine;
 using UnityEngine.UI;
@@ -35,6 +37,11 @@ namespace ValhallaGauntlet.Ui
         private static float stateTime;
         private static RunScore lastScore;
         private static float scoreUntil;
+
+        /// <summary>When the score screen last came up: the close key waits <see cref="CloseDelay"/> after it.</summary>
+        private static float scoreShown;
+
+        private const float CloseDelay = 1f;
         private static bool scoreDirty;
 
         private GameObject hudRoot;
@@ -92,6 +99,7 @@ namespace ValhallaGauntlet.Ui
         {
             lastScore = score;
             scoreUntil = Time.time + ScoreSeconds;
+            scoreShown = Time.time;
             scoreDirty = true;
             foreach (string text in score.Lines()) ArenaCommand.Print(text);
         }
@@ -107,6 +115,7 @@ namespace ValhallaGauntlet.Ui
             }
 
             scoreUntil = Time.time + ScoreSeconds;
+            scoreShown = Time.time;
             scoreDirty = true;
             return string.Join("\n", lastScore.Lines());
         }
@@ -420,6 +429,21 @@ namespace ValhallaGauntlet.Ui
             // It sits above the game's own windows, so it steps aside for them.
             bool covered = Menu.IsVisible() || InventoryGui.IsVisible() || Minimap.IsOpen();
             if (scoreRoot.activeSelf == covered) scoreRoot.SetActive(!covered);
+            if (!covered && Time.time - scoreShown >= CloseDelay && ClosePressed())
+            {
+                scoreUntil = 0f;
+                Destroy(scoreRoot);
+                scoreRoot = null;
+            }
+        }
+
+        /// <summary>The score screen's close key (<c>16 - Score screen / CloseKey</c>), unless the player is typing.</summary>
+        private static bool ClosePressed()
+        {
+            KeyboardShortcut key = GauntletConfig.ScoreKey.Value;
+            if (key.MainKey == KeyCode.None || Console.IsVisible() || (Chat.instance && Chat.instance.HasFocus()) || TextInput.IsVisible()) return false;
+            if (!ZInput.GetKeyDown(key.MainKey, false)) return false;
+            return key.Modifiers.All(m => ZInput.GetKey(m, false));
         }
 
         private static GameObject BuildScore(RunScore score)
@@ -467,7 +491,8 @@ namespace ValhallaGauntlet.Ui
             }
 
             y -= 8f;
-            Row(rect, font, 15, Faint, ref y, 24f, "Type 'arena score' in the console to see this again, or to close it.");
+            string close = GauntletConfig.ScoreKey.Value.MainKey == KeyCode.None ? "" : $"Press [{GauntletConfig.ScoreKey.Value}] to close this. ";
+            Row(rect, font, 15, Faint, ref y, 24f, $"{close}Type 'arena score' in the console to see it again.");
             return panel;
         }
 

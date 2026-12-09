@@ -8,10 +8,10 @@ using ValhallaGauntlet.Run;
 namespace ValhallaGauntlet.Armory
 {
     /// <summary>
-    /// Fills the armory between waves: gear on each player's station, arrows at its foot, and
-    /// food and meads on the table. Runs on the host, which takes over the stands to write
-    /// them. Taking things works the vanilla way: E on an armor stand slot drops its item, hold E
-    /// on an item stand, E to pick up from the table or floor.
+    /// Fills the armory between waves: gear, arrows and eitr food in each player's wardrobe, an
+    /// even share of the spoils in every player's wardrobe after a beaten wave, and food and meads
+    /// on the table. Runs on the host, which takes over a wardrobe to fill it. Whatever doesn't fit
+    /// goes on the floor in front of it.
     /// </summary>
     internal static class ArmoryStock
     {
@@ -55,7 +55,7 @@ namespace ValhallaGauntlet.Armory
         private static bool IsArmoryStation(CraftingStation station) =>
             station && ArenaLayout.CraftingStations.Contains(Utils.GetPrefabName(station.gameObject));
 
-        /// <summary>What one player's station gets: gear (kit entries, best first), and whether arrows or eitr food come with it.</summary>
+        /// <summary>What one player's wardrobe gets: gear (kit entries, best first), and whether arrows or eitr food come with it.</summary>
         public sealed class StationOrder
         {
             public int Station;
@@ -65,12 +65,13 @@ namespace ValhallaGauntlet.Armory
         }
 
         /// <summary>
-        /// Restocks for <paramref name="wave"/>: each of <paramref name="orders"/> on its station,
-        /// food and meads on the table for <paramref name="people"/>, and with <paramref name="spoils"/>
-        /// random extras in the spoils chest. <paramref name="bossMead"/> gets the mead against the
-        /// boss ahead, if the table has one. Returns a short description for the log.
+        /// Restocks for <paramref name="wave"/>: each of <paramref name="orders"/> in its wardrobe,
+        /// food and meads on the table for <paramref name="people"/>, and, unless
+        /// <paramref name="spoilsFor"/> is null, <c>SpoilsPerPlayer</c> random extras in each of
+        /// those stations' wardrobes. <paramref name="bossMead"/> gets the mead against the boss
+        /// ahead, if the table has one. Returns a short description for the log.
         /// </summary>
-        public static string Restock(ArenaSite site, int wave, IList<StationOrder> orders, int people, bool spoils,
+        public static string Restock(ArenaSite site, int wave, IList<StationOrder> orders, int people, IList<int> spoilsFor,
             System.Random rng, out ArmoryCatalog.BossMead bossMead)
         {
             RemoveLeftovers(site);
@@ -81,15 +82,15 @@ namespace ValhallaGauntlet.Armory
 
             bossMead = RollBossMead(wave, rng);
             List<string> table = SetTable(site, roles, tier, people, bossMead, rng);
-            List<string> extras = spoils ? AddSpoils(site, roles, wave, tier, people, rng) : new List<string>();
+            string spoils = spoilsFor != null ? AddSpoils(site, roles, wave, tier, spoilsFor, rng) : null;
             string berries = FillBerries(site, roles, people);
 
             return $"Restocked for wave {wave}: {stations}. Table: {string.Join(", ", table)}." +
-                   (spoils ? $" Spoils: {(extras.Count > 0 ? string.Join(", ", extras) : "none")}." : "") +
+                   (spoils != null ? $" Spoils: {spoils}." : "") +
                    $" Berry barrel: {berries}.";
         }
 
-        /// <summary>Stocks just <paramref name="orders"/>' stations, for <paramref name="tier"/>: a player who has just chosen their path. Returns what went where, for the log.</summary>
+        /// <summary>Stocks just <paramref name="orders"/>' wardrobes, for <paramref name="tier"/>: a player who has just chosen their path. Returns what went where, for the log.</summary>
         public static string StockStations(ArenaSite site, IList<StationOrder> orders, int tier, System.Random rng) =>
             StockStations(site, site.FindRoles(), orders, tier, rng);
 
@@ -101,25 +102,24 @@ namespace ValhallaGauntlet.Armory
             foreach (StationOrder order in orders)
             {
                 if (order.Station < 0 || order.Station >= site.Layout.Stations) continue;
-                List<ItemDrop.ItemData> gear = order.Gear.Select(MakeKitItem).Where(i => i != null).ToList();
+                List<ItemDrop.ItemData> items = order.Gear.Select(MakeKitItem).Where(i => i != null).ToList();
 
-                var extras = new List<ItemDrop.ItemData>();
                 if (order.Arrows && GauntletConfig.Arrows.Value > 0)
                 {
-                    extras.Add(MakeItem(ArmoryCatalog.Arrows[Mathf.Min(tier, ArmoryCatalog.Arrows.Length - 1)], GauntletConfig.Arrows.Value));
+                    items.Add(MakeItem(ArmoryCatalog.Arrows[Mathf.Min(tier, ArmoryCatalog.Arrows.Length - 1)], GauntletConfig.Arrows.Value));
                 }
 
                 if (order.EitrFood)
                 {
-                    extras.AddRange(PickFoods(ArmoryCatalog.EitrFood, tier, eitrFoods, rng).Select(f => MakeItem(f, 1)));
+                    items.AddRange(PickFoods(ArmoryCatalog.EitrFood, tier, eitrFoods, rng).Select(f => MakeItem(f, 1)));
                 }
 
-                extras.RemoveAll(i => i == null);
-                if (gear.Count == 0 && extras.Count == 0) continue;
-                report.Add($"station {order.Station + 1} {StockStation(site, roles, order.Station, gear, extras)}");
+                items.RemoveAll(i => i == null);
+                if (items.Count == 0) continue;
+                report.Add($"wardrobe {order.Station + 1} {PutInWardrobe(site, roles, order.Station, items)}");
             }
 
-            return report.Count > 0 ? string.Join("; ", report) : "no station needed anything";
+            return report.Count > 0 ? string.Join("; ", report) : "no wardrobe needed anything";
         }
 
         /// <summary>An item from a kit entry: "BowDraugrFang*3" is the bow at 3 stars.</summary>
@@ -130,53 +130,46 @@ namespace ValhallaGauntlet.Armory
         }
 
         /// <summary>
-        /// Random extras in the spoils chest, <see cref="GauntletConfig.SpoilsPerPlayer"/> per
-        /// fighter: picks from the tier's spoils, or now and then a 2 star (3 on the tier's last
-        /// wave) copy of gear the tier has handed out. They pile up until someone takes them.
+        /// <see cref="GauntletConfig.SpoilsPerPlayer"/> random extras in each of <paramref name="stations"/>'
+        /// wardrobes: picks from the tier's spoils, or now and then a 2 star (3 on the tier's last
+        /// wave) copy of gear the tier has handed out. Each player gets as many as the next, and
+        /// they pile up until taken (or obliterated). Returns what went where, for the log.
         /// </summary>
-        private static List<string> AddSpoils(ArenaSite site, Dictionary<string, ZNetView> roles, int wave, int tier,
-            int people, System.Random rng) =>
-            AddSpoils(site, roles, wave, tier, Mathf.Max(0, GauntletConfig.SpoilsPerPlayer.Value) * people,
-                ArmoryCatalog.UpgradeChance, rng);
-
-        /// <summary>
-        /// <paramref name="count"/> treasures in the spoils chest: picks from the tier's spoils,
-        /// or (with <paramref name="upgradeChance"/>) a starred copy of gear the tier has handed out.
-        /// </summary>
-        private static List<string> AddSpoils(ArenaSite site, Dictionary<string, ZNetView> roles, int wave, int tier,
-            int count, double upgradeChance, System.Random rng)
+        private static string AddSpoils(ArenaSite site, Dictionary<string, ZNetView> roles, int wave, int tier,
+            IList<int> stations, System.Random rng)
         {
-            var added = new List<string>();
-            if (count <= 0) return added;
+            int each = Mathf.Max(0, GauntletConfig.SpoilsPerPlayer.Value);
+            if (each == 0 || stations.Count == 0) return "none";
 
             (string Prefab, int Stack)[] pool = ArmoryCatalog.Spoils[Mathf.Min(tier, ArmoryCatalog.Spoils.Length - 1)];
             int per = Mathf.Max(1, GauntletConfig.WavesPerTier.Value);
             List<string> upgradable = ArmoryCatalog.TierGear(tier);
             int stars = wave % per == 0 ? 3 : 2;
 
-            Container chest = FindContainer(roles, ArenaLayout.RoleChest);
-            Vector3 floor = site.ToWorld(site.Layout.ArmoryCenter) + site.Facing * new Vector3(0f, 0f, 1.6f);
-
-            for (int i = 0; i < count; i++)
+            var report = new List<string>();
+            foreach (int station in stations)
             {
-                ItemDrop.ItemData item;
-                if (upgradable.Count > 0 && rng.NextDouble() < upgradeChance)
+                var items = new List<ItemDrop.ItemData>();
+                for (int i = 0; i < each; i++)
                 {
-                    item = MakeItem(upgradable[rng.Next(upgradable.Count)], 1, stars);
-                }
-                else
-                {
-                    (string prefab, int stack) = pool[rng.Next(pool.Length)];
-                    item = MakeItem(prefab, stack);
+                    ItemDrop.ItemData item;
+                    if (upgradable.Count > 0 && rng.NextDouble() < ArmoryCatalog.UpgradeChance)
+                    {
+                        item = MakeItem(upgradable[rng.Next(upgradable.Count)], 1, stars);
+                    }
+                    else
+                    {
+                        (string prefab, int stack) = pool[rng.Next(pool.Length)];
+                        item = MakeItem(prefab, stack);
+                    }
+
+                    if (item != null) items.Add(item);
                 }
 
-                if (item == null) continue;
-                added.Add(item.m_quality > 1 ? $"{item.m_dropPrefab.name} ({item.m_quality} stars)"
-                    : item.m_stack > 1 ? $"{item.m_stack} {item.m_dropPrefab.name}" : item.m_dropPrefab.name);
-                if (!PutInChest(chest, item)) DropAt(item, floor + site.Facing * new Vector3(Random.Range(-2f, 2f), 0f, 0f));
+                if (items.Count > 0) report.Add($"wardrobe {station + 1} {PutInWardrobe(site, roles, station, items)}");
             }
 
-            return added;
+            return report.Count > 0 ? string.Join("; ", report) : "none";
         }
 
         /// <summary>
@@ -221,38 +214,52 @@ namespace ValhallaGauntlet.Armory
             return chest.GetInventory().AddItem(item);
         }
 
-        /// <summary>Empties the spoils chest and the berry barrel, for a fresh run or the end of one.</summary>
-        public static void ClearChests(ArenaSite site)
+        private static void Empty(Container container)
         {
-            Dictionary<string, ZNetView> roles = site.FindRoles();
-            foreach (string role in new[] { ArenaLayout.RoleChest, ArenaLayout.RoleBerries })
-            {
-                Container chest = FindContainer(roles, role);
-                ZNetView view = chest ? chest.m_nview : null;
-                if (!view || !view.IsValid()) continue;
-                if (!view.IsOwner()) view.ClaimOwnership();
-                chest.GetInventory().RemoveAll();
-            }
+            ZNetView view = container ? container.m_nview : null;
+            if (!view || !view.IsValid()) return;
+            if (!view.IsOwner()) view.ClaimOwnership();
+            container.GetInventory().RemoveAll();
         }
 
-        /// <summary>Empties every station's stands, for a fresh run or the end of one.</summary>
+        /// <summary>Empties the berry barrel, for a fresh run or the end of one.</summary>
+        public static void ClearChests(ArenaSite site) => Empty(FindContainer(site.FindRoles(), ArenaLayout.RoleBerries));
+
+        /// <summary>Empties every locker's wardrobe and obliterator and takes the names off them, for a fresh run or the end of one.</summary>
         public static void ClearStations(ArenaSite site)
         {
             Dictionary<string, ZNetView> roles = site.FindRoles();
             for (int s = 0; s < site.Layout.Stations; s++)
             {
-                ArmorStand armor = site.FindArmorStand(roles, s);
-                if (armor)
-                {
-                    for (int i = 0; i < armor.m_slots.Count; i++) ClearArmorSlot(armor, i);
-                }
-
-                for (int slot = 0; slot < 2; slot++)
-                {
-                    ItemStand stand = site.FindItemStand(roles, s, slot);
-                    if (stand) ClearItemStand(stand);
-                }
+                Empty(site.FindWardrobe(roles, s));
+                ZNetView obliterator = site.FindObliterator(roles, s);
+                Empty(obliterator ? obliterator.GetComponentInChildren<Container>() : null);
             }
+
+            SetOwners(site, new Dictionary<int, string>());
+        }
+
+        /// <summary>
+        /// Puts each fighter's name on their locker (by station), and takes it off the others: the
+        /// wardrobe and obliterator say whose they are (see <see cref="ArenaPieces"/>).
+        /// </summary>
+        public static void SetOwners(ArenaSite site, IDictionary<int, string> owners)
+        {
+            Dictionary<string, ZNetView> roles = site.FindRoles();
+            for (int s = 0; s < site.Layout.Stations; s++)
+            {
+                owners.TryGetValue(s, out string owner);
+                Container wardrobe = site.FindWardrobe(roles, s);
+                SetOwner(wardrobe ? wardrobe.m_nview : null, owner ?? "");
+                SetOwner(site.FindObliterator(roles, s), owner ?? "");
+            }
+        }
+
+        private static void SetOwner(ZNetView view, string owner)
+        {
+            if (!view || !view.IsValid() || view.GetZDO().GetString(ArenaPieces.OwnerKey) == owner) return;
+            if (!view.IsOwner()) view.ClaimOwnership();
+            view.GetZDO().Set(ArenaPieces.OwnerKey, owner);
         }
 
         /// <summary>
@@ -276,80 +283,46 @@ namespace ValhallaGauntlet.Armory
         }
 
         /// <summary>
-        /// Armor goes on the armor stand. Weapons go on the two item stands, then the armor
-        /// stand's hands; shields try the armor stand first. Whatever doesn't fit, and the extras (arrows,
-        /// eitr food), goes on the floor in front of the station. New gear replaces what's still on a stand.
-        /// Returns where each item went, for the log.
+        /// Puts <paramref name="items"/> in a station's wardrobe, in order. What doesn't fit (or
+        /// everything, if the wardrobe isn't loaded) goes on the floor in front of it, in rows of
+        /// four. Returns where each item went, for the log.
         /// </summary>
-        private static string StockStation(ArenaSite site, Dictionary<string, ZNetView> roles, int station,
-            List<ItemDrop.ItemData> gear, List<ItemDrop.ItemData> extras)
+        private static string PutInWardrobe(ArenaSite site, Dictionary<string, ZNetView> roles, int station,
+            List<ItemDrop.ItemData> items)
         {
-            var onArmor = new List<string>();
-            var onWall = new List<string>();
+            var inside = new List<string>();
             var onFloor = new List<string>();
 
-            ArmorStand armor = site.FindArmorStand(roles, station);
-            ItemStand[] wall = { site.FindItemStand(roles, station, 0), site.FindItemStand(roles, station, 1) };
-            if (!armor)
+            Container wardrobe = site.FindWardrobe(roles, station);
+            if (!wardrobe)
             {
-                Jotunn.Logger.LogWarning($"Station {station + 1}'s armor stand isn't loaded; its gear goes on the floor.");
+                Jotunn.Logger.LogWarning($"Station {station + 1}'s wardrobe isn't loaded; its things go on the floor.");
             }
 
-            Vector3 floor = armor
-                ? armor.transform.position + armor.transform.forward * 1.1f
+            Vector3 front = station < site.Layout.StationFronts.Count
+                ? site.ToWorld(site.Layout.StationFronts[station])
                 : site.ToWorld(site.Layout.ArmoryCenter);
-            Vector3 along = armor ? armor.transform.right : site.Facing * Vector3.right;
-            Vector3 outward = armor ? armor.transform.forward : site.Facing * Vector3.forward;
+            Vector3 outward = wardrobe ? wardrobe.transform.forward : site.Facing * Vector3.back;
+            Vector3 along = Vector3.Cross(Vector3.up, outward);
 
-            var usedSlots = new HashSet<int>();
-            int nextWall = 0;
-            int dropped = 0;
-            foreach (ItemDrop.ItemData item in gear)
+            foreach (ItemDrop.ItemData item in items)
             {
-                ItemDrop.ItemData.ItemType type = item.m_shared.m_itemType;
-                string name = item.m_dropPrefab.name;
-                bool placed = false;
-                if (IsWorn(type) || type == ItemDrop.ItemData.ItemType.Shield)
+                string name = item.m_stack > 1 ? $"{item.m_stack} {item.m_dropPrefab.name}"
+                    : item.m_quality > 1 ? $"{item.m_dropPrefab.name} ({item.m_quality} stars)" : item.m_dropPrefab.name;
+                if (PutInChest(wardrobe, item))
                 {
-                    placed = TryArmorStand(armor, item, usedSlots);
-                    if (placed) onArmor.Add(name);
+                    inside.Add(name);
+                    continue;
                 }
 
-                if (!placed && !IsWorn(type))
-                {
-                    while (!placed && nextWall < wall.Length)
-                    {
-                        ItemStand stand = wall[nextWall++];
-                        if (stand && stand.CanAttach(item)) placed = PutOnItemStand(stand, item);
-                    }
-
-                    if (placed) onWall.Add(name);
-                    else if (TryArmorStand(armor, item, usedSlots))
-                    {
-                        placed = true;
-                        onArmor.Add(name);
-                    }
-                }
-
-                if (!placed)
-                {
-                    // Rows of four in front of the station, so a big hand-out stays at its own station.
-                    int column = dropped % 4;
-                    int row = dropped / 4;
-                    dropped++;
-                    DropAt(item, floor + along * (0.5f * column - 0.75f) + outward * (0.45f * row));
-                    onFloor.Add(name);
-                }
-            }
-
-            for (int i = 0; i < extras.Count; i++)
-            {
-                DropAt(extras[i], floor - along * (0.6f + 0.35f * i) - outward * 0.3f);
-                onFloor.Add(extras[i].m_dropPrefab.name);
+                int column = onFloor.Count % 4;
+                int row = onFloor.Count / 4;
+                DropAt(item, front + along * (0.5f * column - 0.75f) - outward * (0.45f * row));
+                onFloor.Add(name);
             }
 
             string List(List<string> names) => names.Count > 0 ? string.Join(", ", names) : "-";
-            return $"armor stand [{List(onArmor)}], wall [{List(onWall)}], floor [{List(onFloor)}]";
+            return onFloor.Count > 0 ? $"[{List(inside)}], floor [{List(onFloor)}]" : $"[{List(inside)}]";
         }
 
         /// <summary>
@@ -432,11 +405,6 @@ namespace ValhallaGauntlet.Armory
             return picks;
         }
 
-        private static bool IsWorn(ItemDrop.ItemData.ItemType type) =>
-            type == ItemDrop.ItemData.ItemType.Helmet || type == ItemDrop.ItemData.ItemType.Chest ||
-            type == ItemDrop.ItemData.ItemType.Legs || type == ItemDrop.ItemData.ItemType.Shoulder ||
-            type == ItemDrop.ItemData.ItemType.Utility;
-
         /// <summary>A fresh item at full durability and the given quality (capped at the item's most), or null if the game has no such item.</summary>
         internal static ItemDrop.ItemData MakeItem(string prefabName, int stack, int quality = 1)
         {
@@ -456,91 +424,6 @@ namespace ValhallaGauntlet.Armory
             item.m_equipped = false;
             item.m_worldLevel = Game.m_worldLevel;
             return item;
-        }
-
-        // ---- Armor stands: slot i keeps its item in ZDO keys "i_item", "i_variant" and "i_itemData".
-
-        private static bool TryArmorStand(ArmorStand armor, ItemDrop.ItemData item, HashSet<int> used)
-        {
-            if (!armor) return false;
-
-            // Helmets, capes and weapons need an attach point to show on the stand (chest and legs don't).
-            ItemDrop.ItemData.ItemType type = item.m_shared.m_itemType;
-            if (type != ItemDrop.ItemData.ItemType.Chest && type != ItemDrop.ItemData.ItemType.Legs && !HasAttachPoint(item))
-            {
-                return false;
-            }
-
-            for (int i = 0; i < armor.m_slots.Count; i++)
-            {
-                ArmorStand.ArmorStandSlot slot = armor.m_slots[i];
-                if (used.Contains(i) || slot.m_supportedTypes.Count == 0 || !armor.CanAttach(slot, item)) continue;
-                PutOnArmorStand(armor, i, item);
-                used.Add(i);
-                return true;
-            }
-
-            return false;
-        }
-
-        private static void PutOnArmorStand(ArmorStand armor, int index, ItemDrop.ItemData item)
-        {
-            ZNetView nview = armor.m_nview;
-            if (!nview.IsOwner()) nview.ClaimOwnership();
-            ZDO zdo = nview.GetZDO();
-            int hash = item.m_dropPrefab.name.GetStableHashCode();
-            zdo.Set((index + "_item").GetStableHashCode(), hash);
-            zdo.Set((index + "_variant").GetStableHashCode(), item.m_variant);
-            ItemDrop.SaveToZDO(item, zdo, index);
-            nview.InvokeRPC(ZNetView.Everybody, "RPC_SetVisualItem", index, hash, item.m_variant);
-        }
-
-        private static void ClearArmorSlot(ArmorStand armor, int index)
-        {
-            if (!armor.HaveAttachment(index)) return;
-            ZNetView nview = armor.m_nview;
-            if (!nview.IsOwner()) nview.ClaimOwnership();
-            nview.GetZDO().Set((index + "_item").GetStableHashCode(), 0);
-            nview.InvokeRPC(ZNetView.Everybody, "RPC_SetVisualItem", index, 0, 0);
-        }
-
-        private static bool HasAttachPoint(ItemDrop.ItemData item)
-        {
-            Transform root = item.m_dropPrefab.transform;
-            for (int i = 0; i < root.childCount; i++)
-            {
-                string name = root.GetChild(i).name;
-                if (name == "attach" || name == "attach_skin") return true;
-            }
-
-            return false;
-        }
-
-        // ---- Item stands: one item in ZDOVars.s_item and s_itemData.
-
-        private static bool PutOnItemStand(ItemStand stand, ItemDrop.ItemData item)
-        {
-            ZNetView nview = stand.m_nview;
-            if (!nview || !nview.IsValid()) return false;
-            if (!nview.IsOwner()) nview.ClaimOwnership();
-            ZDO zdo = nview.GetZDO();
-            int hash = item.m_dropPrefab.name.GetStableHashCode();
-            zdo.Set(ZDOVars.s_item, hash);
-            zdo.Set(ZDOVars.s_variant, item.m_variant);
-            zdo.Set(ZDOVars.s_quality, item.m_quality);
-            zdo.Set(ZDOVars.s_type, 0);
-            ItemDrop.SaveToZDO(item, zdo);
-            nview.InvokeRPC(ZNetView.Everybody, "SetVisualItem", hash, item.m_variant, item.m_quality, 0);
-            return true;
-        }
-
-        private static void ClearItemStand(ItemStand stand)
-        {
-            ZNetView nview = stand.m_nview;
-            if (!nview || !nview.IsValid() || !stand.HaveAttachment()) return;
-            if (!nview.IsOwner()) nview.ClaimOwnership();
-            nview.GetZDO().Set(ZDOVars.s_item, 0);
-            nview.InvokeRPC(ZNetView.Everybody, "SetVisualItem", 0, 0, 0, 0);
         }
 
         // ---- Loose items

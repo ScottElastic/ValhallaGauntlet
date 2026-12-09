@@ -14,6 +14,7 @@ namespace ValhallaGauntlet.Run
     /// - A fire vent smoulders, then flares: whatever is in the flames burns, twice a second.
     /// - A sweeping log knocks down whatever it hits that isn't above it, once a pass; jump it,
     ///   or roll through it.
+    /// - A lava pool burns whatever stands in it, twice a second; over it in the air is safe.
     ///
     /// Bosses take half and aren't knocked about; the Golden Fuling is never hurt. Armor doesn't
     /// soften a trap (see <see cref="Hazards"/>).
@@ -26,6 +27,7 @@ namespace ValhallaGauntlet.Run
         /// <summary>Feet this far below a trap's floor or above it still count as on the floor.</summary>
         private const float Below = 0.6f;
         private const float SpikeReach = 0.4f;
+        private const float LavaReach = 0.4f;
 
         /// <summary>A sweeping log's knock-down: how hard it pushes, and how sure the stagger is.</summary>
         private const float SweeperPush = 40f;
@@ -147,6 +149,7 @@ namespace ValhallaGauntlet.Run
         {
             TrapKind.Spikes => TrapPlan.SpikeTick,
             TrapKind.FireVent => TrapPlan.VentTick,
+            TrapKind.Lava => TrapPlan.LavaTick,
             _ => TrapPlan.SweeperCooldown,
         };
 
@@ -175,6 +178,13 @@ namespace ValhallaGauntlet.Run
                     return offset.magnitude <= TrapPlan.VentRadius + width / 2f;
                 }
 
+                case TrapKind.Lava:
+                {
+                    if (c.IsFlying() || up > LavaReach) return false;
+                    offset.y = 0f;
+                    return offset.magnitude <= TrapPlan.LavaRadius + width / 2f;
+                }
+
                 default:
                 {
                     if (up > TrapPlan.BeamTop) return false;
@@ -201,7 +211,7 @@ namespace ValhallaGauntlet.Run
             var hit = new HitData
             {
                 m_hitType = HitData.HitType.Turret,
-                m_point = feet + Vector3.up * (trap.Kind == TrapKind.Spikes ? 0.2f : 0.8f),
+                m_point = feet + Vector3.up * (trap.Kind == TrapKind.Spikes || trap.Kind == TrapKind.Lava ? 0.2f : 0.8f),
                 m_dir = push != Vector3.zero ? push : Vector3.up,
                 m_blockable = false,
                 m_dodgeable = trap.Kind == TrapKind.Sweeper,
@@ -213,6 +223,7 @@ namespace ValhallaGauntlet.Run
                     hit.m_damage.m_pierce = damage;
                     break;
                 case TrapKind.FireVent:
+                case TrapKind.Lava:
                     hit.m_damage.m_fire = damage;
                     break;
                 default:

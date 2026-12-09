@@ -4,7 +4,7 @@ An open-source Valheim mod: an arena survival mode. Players fight wave after wav
 in a walled octagon, sometimes chained together and sometimes under random curses (drunk, on
 ice...), restocking gear and food and getting Rested in the armory between waves.
 
-**Status: 0.20.0** (waves, bosses, warrior, archer and mage paths with their own gear and perks, bots, spoils chest,
+**Status: 0.21.0** (up to ten players, waves, bosses, warrior, archer and mage paths with their own gear and perks, bots, a wardrobe and obliterator for each player,
 repair stations, gear and skills put aside for the run, death rules, harpooned waves whose chains
 knock monsters down, twenty wave curses, a break room to rest in, waves that come out in groups,
 Easy, Normal and Hard difficulty, an on-screen wave display and a score screen). A rune stone
@@ -29,8 +29,9 @@ ValhallaGauntlet/              the BepInEx plugin
     ArenaLayout.cs             where every piece goes: pure geometry, no world access
     ArenaProps.cs              the rune stone and ready bell: custom prefabs, interactions and host RPCs
     ArenaBuilder.cs            `arena build / rebuild / clear / info`: site check, clearing, terrain, placement
-    ArenaPieces.cs             marks arena pieces, keeps them intact and their fires lit, crafting stations at level 4, the spoils wardrobe's size, the portals' tag (Harmony patches)
-    ArenaPortal.cs             `arena portal`: the far end of the armory's portal; the portals' hover text, and no renaming them
+    ArenaPieces.cs             marks arena pieces, keeps them intact and their fires lit, crafting stations at level 4, the lockers' size and names, the curse signs' text (Harmony patches)
+    ArenaSigns.cs              the four curse signs inside the armory gate: titles, and hover text built from the config and the coming wave
+    ArenaPortal.cs             `arena portal`: the far end of the armory's upstairs portal, kept clear of the arena; the portals' hover text, and no renaming them
     KnownArenas.cs             the arenas each game has loaded, found by their tables; no wild spawns in or near an arena (patch on SpawnSystem)
     Breakroom.cs               the armory as a warm shelter, so players get Rested between waves (patches on Player cover and rest)
   Run/
@@ -40,7 +41,7 @@ ValhallaGauntlet/              the BepInEx plugin
     GauntletRun.MonsterTraits.cs the host's side of Explosive monsters: checks each death report once, then sends the burst to everyone
     GauntletRun.Paths.cs       the host's side of paths: the path RPC, a warrior for whoever hasn't chosen, stocking a station when its player chooses, and every skill's level for a wave
     GauntletRun.Ultimates.cs   the host's side of ultimates: offers, picks, checks each use, then flings, freezes, strikes, marks and burns monsters, summons einherjar, brings back Hel's Bargain's fallen, lifts curses and traps, and rolls Loki's Dice
-    ArenaSite.cs               a built arena found in the world: layout, transforms, gate and stations
+    ArenaSite.cs               a built arena found in the world: layout, transforms, gate, lockers and the layout's version
     ArenaGate.cs               opens, shuts and locks the armory gate (lock patch on Door.Interact)
     GauntletSpawner.cs         spawns wave creatures in the pens and keeps them arena creatures
     GauntletPlayers.cs         players as the host sees them; message, move and join/leave run RPCs; instant moves, stuck-teleport fix
@@ -62,8 +63,9 @@ ValhallaGauntlet/              the BepInEx plugin
     TrapPlan.cs                the traps: spots, what each wave gets, damage, the vents' and logs' clocks, words; pure, no Unity
     GauntletTraps.cs           the traps RPC: the host sends where they are and whether they're armed
     TrapEffects.cs             every game's side of the traps: draws and moves them, hurts what it owns that's in them
-    TrapModels.cs              the traps' looks: the game's stakes, fire pit and logs, stripped to their looks
+    TrapModels.cs              the traps' looks: the game's stakes, fire pit and logs, stripped to their looks, and lava pools in the black forge's lava
     Hazards.cs                 traps and lava hurt players as much as they say, armor or not
+    PerchGuard.cs              every game's own player: no standing up high during a wave (pricks and pushes them down)
     FallenGallery.cs           every game's side of the gallery: holds the respawn, the overlook, free and follow cameras
     GalleryLease.cs            the host's short, ordered permission to watch; pure, no Unity
     GoldenFuling.cs            the coin runner: fleeing AI, gold appearance and network tags
@@ -73,12 +75,13 @@ ValhallaGauntlet/              the BepInEx plugin
     GauntletScore.cs           HUD and score data sent to players; counts damage and kills (patch on Character.RPC_Damage)
   Ui/
     GauntletHud.cs             the wave display at the top of the screen and the score panel at the end of a run
+    MessageWrap.cs             makes the game's yellow centre message wrap, so long announcements stay on screen
     PerkPanel.cs               the perk panel (P), `arena perks` / `arena perk`, and the pick RPC to the host
   Armory/
     ArmoryCatalog.cs           each path's gear, the mages' staves, spoils, arrows, food and meads per biome tier
     RunCoins.cs                coins: paid by the host to each player's game, and upgrades priced in coins at the armory's stations during a run
     StaffClones.cs             the arena's own fire, frost and poison staves: weaker copies of the Mistlands' that gain a star each biome
-    ArmoryStock.cs             puts it on the stations, the table, in the spoils chest and the Bukeperry barrel
+    ArmoryStock.cs             puts it in each player's wardrobe (gear, arrows, eitr food, an even share of spoils), on the table and in the Bukeperry barrel; names the lockers
   Bots/
     BotPrefab.cs               the bot Viking: a Player clone with Humanoid + MonsterAI instead of Player
     GauntletBot.cs             bot orders (ZDO keys), gear, health, fighting and resting; damage patches

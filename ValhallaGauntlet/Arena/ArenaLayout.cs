@@ -3,26 +3,48 @@ using UnityEngine;
 
 namespace ValhallaGauntlet.Arena
 {
+    /// <summary>What a <see cref="Placement"/>'s position means for its piece.</summary>
+    internal enum PieceAlign
+    {
+        /// <summary>The position is the piece's pivot.</summary>
+        Pivot,
+
+        /// <summary>
+        /// The position is the middle of the piece's foot: the builder stands it there, centred,
+        /// whatever its pivot (from its colliders). For a piece whose size isn't known here.
+        /// </summary>
+        Base,
+
+        /// <summary>
+        /// The position is the middle of the piece's back, at its foot: the builder puts it there
+        /// with its back to a wall, whatever its pivot and depth (from its colliders).
+        /// </summary>
+        Back,
+    }
+
     /// <summary>One piece of the arena, relative to the arena's centre and facing.</summary>
     internal readonly struct Placement
     {
         public readonly string Prefab;
 
-        /// <summary>x = right, y = up from the arena floor, z = towards the armory.</summary>
+        /// <summary>x = right, y = up from the arena floor, z = towards the armory. See <see cref="Align"/>.</summary>
         public readonly Vector3 Position;
 
         /// <summary>Degrees, added to the arena's facing.</summary>
         public readonly float Yaw;
 
-        /// <summary>What the round loop needs to find again (a station's stand, the table), or null.</summary>
+        /// <summary>What the round loop needs to find again (a wardrobe, the table), or null.</summary>
         public readonly string Role;
 
-        public Placement(string prefab, Vector3 position, float yaw, string role = null)
+        public readonly PieceAlign Align;
+
+        public Placement(string prefab, Vector3 position, float yaw, string role = null, PieceAlign align = PieceAlign.Pivot)
         {
             Prefab = prefab;
             Position = position;
             Yaw = yaw;
             Role = role;
+            Align = align;
         }
     }
 
@@ -38,23 +60,34 @@ namespace ValhallaGauntlet.Arena
     /// </summary>
     internal sealed class ArenaLayout
     {
+        /// <summary>
+        /// Goes up whenever the armory changes in a way a run depends on, and is stored on the
+        /// table. A run won't start in an arena built to an older layout: 'arena rebuild' brings
+        /// it up to date. 2: lockers (a wardrobe and an obliterator each) and the upper floor.
+        /// </summary>
+        public const int Version = 2;
+
         public const string Wall = "stone_wall_4x2";      // 4 x 2 x 1 m, pivot in the middle
         public const string Pillar = "stone_pillar";      // 1 x 2 x 1 m, pivot in the middle
         public const string Block1 = "stone_wall_1x1";    // 1 x 1 x 1 m
         public const string Block2 = "stone_wall_2x1";    // 2 x 1 x 1 m
+        public const string Floor = "stone_floor";        // 4 x 1 x 4 m, pivot in the middle
+        public const string Floor2 = "stone_floor_2x2";   // 2 x 1 x 2 m, pivot in the middle
+        public const string Stair = "stone_stair";        // 2 m wide, 2 m long, 1 m high, pivot in the middle of its foot
         public const string Gate = "iron_grate";          // 2 x 3 m door, pivot 1 m above its foot
         public const string Column = "blackmarble_column_3"; // 2 x 8 x 2 m, pivot in the middle
+        public const string ColumnTip = "blackmarble_tip"; // the point on a column's top
         public const string Brazier = "piece_brazierfloor01"; // pivot 0.95 m above its foot
         public const string Torch = "piece_groundtorch";  // pivot 0.65 m above its foot
-        public const string ArmorStand = "ArmorStand";
-        public const string ItemStand = "itemstand";      // wall-mounted
+        public const string Sign = "sign";                // 1 x 0.55 m board, pivot in the middle
         public const string Table = "piece_table_oak";    // 6.45 x 1.85 m
         public const string Workbench = "piece_workbench"; // 3 x 1.1 m
         public const string Forge = "forge";              // 1.8 x 1 m
         public const string BlackForge = "blackforge";    // 3.6 x 1 m, centred 0.05 m right of its pivot
         public const string MageTable = "piece_magetable"; // 2.65 x 2.2 m, reaching 1.4 m behind its pivot
-        public const string Chest = "piece_chest";        // reinforced chest, 1.85 x 0.95 m, if there's no wardrobe
         public const string Wardrobe = "piece_chest_warderobe"; // 1.35 x 0.85 m, 2.1 m tall
+        public const string Chest = "piece_chest";        // reinforced chest, 1.85 x 0.95 m, if there's no wardrobe
+        public const string Obliterator = "incinerator";  // the obliterator: what goes in and is pulled for is gone
         public const string Portal = "portal_wood";       // 4.2 x 1.2 m, 3.3 m tall, facing +z
         public const string Barrel = "piece_chest_barrel"; // 0.8 x 0.8 m, pivot at its foot
 
@@ -76,16 +109,35 @@ namespace ValhallaGauntlet.Arena
         public const string RoleTable = "table";
         public const string RoleRuneStone = "runestone";
         public const string RoleBell = "bell";
-        public const string RoleArmorStand = "armor";     // "armor:<station>"
-        public const string RoleItemStand = "item";       // "item:<station>:<slot>"
-        public const string RoleChest = "chest";
+        public const string RoleWardrobe = "wardrobe";       // "wardrobe:<station>"
+        public const string RoleObliterator = "obliterator"; // "obliterator:<station>"
+        public const string RoleSign = "sign";               // "sign:<n>", see ArenaSigns
         public const string RolePortal = "portal";
         public const string RoleBerries = "berries";
 
         /// <summary>The armory's crafting stations, where gear is repaired. Recipes name them by prefab.</summary>
         public static readonly string[] CraftingStations = { Workbench, Forge, BlackForge, MageTable };
 
-        public const int MaxStations = 8;
+        /// <summary>Lockers in the armory, one per player: the most players a run takes.</summary>
+        public const int MaxStations = 10;
+
+        /// <summary>
+        /// The armory's inside: this far either side of the gate, and from 1 m out (the arena
+        /// wall's outer face) to this far out. Side 0 is at least this wide, so the armory fits behind it.
+        /// </summary>
+        public const float ArmoryHalfWidth = 12f;
+        public const float ArmoryBack = 25f;
+
+        /// <summary>The top of the armory's upper floor, where its portal is. The room below is a metre lower.</summary>
+        public const float UpperFloor = 5f;
+
+        /// <summary>The stairs up: along the back wall, from here (a little left of the middle, seen from the gate) rising to the right, a metre a step.</summary>
+        private const float StairsFrom = -4f;
+        private const int StairSteps = 5;
+
+        /// <summary>The lockers: half along each side wall, from front to back, this far apart.</summary>
+        private const float FirstLocker = 5.4f;
+        private const float LockerPitch = 3.8f;
 
         private static readonly float Tan22 = Mathf.Tan(22.5f * Mathf.Deg2Rad);
         private static readonly float Cos22 = Mathf.Cos(22.5f * Mathf.Deg2Rad);
@@ -114,7 +166,7 @@ namespace ValhallaGauntlet.Arena
         /// </summary>
         public readonly List<Vector3> PenMouths = new List<Vector3>();
 
-        /// <summary>In front of each gear station: where its bot waits out the intermission.</summary>
+        /// <summary>In front of each locker's wardrobe: where its bot waits out the intermission.</summary>
         public readonly List<Vector3> StationFronts = new List<Vector3>();
 
         /// <summary>Middle of the armory floor.</summary>
@@ -129,12 +181,17 @@ namespace ValhallaGauntlet.Arena
         /// <summary>Farthest any piece reaches from the centre, horizontally.</summary>
         public float Footprint { get; private set; }
 
+        /// <summary>Height of the arena's walls.</summary>
+        public float WallHeight => 2f * Rows;
+
         public ArenaLayout(int segments, int rows, int stations)
         {
-            // An even count puts a seam in the middle of every side, where gates and pens go.
-            Segments = Mathf.Max(4, segments + (segments & 1));
-            // The armory gate is 3 m tall and the wall above it is built from 1 m blocks up to 4 m.
-            Rows = Mathf.Max(3, rows);
+            // An even count puts a seam in the middle of every side, where gates and pens go. Six
+            // makes side 0 as wide as the armory behind it.
+            Segments = Mathf.Max(6, segments + (segments & 1));
+            // The armory gate is 3 m tall and the wall above it is built from 1 m blocks up to 4 m;
+            // the armory's upper floor is at 5 m and wants walls round it.
+            Rows = Mathf.Max(5, rows);
             Stations = Mathf.Clamp(stations, 1, MaxStations);
 
             SideLength = 4f * Segments;
@@ -177,20 +234,20 @@ namespace ValhallaGauntlet.Arena
                 if (side != 0 && !IsPenSide(side)) continue;
                 float along = Vector3.Dot(p, Tangent(side * 45f));
                 float @out = Vector3.Dot(p, Normal(side * 45f)) - Apothem;
-                float halfWidth = side == 0 ? 9f : 5f;
-                float depth = side == 0 ? 14f : 10f;
+                float halfWidth = side == 0 ? ArmoryHalfWidth + 1f : 5f;
+                float depth = side == 0 ? ArmoryBack + 1f : 10f;
                 if (Mathf.Abs(along) <= halfWidth && @out >= 0f && @out <= depth) return true;
             }
 
             return false;
         }
 
-        /// <summary>Whether a point (relative to the centre) is inside the armory's walls.</summary>
+        /// <summary>Whether a point (relative to the centre) is inside the armory's walls, on either floor.</summary>
         public bool InArmory(Vector3 p)
         {
             // Side 0 faces +z, so the armory runs along x and out along z.
             float @out = p.z - Apothem;
-            return Mathf.Abs(p.x) <= 8f && @out >= 1f && @out <= 13f;
+            return Mathf.Abs(p.x) <= ArmoryHalfWidth && @out >= 1f && @out <= ArmoryBack;
         }
 
         private static bool IsPenSide(int side) => (side & 1) == 1;
@@ -234,8 +291,8 @@ namespace ValhallaGauntlet.Arena
             return Normal(yaw) * (Apothem + @out) + Tangent(yaw) * along + Vector3.up * up;
         }
 
-        private void Add(string prefab, Vector3 position, float yaw, string role = null) =>
-            Pieces.Add(new Placement(prefab, position, yaw, role));
+        private void Add(string prefab, Vector3 position, float yaw, string role = null, PieceAlign align = PieceAlign.Pivot) =>
+            Pieces.Add(new Placement(prefab, position, yaw, role, align));
 
         private static float RowHeight(int row) => 1f + 2f * row;
 
@@ -292,6 +349,15 @@ namespace ValhallaGauntlet.Arena
             // rune stone that starts a run, and the bell fighters ring when they're ready.
             Add(RuneStone, OnSide(0, -6.5f, -1.3f, 0f), 180f, RoleRuneStone);
             Add(ReadyBell, OnSide(0, 6.5f, -1f, 0f), 180f, RoleBell);
+
+            // On the wall left of the rune stone, two by two and facing the middle: what the
+            // curses are (ArenaSigns). Left to right, top to bottom, as seen from the arena.
+            for (int n = 0; n < ArenaSigns.Count; n++)
+            {
+                float along = n % 2 == 0 ? -10.15f : -9f;
+                float up = n < 2 ? 2.25f : 1.6f;
+                Add(Sign, OnSide(0, along, -0.06f, up), 180f, $"{RoleSign}:{n}");
+            }
         }
 
         /// <summary>An 8 x 8 m walled pen behind the opening in a diagonal side.</summary>
@@ -315,10 +381,11 @@ namespace ValhallaGauntlet.Arena
         }
 
         /// <summary>
-        /// A 16 x 12 m room behind side 0 (inside: 8 m either side of the gate, 1 to 13 m out),
-        /// with the gear stations along its walls, the dining table in the middle, crafting
-        /// stations either side of the gate, the Galdr table and the spoils wardrobe halfway along
-        /// the side walls, and the portal out between the table and the back stations.
+        /// A 24 x 24 m room behind side 0 (inside: 12 m either side of the gate, 1 to 25 m out),
+        /// with a floor above it at <see cref="UpperFloor"/>. Downstairs: the crafting stations
+        /// and the berry barrel along the gate wall, a locker per player along the side walls,
+        /// the dining table in the middle, and the stairs up along the back wall. Upstairs: the
+        /// portal out, where nobody walks into it by accident between waves.
         /// </summary>
         private void AddArmory()
         {
@@ -327,111 +394,141 @@ namespace ValhallaGauntlet.Arena
                 float up = RowHeight(row);
                 foreach (float sign in new[] { -1f, 1f })
                 {
-                    foreach (float @out in new[] { 3f, 7f, 11f })
+                    for (float @out = 3f; @out < ArmoryBack; @out += 4f)
                     {
-                        Add(Wall, OnSide(0, sign * 8.5f, @out, up), 90f);
+                        Add(Wall, OnSide(0, sign * (ArmoryHalfWidth + 0.5f), @out, up), 90f);
                     }
 
-                    Add(Wall, OnSide(0, sign * 2f, 13.5f, up), 0f);
-                    Add(Wall, OnSide(0, sign * 6f, 13.5f, up), 0f);
-                    Add(Pillar, OnSide(0, sign * 8.5f, 13.5f, up), 0f);
+                    for (float along = 2f; along < ArmoryHalfWidth; along += 4f)
+                    {
+                        Add(Wall, OnSide(0, sign * along, ArmoryBack + 0.5f, up), 0f);
+                    }
+
+                    Add(Pillar, OnSide(0, sign * (ArmoryHalfWidth + 0.5f), ArmoryBack + 0.5f, up), 0f);
                 }
             }
 
-            ArmoryCenter = OnSide(0, 0f, 7f, 0f);
-            ArmoryEntry = OnSide(0, 0f, 3f, 0f);
+            ArmoryCenter = OnSide(0, 0f, 13f, 0f);
+            ArmoryEntry = OnSide(0, 0f, 3.5f, 0f);
             GateFront = OnSide(0, 0f, -3f, 0f);
             Add(Table, ArmoryCenter, 0f, RoleTable);
 
+            // Light, under the upper floor: the corners, and either side of the table.
             foreach (float sign in new[] { -1f, 1f })
             {
-                Add(Torch, OnSide(0, sign * 7.3f, 1.8f, 0.65f), 0f);
-                Add(Torch, OnSide(0, sign * 7.3f, 12.2f, 0.65f), 0f);
+                Add(Torch, OnSide(0, sign * 11.3f, 1.8f, 0.65f), 0f);
+                Add(Torch, OnSide(0, sign * 11.3f, 24.2f, 0.65f), 0f);
+                Add(Torch, OnSide(0, sign * 7f, 9f, 0.65f), 0f);
+                Add(Torch, OnSide(0, sign * 7f, 17f, 0.65f), 0f);
             }
+
+            // Against the gate wall, facing into the room: the Galdr table, workbench and forge
+            // left of the gate; a barrel of Bukeperries (to empty your stomach and eat something
+            // else) and the black forge right of it.
+            Add(MageTable, OnSide(0, -8.7f, 2.5f, 0f), 0f);
+            Add(Workbench, OnSide(0, -5.3f, 1.7f, 0f), 0f);
+            Add(Forge, OnSide(0, -2.6f, 1.6f, 0f), 0f);
+            Add(Barrel, OnSide(0, 2.2f, 1.6f, 0f), 0f, RoleBerries);
+            Add(BlackForge, OnSide(0, 5f, 1.6f, 0f), 0f);
 
             for (int station = 0; station < Stations; station++)
             {
-                AddStation(station);
+                AddLocker(station);
             }
 
-            // Against the gate wall, facing into the room: workbench and forge left of the gate,
-            // black forge right of it.
-            Add(Workbench, OnSide(0, -5.3f, 1.7f, 0f), 0f);
-            Add(Forge, OnSide(0, -2.6f, 1.6f, 0f), 0f);
-            Add(BlackForge, OnSide(0, 5f, 1.6f, 0f), 0f);
-
-            // Between the gate and the black forge: a barrel of Bukeperries, to empty your stomach
-            // and eat something else.
-            Add(Barrel, OnSide(0, 2.2f, 1.6f, 0f), 0f, RoleBerries);
-
-            // Halfway along the side walls, between the side stations, facing into the room: the
-            // Galdr table, and the spoils in a wardrobe (ArenaPieces makes it hold plenty).
-            Add(MageTable, OnSide(0, -6.5f, 7f, 0f), 90f);
-            Add(Wardrobe, OnSide(0, 7.45f, 7f, 0f), -90f, RoleChest);
-
-            // Between the table and the back stations, facing them: the portal out, linked to
-            // the one the host puts up elsewhere (at the world's spawn, say) with 'arena portal'.
-            // Who comes through it from there steps out towards the gear.
-            Add(Portal, OnSide(0, 0f, 9.5f, 0f), 0f, RolePortal);
-
             AddBreakroom();
+            AddUpperFloor();
+        }
+
+        /// <summary>
+        /// A player's locker: a wardrobe, where their gear, food and spoils go, and beside it an
+        /// obliterator, for what they don't want. Even stations stand along the left wall and odd
+        /// ones along the right, front to back, so a small party's lockers are near the gate.
+        /// </summary>
+        private void AddLocker(int station)
+        {
+            float side = station % 2 == 0 ? -1f : 1f;
+            float @out = FirstLocker + LockerPitch * (station / 2);
+            float facing = side < 0f ? 90f : -90f;
+            var inward = new Vector3(-side, 0f, 0f);
+
+            Vector3 wardrobe = OnSide(0, side * ArmoryHalfWidth, @out - 0.95f, 0f);
+            Vector3 obliterator = OnSide(0, side * ArmoryHalfWidth, @out + 0.85f, 0f);
+            Add(Wardrobe, wardrobe, facing, $"{RoleWardrobe}:{station}", PieceAlign.Back);
+            Add(Obliterator, obliterator, facing, $"{RoleObliterator}:{station}", PieceAlign.Back);
+            StationFronts.Add(wardrobe + inward * 2f);
         }
 
         /// <summary>
         /// Comfort, for the Rested the armory gives between waves (<see cref="Breakroom"/>): a lox
         /// rug where players arrive, a wolf rug and a chair at the left end of the table, a throne
-        /// at its right end and a bench along its front, banners high on the side walls, a maypole
-        /// and a jack-o-turnip. All of it keeps to the middle of the room, within reach of every
-        /// corner, and clear of the stations' spots (the side stations included) and the paths to
-        /// them. (A hearth stood between the table and the back stations, and made the room tight.)
+        /// at its right end and a bench along its front, banners on the back wall, a maypole and
+        /// a jack-o-turnip. All of it keeps to the middle of the room, clear of the lockers and
+        /// the paths to them.
         /// </summary>
         private void AddBreakroom()
         {
             Add(LoxRug, OnSide(0, 0f, 3.9f, 0.03f), 0f);
-            Add(WolfRug, OnSide(0, -4.6f, 7f, 0.03f), 90f);
-            Add(Chair, OnSide(0, -4.4f, 7f, 0f), 90f);          // facing the table
-            Add(Throne, OnSide(0, 4.6f, 7f, 0f), -90f);         // facing the table
-            Add(Bench, OnSide(0, 0f, 5.2f, 0f), 0f);
-            Add(Banner, OnSide(0, -7.9f, 9.6f, 4.5f), 90f);
-            Add(Banner2, OnSide(0, 7.9f, 9.6f, 4.5f), -90f);
-            Add(Maypole, OnSide(0, 4.6f, 9.9f, 0f), 0f);
-            Add(JackOTurnip, OnSide(0, -4.4f, 8.3f, 0f), 90f);
+            Add(WolfRug, OnSide(0, -4.6f, 13f, 0.03f), 90f);
+            Add(Chair, OnSide(0, -4.4f, 13f, 0f), 90f);          // facing the table
+            Add(Throne, OnSide(0, 4.6f, 13f, 0f), -90f);         // facing the table
+            Add(Bench, OnSide(0, 0f, 11.2f, 0f), 0f);
+            Add(Banner, OnSide(0, -9f, ArmoryBack - 0.1f, UpperFloor - 1.4f), 180f);
+            Add(Banner2, OnSide(0, 9f, ArmoryBack - 0.1f, UpperFloor - 1.4f), 180f);
+            Add(Maypole, OnSide(0, 4.6f, 15.9f, 0f), 0f);
+            Add(JackOTurnip, OnSide(0, -4.4f, 14.3f, 0f), 90f);
         }
 
         /// <summary>
-        /// Stations 0-3 stand along the back wall, 4-5 on the left wall and 6-7 on the right.
-        /// Each is an armor stand with two item stands on the wall behind it. The side stations
-        /// keep to the ends of their walls, leaving the middle for the Galdr table and the chest.
+        /// The upper floor: stone over the whole room, but for the stairwell at the back, with the
+        /// portal in the middle facing the stairs (who comes through it steps out towards them)
+        /// and a torch in each corner. The stairs are solid stone under their steps.
         /// </summary>
-        private void AddStation(int station)
+        private void AddUpperFloor()
         {
-            Vector3 wallPoint;   // on the wall's inner face, at floor level
-            Vector3 inward;      // from the wall into the room
-            if (station < 4)
+            float slab = UpperFloor - 0.5f;
+            for (float @out = 3f; @out < ArmoryBack - 4f; @out += 4f)
             {
-                wallPoint = OnSide(0, -6f + 4f * station, 13f, 0f);
-                inward = -Vector3.forward;
-            }
-            else
-            {
-                float sign = station < 6 ? -1f : 1f;
-                float @out = (station & 1) == 0 ? 3.8f : 10.2f;
-                wallPoint = OnSide(0, sign * 8f, @out, 0f);
-                inward = new Vector3(-sign, 0f, 0f);
+                for (float along = -ArmoryHalfWidth + 2f; along < ArmoryHalfWidth; along += 4f)
+                {
+                    Add(Floor, OnSide(0, along, @out, slab), 0f);
+                }
             }
 
-            Vector3 along = Vector3.Cross(Vector3.up, inward);
-            float facing = Quaternion.LookRotation(inward).eulerAngles.y;
+            // The back 4 m in 2 m slabs, to leave the stairwell open.
+            for (float @out = ArmoryBack - 3f; @out < ArmoryBack; @out += 2f)
+            {
+                for (float along = -ArmoryHalfWidth + 1f; along < ArmoryHalfWidth; along += 2f)
+                {
+                    if (!InStairwell(along, @out)) Add(Floor2, OnSide(0, along, @out, slab), 0f);
+                }
+            }
 
-            Add(ArmorStand, wallPoint + inward * 0.6f, facing, $"{RoleArmorStand}:{station}");
-            StationFronts.Add(wallPoint + inward * 1.8f);
-            Add(ItemStand, wallPoint + along * -1.1f + Vector3.up * 1.5f, facing, $"{RoleItemStand}:{station}:0");
-            Add(ItemStand, wallPoint + along * 1.1f + Vector3.up * 1.5f, facing, $"{RoleItemStand}:{station}:1");
+            for (int step = 0; step < StairSteps; step++)
+            {
+                float along = StairsFrom + 2f * step + 1f;
+                Add(Stair, OnSide(0, along, ArmoryBack - 1f, step), 90f); // rising to the right
+                for (int below = 0; below < step; below++)
+                {
+                    Add(Floor2, OnSide(0, along, ArmoryBack - 1f, below + 0.5f), 0f);
+                }
+            }
+
+            Add(Portal, OnSide(0, 0f, 11f, UpperFloor), 0f, RolePortal);
+            foreach (float sign in new[] { -1f, 1f })
+            {
+                Add(Torch, OnSide(0, sign * 11.3f, 1.8f, UpperFloor + 0.65f), 0f);
+                Add(Torch, OnSide(0, sign * 11.3f, 24.2f, UpperFloor + 0.65f), 0f);
+            }
         }
 
+        /// <summary>Whether a 2 m slab of the upper floor would be over the stairs, where heads need the room.</summary>
+        private static bool InStairwell(float along, float @out) =>
+            @out > ArmoryBack - 2f && along > StairsFrom + 2f && along < StairsFrom + 2f * StairSteps;
+
         /// <summary>
-        /// Tall columns on the diagonals (in line with the pens), low walls between them, and a
-        /// brazier in every corner for light.
+        /// Tall columns on the diagonals (in line with the pens), each with a point on top, low walls
+        /// between them, and a brazier in every corner for light.
         /// </summary>
         private void AddCover()
         {
@@ -441,6 +538,7 @@ namespace ValhallaGauntlet.Arena
             {
                 float diagonal = 45f + 90f * i;
                 Add(Column, Normal(diagonal) * columnRadius + Vector3.up * 4f, diagonal);
+                Add(ColumnTip, Normal(diagonal) * columnRadius + Vector3.up * 8f, diagonal, null, PieceAlign.Base);
 
                 float cardinal = 90f * i;
                 foreach (float sign in new[] { -1f, 1f })

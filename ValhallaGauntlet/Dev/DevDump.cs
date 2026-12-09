@@ -47,7 +47,8 @@ namespace ValhallaGauntlet
 
                 sb.AppendLine("# pieces");
                 foreach (string name in new[] { "piece_workbench", "forge", "blackforge", "piece_magetable", "piece_artisanstation",
-                             "piece_chest", "piece_chest_wood", "piece_chest_blackmetal", "piece_chest_private", "piece_table_oak", "ArmorStand" })
+                             "piece_chest", "piece_chest_wood", "piece_chest_blackmetal", "piece_chest_private", "piece_table_oak", "ArmorStand",
+                             "piece_chest_warderobe", "incinerator", "blackmarble_tip", "stone_stair", "stone_floor", "stone_floor_2x2", "sign" })
                 {
                     GameObject prefab = PrefabManager.Instance.GetPrefab(name);
                     if (!prefab)

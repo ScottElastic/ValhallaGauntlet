@@ -15,7 +15,7 @@ namespace ValhallaGauntlet.Run
         /// <summary>World degrees: the spot's direction out from the middle of the arena.</summary>
         public float Yaw;
 
-        /// <summary>A sweeping log's reach; nothing for the others.</summary>
+        /// <summary>A sweeping log's reach, a lava pool's radius; nothing for the others.</summary>
         public float Size;
 
         public float Damage;
@@ -78,7 +78,8 @@ namespace ValhallaGauntlet.Run
                 pkg.Write(trap.Slot);
                 pkg.Write(site.ToWorld(LocalPosition(slot, apothem)));
                 pkg.Write(facing.eulerAngles.y);
-                pkg.Write(trap.Kind == TrapKind.Sweeper ? TrapPlan.SweeperRadius(trap.Slot, apothem) : 0f);
+                pkg.Write(trap.Kind == TrapKind.Sweeper ? TrapPlan.SweeperRadius(trap.Slot, apothem)
+                    : trap.Kind == TrapKind.Lava ? TrapPlan.LavaRadius : 0f);
                 pkg.Write(TrapPlan.Damage(trap.Kind, tier) * damageScale);
             }
 

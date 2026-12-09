@@ -1,5 +1,43 @@
 # Changelog
 
+## 0.21.0 (Lockers for ten)
+
+- **A locker for each player.** The armor stands, item stands and shared spoils wardrobe are
+  gone. Each player now has a locker along the armory's side walls: a wardrobe with their name
+  on it, which gets their gear, arrows, eitr food and spoils, and an obliterator next to it for
+  what they don't want. Whatever doesn't fit in a wardrobe goes on the floor in front of it.
+- **Spoils are shared out evenly.** After a beaten wave, every player's wardrobe gets the same
+  number of spoils (`SpoilsPerPlayer`, 2 by default). There's no more racing for the chest.
+- **Up to ten players.** The armory is bigger (24 m by 25 m) and has ten lockers by default
+  (`1 - Arena / Stations`, now up to 10), so a run takes up to ten fighters, bots included.
+- **The portal is upstairs.** Stairs at the back of the armory lead to an upper floor over it,
+  with the portal out, so nobody walks into it by accident between waves.
+- **Higher walls.** The walls are 12 m by default (`WallRows` 6, now 5 to 10). Moon Gravity's
+  lift stops 4 m below their top. A fighter who goes over the wall anyway (an air jump, a Yeet,
+  a Gale) is put back in, facing the middle.
+- **No perching.** The columns have points on top. During a wave, anyone standing more than
+  3.5 m above the arena floor is told to get down, then pricked and pushed toward the middle
+  every second, through their armor. The low walls are still fine to stand on.
+- **Curse signs.** Four signs inside the armory gate explain the curses. Look at one to read
+  how curses come and the challenge vote, the weather and world curses, the fighter curses and
+  the Horde curses. The ones on the coming wave are marked, and switched-off ones are left out.
+- **New trap: lava pools.** A 4.4 m pool of the black forge's lava, bubbling and glowing, that
+  burns whatever stands in it twice a second. It joins fire vents and sweeping logs in the
+  dice (`13 - Traps / LavaPools` to turn it off), and `arena trap lava` adds one.
+- **Rebuild your arena.** An arena built with an older version needs `arena rebuild` (its
+  records are kept). A run won't start in it until then, and `arena info` says so.
+- `arena portal` won't put the far end within 40 m of the arena.
+- Everyone in the world needs 0.21.0.
+
+## 0.20.1
+
+- **Close the score screen with Left Shift.** Every player can now close the end-of-run score
+  screen on their own game, not just the host. It ignores the key for its first second, so a
+  sprint as the run ends doesn't close it unseen. `arena score` still brings it back. The key is
+  `16 - Score screen / CloseKey`, each player's own.
+- **Long yellow messages wrap.** The game's message in the middle of the screen, which the run's
+  announcements use, wraps onto more lines instead of running off both sides of the screen.
+
 ## 0.20.0 (Path ultimates)
 
 - **Ultimates follow your path.** Each ultimate now belongs to one path, and from wave 10 the

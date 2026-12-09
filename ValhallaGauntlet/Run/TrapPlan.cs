@@ -10,6 +10,9 @@ namespace ValhallaGauntlet.Run
         Spikes,
         FireVent,
         Sweeper,
+
+        /// <summary>A pool of lava (the black forge's) on the arena floor: it burns whatever walks in.</summary>
+        Lava,
     }
 
     /// <summary>What a fire vent is doing.</summary>
@@ -64,14 +67,17 @@ namespace ValhallaGauntlet.Run
         public int SpikeStrips;
         public int MaxTraps;
         public int MoreEvery;
+
+        /// <summary>Lava pools are left out of the dice (<c>LavaPools</c> off); <c>arena trap lava</c> still puts one in.</summary>
+        public bool NoLava;
     }
 
     /// <summary>
     /// The arena's traps, which hurt monsters and fighters alike. From <c>FirstWave</c> on, spike
     /// strips lie across the paths from the pens to the middle on every wave. On top of them the
-    /// host rolls fire vents and sweeping logs for each wave, one more every <c>MoreEvery</c> waves,
-    /// up to <c>MaxTraps</c>. A wave's traps show, harmless, through the break before it, and work
-    /// from a few seconds after it starts until it ends.
+    /// host rolls fire vents, sweeping logs and lava pools for each wave, one more every
+    /// <c>MoreEvery</c> waves, up to <c>MaxTraps</c>. A wave's traps show, harmless, through the
+    /// break before it, and work from a few seconds after it starts until it ends.
     ///
     /// Everything here is plain numbers, so the tests can use it; <see cref="GauntletTraps"/> sends
     /// the traps and <see cref="TrapEffects"/> shows them and makes them hurt.
@@ -98,6 +104,9 @@ namespace ValhallaGauntlet.Run
         public const float BeamThickness = 0.45f;
         public const float BeamTop = BeamHeight + BeamThickness / 2f;
 
+        /// <summary>A lava pool's radius.</summary>
+        public const float LavaRadius = 2.2f;
+
         // ---- Timing, in seconds
 
         /// <summary>Nothing hurts this soon after a wave starts.</summary>
@@ -113,6 +122,9 @@ namespace ValhallaGauntlet.Run
 
         /// <summary>Spikes stab what stands on them this often.</summary>
         public const float SpikeTick = 1f;
+
+        /// <summary>A lava pool burns what's in it this often.</summary>
+        public const float LavaTick = 0.5f;
 
         /// <summary>A sweeping log turns this many degrees a second.</summary>
         public const float SweeperSpeed = 45f;
@@ -133,19 +145,22 @@ namespace ValhallaGauntlet.Run
             new TrapSlot(3, 315f, 0.64f, TrapKind.Spikes),
 
             // The middle.
-            new TrapSlot(Centre, 0f, 0f, TrapKind.Sweeper, TrapKind.FireVent),
+            new TrapSlot(Centre, 0f, 0f, TrapKind.Sweeper, TrapKind.FireVent, TrapKind.Lava),
 
             // An inner ring, inside the low walls, on the four sides.
-            new TrapSlot(5, 0f, 0.3f, TrapKind.FireVent),
-            new TrapSlot(6, 90f, 0.3f, TrapKind.FireVent),
-            new TrapSlot(7, 180f, 0.3f, TrapKind.FireVent),
-            new TrapSlot(8, 270f, 0.3f, TrapKind.FireVent),
+            new TrapSlot(5, 0f, 0.3f, TrapKind.FireVent, TrapKind.Lava),
+            new TrapSlot(6, 90f, 0.3f, TrapKind.FireVent, TrapKind.Lava),
+            new TrapSlot(7, 180f, 0.3f, TrapKind.FireVent, TrapKind.Lava),
+            new TrapSlot(8, 270f, 0.3f, TrapKind.FireVent, TrapKind.Lava),
 
             // Behind the low walls on three sides; the fourth is the way out of the armory.
-            new TrapSlot(9, 90f, 0.77f, TrapKind.Sweeper, TrapKind.FireVent),
-            new TrapSlot(10, 180f, 0.77f, TrapKind.Sweeper, TrapKind.FireVent),
-            new TrapSlot(11, 270f, 0.77f, TrapKind.Sweeper, TrapKind.FireVent),
+            new TrapSlot(9, 90f, 0.77f, TrapKind.Sweeper, TrapKind.FireVent, TrapKind.Lava),
+            new TrapSlot(10, 180f, 0.77f, TrapKind.Sweeper, TrapKind.FireVent, TrapKind.Lava),
+            new TrapSlot(11, 270f, 0.77f, TrapKind.Sweeper, TrapKind.FireVent, TrapKind.Lava),
         };
+
+        /// <summary>The traps the dice pick from, on top of the spike strips.</summary>
+        public static readonly TrapKind[] Rolled = { TrapKind.FireVent, TrapKind.Sweeper, TrapKind.Lava };
 
         public const int MaxSpikeStrips = 4;
 
@@ -160,6 +175,7 @@ namespace ValhallaGauntlet.Run
         {
             TrapKind.Spikes => (float)Math.Sqrt(StripLength * StripLength / 4f + StripDepth * StripDepth / 4f),
             TrapKind.FireVent => VentRadius,
+            TrapKind.Lava => LavaRadius,
             _ => SweeperRadius(slot, apothem) + BeamThickness / 2f,
         };
 
@@ -168,7 +184,7 @@ namespace ValhallaGauntlet.Run
         public static int SpikeCount(int wave, TrapSettings s) =>
             s.Enabled && wave >= s.FirstWave ? Clamp(s.SpikeStrips, 0, MaxSpikeStrips) : 0;
 
-        /// <summary>Fire vents and sweeping logs on a wave: one from the first trap wave, one more every <c>MoreEvery</c> waves.</summary>
+        /// <summary>Fire vents, sweeping logs and lava pools on a wave: one from the first trap wave, one more every <c>MoreEvery</c> waves.</summary>
         public static int RolledCount(int wave, TrapSettings s)
         {
             if (!s.Enabled || wave < s.FirstWave) return 0;
@@ -177,8 +193,8 @@ namespace ValhallaGauntlet.Run
         }
 
         /// <summary>
-        /// A wave's traps: its spike strips, then the fire vents and sweeping logs the dice give
-        /// it, half and half, each in a free spot that takes it, unless <paramref name="off"/>
+        /// A wave's traps: its spike strips, then the fire vents, sweeping logs and lava pools the
+        /// dice give it, a third each, each in a free spot that takes it, unless <paramref name="off"/>
         /// (<c>arena trap none</c>). Whatever <c>arena trap</c> asked for comes on top, if there's room.
         /// </summary>
         public static List<PlacedTrap> Roll(int wave, TrapSettings s, IEnumerable<TrapKind> forced, bool off, Random rng)
@@ -190,10 +206,14 @@ namespace ValhallaGauntlet.Run
                 for (int i = 0; i < spikes; i++) TryAdd(traps, TrapKind.Spikes, rng);
 
                 int rolled = RolledCount(wave, s);
+                TrapKind[] dice = s.NoLava ? Rolled.Where(k => k != TrapKind.Lava).ToArray() : Rolled;
                 for (int i = 0; i < rolled; i++)
                 {
-                    TrapKind kind = rng.Next(2) == 0 ? TrapKind.FireVent : TrapKind.Sweeper;
-                    if (!TryAdd(traps, kind, rng)) TryAdd(traps, kind == TrapKind.FireVent ? TrapKind.Sweeper : TrapKind.FireVent, rng);
+                    // The dice's kind if there's a spot for it, or the next that has one.
+                    int first = rng.Next(dice.Length);
+                    for (int k = 0; k < dice.Length && !TryAdd(traps, dice[(first + k) % dice.Length], rng); k++)
+                    {
+                    }
                 }
             }
 
@@ -214,7 +234,7 @@ namespace ValhallaGauntlet.Run
         /// <summary>
         /// A hit from a trap, before resistances (armor doesn't soften it), in the wave's biome tier (0 the Meadows):
         /// spikes pierce once a second, a vent burns twice a second in its flames, a log hits once
-        /// a pass and knocks you down. Bosses take half.
+        /// a pass and knocks you down, lava burns twice a second. Bosses take half.
         /// </summary>
         public static float Damage(TrapKind kind, int tier)
         {
@@ -223,6 +243,7 @@ namespace ValhallaGauntlet.Run
             {
                 TrapKind.Spikes => 6f + 6f * tier,
                 TrapKind.FireVent => 5f + 5f * tier,
+                TrapKind.Lava => 3f + 3f * tier,
                 _ => 12f + 10f * tier,
             };
         }
@@ -267,6 +288,7 @@ namespace ValhallaGauntlet.Run
         {
             TrapKind.Spikes => "spike strip",
             TrapKind.FireVent => "fire vent",
+            TrapKind.Lava => "lava pool",
             _ => "sweeping log",
         };
 
@@ -280,6 +302,7 @@ namespace ValhallaGauntlet.Run
         {
             TrapKind.Spikes => "stay off them, or lead monsters over them",
             TrapKind.FireVent => "it smokes, then flares",
+            TrapKind.Lava => "it burns whatever walks in, so go round it and lead monsters through",
             _ => "jump it or roll through it",
         };
 
@@ -329,9 +352,13 @@ namespace ValhallaGauntlet.Run
             ["sweep"] = TrapKind.Sweeper,
             ["swing"] = TrapKind.Sweeper,
             ["beam"] = TrapKind.Sweeper,
+            ["lava"] = TrapKind.Lava,
+            ["lavapool"] = TrapKind.Lava,
+            ["pool"] = TrapKind.Lava,
+            ["magma"] = TrapKind.Lava,
         };
 
-        /// <summary>A trap by name as typed: "spikes", "vent", "fire vent", "log", "sweeper"...</summary>
+        /// <summary>A trap by name as typed: "spikes", "vent", "fire vent", "log", "sweeper", "lava"...</summary>
         public static bool TryParse(string text, out TrapKind kind)
         {
             string typed = new string((text ?? "").Where(char.IsLetter).Select(char.ToLowerInvariant).ToArray());
@@ -339,7 +366,7 @@ namespace ValhallaGauntlet.Run
         }
 
         /// <summary>The names <c>arena trap</c> takes.</summary>
-        public const string Names = "spikes, vent, log";
+        public const string Names = "spikes, vent, log, lava";
 
         private static int Clamp(int value, int min, int max) => value < min ? min : value > max ? max : value;
 

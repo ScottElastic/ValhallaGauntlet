@@ -155,7 +155,7 @@ namespace ValhallaGauntlet.Armory
         public static string Prefab(string entry) => Prefab(entry, out _);
 
         /// <summary>
-        /// Random extras for the spoils chest after a beaten wave: the biome's other armor sets,
+        /// Random extras for the players' wardrobes after a beaten wave: the biome's other armor sets,
         /// odd weapons, bombs, arrows and meads. Stack is how many come at once.
         /// </summary>
         public static readonly (string Prefab, int Stack)[][] Spoils =
@@ -238,7 +238,7 @@ namespace ValhallaGauntlet.Armory
         };
 
         /// <summary>
-        /// Food with eitr, for the staves: every mage gets a few different ones at their station
+        /// Food with eitr, for the staves: every mage gets a few different ones in their wardrobe
         /// each intermission (<see cref="GauntletConfig.EitrFoodsPerPlayer"/>), on top of the food on
         /// the table. Before the Mistlands it's the lightest of the Mistlands' own: little health,
         /// plenty of eitr.
@@ -337,7 +337,7 @@ namespace ValhallaGauntlet.Armory
         public static int MaxTier => WarriorKit.Length - 1;
 
         /// <summary>
-        /// The tier's gear, every path's, for the starred copies in the spoils chest. Not the
+        /// The tier's gear, every path's, for the starred copies among the spoils. Not the
         /// armory's own staves: their stars are their biome.
         /// </summary>
         public static List<string> TierGear(int tier) =>

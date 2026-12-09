@@ -1,3 +1,4 @@
+using System.Reflection;
 using HarmonyLib;
 using UnityEngine;
 
@@ -13,8 +14,11 @@ namespace ValhallaGauntlet.Arena
         /// <summary>Set (to 1) on every arena piece.</summary>
         public static readonly int ArenaKey = "ValhallaGauntlet.Arena".GetStableHashCode();
 
-        /// <summary>A station's stand or the table, see <see cref="ArenaLayout"/>.</summary>
+        /// <summary>A piece the round loop finds again (a wardrobe, the table), see <see cref="ArenaLayout"/>.</summary>
         public static readonly int RoleKey = "ValhallaGauntlet.Role".GetStableHashCode();
+
+        /// <summary>On a locker's wardrobe and obliterator during a run: whose they are.</summary>
+        public static readonly int OwnerKey = "ValhallaGauntlet.Owner".GetStableHashCode();
 
         // The build settings, stored on the table so the arena can be found and recomputed.
         public static readonly int CenterKey = "ValhallaGauntlet.Center".GetStableHashCode();
@@ -22,6 +26,9 @@ namespace ValhallaGauntlet.Arena
         public static readonly int SegmentsKey = "ValhallaGauntlet.Segments".GetStableHashCode();
         public static readonly int RowsKey = "ValhallaGauntlet.Rows".GetStableHashCode();
         public static readonly int StationsKey = "ValhallaGauntlet.Stations".GetStableHashCode();
+
+        /// <summary>The <see cref="ArenaLayout.Version"/> the arena was built to: 0 before there was one.</summary>
+        public static readonly int LayoutKey = "ValhallaGauntlet.Layout".GetStableHashCode();
 
         /// <summary>Set (to 1) on the far end of the armory's portal (see <see cref="ArenaPortal"/>): kept intact too, but not part of the arena.</summary>
         public static readonly int OuterPortalKey = "ValhallaGauntlet.OuterPortal".GetStableHashCode();
@@ -32,15 +39,30 @@ namespace ValhallaGauntlet.Arena
         /// </summary>
         public const string PortalTag = "Valhalla Gauntlet";
 
-        /// <summary>The spoils wardrobe holds at least this much, whatever it's built from.</summary>
-        private const int SpoilsWidth = 8;
-        private const int SpoilsHeight = 4;
+        /// <summary>A locker's wardrobe holds at least this much (gear, food and spoils), whatever it's built from.</summary>
+        private const int WardrobeWidth = 8;
+        private const int WardrobeHeight = 4;
 
         public static bool IsArena(ZNetView nview)
         {
             if (!nview) return false;
             ZDO zdo = nview.GetZDO();
             return zdo != null && zdo.GetInt(ArenaKey) == 1;
+        }
+
+        /// <summary>An arena piece's role ("wardrobe:3", "table"), or "".</summary>
+        public static string RoleOf(ZNetView nview)
+        {
+            ZDO zdo = nview ? nview.GetZDO() : null;
+            return zdo != null && zdo.GetInt(ArenaKey) == 1 ? zdo.GetString(RoleKey) : "";
+        }
+
+        /// <summary>Whether <paramref name="role"/> is <paramref name="kind"/>'s, numbered: "wardrobe:3" is the wardrobe of station 3.</summary>
+        public static bool TryNumbered(string role, string kind, out int number)
+        {
+            number = -1;
+            if (string.IsNullOrEmpty(role) || role.Length <= kind.Length + 1 || !role.StartsWith(kind + ":")) return false;
+            return int.TryParse(role.Substring(kind.Length + 1), out number) && number >= 0;
         }
 
         /// <summary>The portal at the far end of the armory's: not part of the arena (rebuilds and clears leave it be).</summary>
@@ -61,6 +83,7 @@ namespace ValhallaGauntlet.Arena
             zdo.Set(ArenaKey, 1);
             if (!string.IsNullOrEmpty(role)) zdo.Set(RoleKey, role);
             if (role == ArenaLayout.RolePortal) SetPortalTag(zdo);
+            if (TryNumbered(role, ArenaLayout.RoleSign, out int sign)) zdo.Set(ZDOVars.s_text, ArenaSigns.Title(sign));
             Harden(piece);
             if (role == ArenaLayout.RoleTable) KnownArenas.Register(piece.GetComponent<ZNetView>());
         }
@@ -110,19 +133,27 @@ namespace ValhallaGauntlet.Arena
                 portal.m_allowAllItems = true;
             }
 
-            // The spoils: room for a good haul, however small the piece it's in.
+            // A locker's wardrobe: room for a biome's gear and a good haul of spoils, however
+            // small the piece it's in.
             Container container = piece.GetComponentInChildren<Container>();
-            ZDO zdo = nview ? nview.GetZDO() : null;
-            if (container && zdo != null && zdo.GetString(RoleKey) == ArenaLayout.RoleChest)
+            string role = RoleOf(nview);
+            if (container && TryNumbered(role, ArenaLayout.RoleWardrobe, out _))
             {
-                container.m_width = Mathf.Max(container.m_width, SpoilsWidth);
-                container.m_height = Mathf.Max(container.m_height, SpoilsHeight);
+                container.m_width = Mathf.Max(container.m_width, WardrobeWidth);
+                container.m_height = Mathf.Max(container.m_height, WardrobeHeight);
                 Inventory inventory = container.GetInventory();
                 if (inventory != null)
                 {
                     inventory.m_width = Mathf.Max(inventory.m_width, container.m_width);
                     inventory.m_height = Mathf.Max(inventory.m_height, container.m_height);
                 }
+            }
+
+            // A curse sign says what this version says (an arena built by an older one may say something else).
+            if (TryNumbered(role, ArenaLayout.RoleSign, out int sign) && nview.IsOwner() &&
+                nview.GetZDO().GetString(ZDOVars.s_text) != ArenaSigns.Title(sign))
+            {
+                nview.GetZDO().Set(ZDOVars.s_text, ArenaSigns.Title(sign));
             }
         }
 
@@ -184,6 +215,68 @@ namespace ValhallaGauntlet.Arena
                 if (!IsProtected(__instance.m_nview)) return true;
                 __result = false;
                 return false;
+            }
+        }
+
+        /// <summary>
+        /// A locker's wardrobe and obliterator say whose they are: "Astrid's wardrobe". Between
+        /// runs, and for a station nobody has, they're numbered.
+        /// </summary>
+        [HarmonyPatch(typeof(Container), nameof(Container.GetHoverText))]
+        private static class LockerNames
+        {
+            private static void Prefix(Container __instance)
+            {
+                string role = RoleOf(__instance.m_nview);
+                string thing;
+                if (TryNumbered(role, ArenaLayout.RoleWardrobe, out int station)) thing = "wardrobe";
+                else if (TryNumbered(role, ArenaLayout.RoleObliterator, out station)) thing = "obliterator";
+                else return;
+
+                string owner = __instance.m_nview.GetZDO().GetString(OwnerKey);
+                __instance.m_name = owner.Length > 0
+                    ? $"{owner}'s {thing}"
+                    : $"{char.ToUpperInvariant(thing[0])}{thing.Substring(1)} {station + 1}";
+            }
+        }
+
+        private static readonly FieldInfo signText = AccessTools.Field(typeof(Sign), "m_textWidget");
+
+        /// <summary>
+        /// Whether a curse sign's board is read from its <c>+z</c> side (false: from <c>-z</c>), from
+        /// where its text faces. A world-space text is read looking along its forward.
+        /// </summary>
+        public static bool SignReadsFromFront(GameObject prefab)
+        {
+            Sign sign = prefab ? prefab.GetComponentInChildren<Sign>(true) : null;
+            Component text = sign && signText != null ? signText.GetValue(sign) as Component : null;
+            if (!text) return true;
+            Vector3 readable = prefab.transform.InverseTransformDirection(-text.transform.forward);
+            return readable.z >= 0f;
+        }
+
+        /// <summary>The curse signs can't be written on.</summary>
+        [HarmonyPatch(typeof(Sign), nameof(Sign.Interact))]
+        private static class SignsKeepTheirWords
+        {
+            // By position: the user and whether the key is held.
+            private static bool Prefix(Sign __instance, Humanoid __0, bool __1, ref bool __result)
+            {
+                if (!TryNumbered(RoleOf(__instance.m_nview), ArenaLayout.RoleSign, out _)) return true;
+                if (!__1 && __0 == Player.m_localPlayer)
+                    __0.Message(MessageHud.MessageType.Center, "The gauntlet's signs keep their words.");
+                __result = false;
+                return false;
+            }
+        }
+
+        /// <summary>Looking at a curse sign shows what it explains (see <see cref="ArenaSigns"/>).</summary>
+        [HarmonyPatch(typeof(Sign), nameof(Sign.GetHoverText))]
+        private static class SignsExplain
+        {
+            private static void Postfix(Sign __instance, ref string __result)
+            {
+                if (TryNumbered(RoleOf(__instance.m_nview), ArenaLayout.RoleSign, out int n)) __result = ArenaSigns.Hover(n);
             }
         }
 

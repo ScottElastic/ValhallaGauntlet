@@ -50,6 +50,12 @@ namespace ValhallaGauntlet.Run
         /// <summary>Moon Gravity: share of gravity taken away while airborne.</summary>
         private const float MoonLift = 0.7f;
 
+        /// <summary>
+        /// Moon Gravity: the lift stops this far below the top of the arena's walls, so nobody
+        /// floats out over them; above it, gravity is back to full.
+        /// </summary>
+        private const float MoonCeiling = 4f;
+
         /// <summary>Moon Gravity: no fall counts as longer than this, so slow falls don't hurt.</summary>
         private const float MoonSafeFall = 3f;
 
@@ -661,7 +667,7 @@ namespace ValhallaGauntlet.Run
                 if (!body || __instance.IsFlying() || __instance.IsSwimming() || !Subject(__instance)) return;
                 bool grounded = __instance.IsOnGround();
 
-                if (Has(Curse.MoonGravity) && !grounded)
+                if (Has(Curse.MoonGravity) && !grounded && BelowMoonCeiling(__instance.transform.position))
                 {
                     body.linearVelocity += -Physics.gravity * (MoonLift * dt);
                     float safe = __instance.transform.position.y + MoonSafeFall;
@@ -671,6 +677,10 @@ namespace ValhallaGauntlet.Run
                 if (Has(Curse.Gale)) Blow(__instance, body, grounded, dt);
             }
         }
+
+        /// <summary>Whether moon gravity still lifts at <paramref name="position"/>: anywhere up to <see cref="MoonCeiling"/> below the top of the walls.</summary>
+        private static bool BelowMoonCeiling(Vector3 position) =>
+            site == null || position.y < site.Center.y + site.Layout.WallHeight - MoonCeiling;
 
         /// <summary>
         /// Gale. On the ground, the game's walking push sets a character's speed back to its own

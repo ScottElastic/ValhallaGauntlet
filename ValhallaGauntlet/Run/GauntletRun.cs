@@ -18,7 +18,7 @@ namespace ValhallaGauntlet.Run
 
     /// <summary>
     /// Runs the gauntlet on the host. The players standing in the arena when it starts are the
-    /// fighters, one gear station each; their own gear and skills are put aside for the run
+    /// fighters, one locker each; their own gear and skills are put aside for the run
     /// (<see cref="RunSnapshot"/>). Every round: an intermission in the armory (gate open,
     /// stations and table restocked), then the gate locks and a wave comes out of the pens, now
     /// and then with every fighter chained to the next (harpooned, <see cref="GauntletChains"/>)
@@ -57,6 +57,13 @@ namespace ValhallaGauntlet.Run
 
         /// <summary>How far outside the walls players still join a starting run.</summary>
         private const float JoinMargin = 15f;
+
+        /// <summary>
+        /// A fighter found outside the walls, but no further than this, has gone over them (moon
+        /// gravity, a yeet, a gale) and is put back in after this many maintenance ticks.
+        /// </summary>
+        private const float OverTheWallBand = 30f;
+        private const int OverTheWallTicks = 2;
 
         public RunPhase Phase { get; private set; } = RunPhase.Idle;
         public int Wave { get; private set; }
@@ -119,6 +126,9 @@ namespace ValhallaGauntlet.Run
 
             /// <summary>Into the armory (true) or out of it (false): being there counts as arriving. Null: only the spot does.</summary>
             public bool? DestinationArmory;
+
+            /// <summary>Maintenance ticks running they've been found just outside the walls: over them.</summary>
+            public int OverTheWall;
 
             /// <summary>The path they chose for the run (<see cref="FighterPaths"/>): what the armory hands them, and which perks come more often. Bots are warriors.</summary>
             public int Path = FighterPaths.None;
@@ -304,6 +314,7 @@ namespace ValhallaGauntlet.Run
 
             ArenaSite found = ArenaSite.Find(near ?? player.transform.position);
             if (found == null) return $"No arena within {ArenaBuilder.SearchRadius:0} m. Build one with: arena build";
+            if (!found.UpToDate) return ArenaBuilder.OutdatedLayout;
 
             GauntletPlayers.Collect(players);
             List<GauntletPlayer> joining = players
@@ -333,7 +344,7 @@ namespace ValhallaGauntlet.Run
                 if (fighters.Count >= site.Layout.Stations)
                 {
                     GauntletPlayers.Message(p, MessageHud.MessageType.Center,
-                        $"The armory only has {site.Layout.Stations} stations. You're watching this one.");
+                        $"The armory only has {site.Layout.Stations} lockers. You're watching this one.");
                     continue;
                 }
 
@@ -373,6 +384,7 @@ namespace ValhallaGauntlet.Run
             GauntletBot.DespawnOthers(0);
             ArmoryStock.ClearStations(site);
             ArmoryStock.ClearChests(site);
+            ArmoryStock.SetOwners(site, fighters.ToDictionary(f => f.Station, f => f.Name));
             int stale = ArmoryStock.RemoveLeftovers(site, runItems: true);
             if (stale > 0) Jotunn.Logger.LogInfo($"Cleared {stale} item(s) and tombstone(s) an earlier run left behind.");
             ArenaGate.Set(site.FindGate(), open: true, locked: false);
@@ -390,14 +402,14 @@ namespace ValhallaGauntlet.Run
 
             string mode = Difficulty == Difficulty.Normal ? "" : $" on {Difficulty.ToString().ToUpperInvariant()}";
             string perks = catchUp > 0 ? $" You start with {Picks(catchUp)} each." : "";
-            Announce($"The gauntlet begins{mode}! Choose your path (warrior, archer or mage) with [{Ui.PerkPanel.KeyName}], gear up at your " +
-                     $"station in the armory, and ring the bell by the gate when you're ready.{perks} " +
+            Announce($"The gauntlet begins{mode}! Choose your path (warrior, archer or mage) with [{Ui.PerkPanel.KeyName}], gear up from your " +
+                     $"wardrobe in the armory, and ring the bell by the gate when you're ready.{perks} " +
                      $"Wave {Wave} in {Mathf.CeilToInt(PhaseTimer)}s.");
             if (ultimates) AnnounceUltimates();
             AnnounceNextWave();
             AnnounceBossMead(bossMead);
             SendHud();
-            string unplaced = BotCount > bots ? $" Only {bots} of {BotCount} bots fit: the armory has {site.Layout.Stations} stations." : "";
+            string unplaced = BotCount > bots ? $" Only {bots} of {BotCount} bots fit: the armory has {site.Layout.Stations} lockers." : "";
             return $"Run started on {Difficulty} at wave {Wave} with {fighters.Count} fighter(s): {FighterNames()}.{unplaced}";
         }
 
@@ -541,7 +553,7 @@ namespace ValhallaGauntlet.Run
             string when = IsActive ? " from the next run on" : " when you type 'arena start'";
             return BotCount == 0
                 ? "No bots in the next run."
-                : $"{BotCount} bot(s) will join{when}, one gear station each, so the arena needs a station for you and one per bot.";
+                : $"{BotCount} bot(s) will join{when}, one locker each, so the armory needs a locker for you and one per bot.";
         }
 
         /// <summary>
@@ -690,7 +702,7 @@ namespace ValhallaGauntlet.Run
             TrapSettings s = GauntletConfig.ToTrapSettings();
             var lines = new List<string>
             {
-                "Traps: spike strips, fire vents and sweeping logs. They hurt monsters and fighters alike.",
+                "Traps: spike strips, fire vents, sweeping logs and lava pools. They hurt monsters and fighters alike.",
             };
             if (!s.Enabled)
             {
@@ -700,7 +712,8 @@ namespace ValhallaGauntlet.Run
             {
                 string spikes = s.SpikeStrips > 0 ? TrapPlan.Count(TrapKind.Spikes, s.SpikeStrips) : "no spike strips";
                 string more = s.MaxTraps > 0
-                    ? $", and fire vents and sweeping logs: one at first, one more every {Mathf.Max(1, s.MoreEvery)} wave(s), up to {s.MaxTraps}"
+                    ? $", and {(s.NoLava ? "fire vents and sweeping logs" : "fire vents, sweeping logs and lava pools")}: one at first, " +
+                      $"one more every {Mathf.Max(1, s.MoreEvery)} wave(s), up to {s.MaxTraps}"
                     : "";
                 lines.Add($"From wave {s.FirstWave}: {spikes} on every wave{more} ('13 - Traps' in the config).");
             }
@@ -710,7 +723,7 @@ namespace ValhallaGauntlet.Run
             List<PlacedTrap> asked = forcedTraps.Select(k => new PlacedTrap(k, 0)).ToList();
             if (asked.Count > 0) lines.Add($"Asked for, for the next wave: {TrapPlan.Describe(asked)}{(trapsOff ? " and no other trap" : "")}.");
             else if (trapsOff) lines.Add("Asked for, for the next wave: no traps.");
-            lines.Add("Add a trap to the next wave with: arena trap <spikes|vent|log|random|none>");
+            lines.Add("Add a trap to the next wave with: arena trap <spikes|vent|log|lava|random|none>");
             return string.Join("\n", lines.ToArray());
         }
 
@@ -1817,7 +1830,8 @@ namespace ValhallaGauntlet.Run
             ReadyBots();
             BeginIntermission(GauntletConfig.Intermission.Value);
             RollNextWave();
-            Announce($"{headline}{challenge}{perks} The armory is open and restocked, with spoils in the chest. Wave {Wave} in {Mathf.CeilToInt(PhaseTimer)}s.");
+            string spoils = GauntletConfig.SpoilsPerPlayer.Value > 0 ? ", with spoils in your wardrobes" : "";
+            Announce($"{headline}{challenge}{perks} The armory is open and restocked{spoils}. Wave {Wave} in {Mathf.CeilToInt(PhaseTimer)}s.");
             if (ultimates) AnnounceUltimates();
             AnnounceNextWave();
             AnnounceBossMead(bossMead);
@@ -1825,10 +1839,11 @@ namespace ValhallaGauntlet.Run
         }
 
         /// <summary>
-        /// Gear on the players' stations, food for everyone, spoils after a beaten wave. A biome's
-        /// gear comes all at once, before its first wave, for each fighter's path; a player who
-        /// hasn't chosen theirs gets it when they do. Bots take their gear straight off the rack,
-        /// so their stations stay empty. Returns the mead against the boss ahead, if the table has one.
+        /// Gear in the players' wardrobes, food for everyone, and after a beaten wave an even share
+        /// of spoils in every player's wardrobe. A biome's gear comes all at once, before its first
+        /// wave, for each fighter's path; a player who hasn't chosen theirs gets it when they do.
+        /// Bots take their gear straight off the rack, so their wardrobes stay empty. Returns the
+        /// mead against the boss ahead, if the table has one.
         /// </summary>
         private ArmoryCatalog.BossMead Restock(bool spoils)
         {
@@ -1840,13 +1855,14 @@ namespace ValhallaGauntlet.Run
                 if (order != null) orders.Add(order);
             }
 
-            string report = ArmoryStock.Restock(site, Wave, orders, fighters.Count, spoils, rng, out ArmoryCatalog.BossMead bossMead);
+            List<int> spoilsFor = spoils ? fighters.Where(f => !f.IsBot).Select(f => f.Station).ToList() : null;
+            string report = ArmoryStock.Restock(site, Wave, orders, fighters.Count, spoilsFor, rng, out ArmoryCatalog.BossMead bossMead);
             Jotunn.Logger.LogInfo(report);
             return bossMead;
         }
 
         /// <summary>
-        /// What a fighter's station gets now: the tier's gear for their path, if they haven't had
+        /// What a fighter's wardrobe gets now: the tier's gear for their path, if they haven't had
         /// it yet, and every intermission an archer's arrows and a mage's eitr food. A bot's gear
         /// goes straight to the bot. Null for a bot, or a player with no path yet.
         /// </summary>
@@ -1891,7 +1907,7 @@ namespace ValhallaGauntlet.Run
         }
 
         /// <summary>
-        /// Between waves every bot goes back to its station, healed, with its new gear. A bot that
+        /// Between waves every bot goes back to its locker, healed, with its new gear. A bot that
         /// fell comes back, like a player running back from their bed.
         /// </summary>
         private void ReadyBots()
@@ -1933,6 +1949,7 @@ namespace ValhallaGauntlet.Run
                 {
                     bool alive = GauntletBot.IsAlive(f.Body, out Vector3 position);
                     if (alive) f.Position = position;
+                    KeepInside(f, alive);
                     f.InFight = alive && site.Contains(f.Position, 3f);
                     if (f.WasAlive && !alive)
                     {
@@ -1969,6 +1986,8 @@ namespace ValhallaGauntlet.Run
                     {
                         Respawned(f, waveOn, rejoined);
                     }
+
+                    KeepInside(f, p.Alive);
 
                     // Waiting in the armory for the gate to open isn't fighting.
                     f.InFight = p.Alive && site.Contains(f.Position, 3f) && !(waveOn && site.InArmory(f.Position));
@@ -2020,6 +2039,34 @@ namespace ValhallaGauntlet.Run
                 Paused = paused;
                 Announce(paused ? "The gauntlet waits for the host to come back." : "The host is back. The gauntlet goes on!");
             }
+        }
+
+        /// <summary>
+        /// A fighter found outside the walls but near them, <see cref="OverTheWallTicks"/> ticks
+        /// running, went over them (moon gravity, a yeet, a gale): they're put back in, 4 m inside
+        /// the wall they went over, facing the middle. Nobody leaves that way on purpose: the way
+        /// out is the portal upstairs in the armory. A player already on their way somewhere is left be.
+        /// </summary>
+        private void KeepInside(Fighter f, bool alive)
+        {
+            bool over = alive && f.Destination == null && !site.Contains(f.Position, 1f) &&
+                        site.Contains(f.Position, OverTheWallBand);
+            f.OverTheWall = over ? f.OverTheWall + 1 : 0;
+            if (f.OverTheWall < OverTheWallTicks) return;
+            f.OverTheWall = 0;
+
+            Vector3 middle = site.Center + Vector3.up * 0.3f;
+            Vector3 spot = site.WallPoint(middle, f.Position - site.Center, 4f);
+            Vector3 look = site.Center - spot;
+            look.y = 0f;
+            Quaternion facing = look.sqrMagnitude > 0.01f ? Quaternion.LookRotation(look) : site.Rotation(Vector3.back);
+            Teleport(f, spot, facing);
+            if (!f.IsBot)
+            {
+                GauntletPlayers.Message(Who(f), MessageHud.MessageType.Center, "Over the wall? The gauntlet isn't done with you yet.");
+            }
+
+            Jotunn.Logger.LogInfo($"{f.Name} went over the arena's wall; put back in at {spot}.");
         }
 
         /// <summary>
@@ -2128,13 +2175,13 @@ namespace ValhallaGauntlet.Run
         {
             foreach (Fighter f in fighters)
             {
-                if (!f.IsBot) SendToArmory(f); // bots appear at their stations
+                if (!f.IsBot) SendToArmory(f); // bots appear by their lockers
             }
         }
 
         private void SendToArmory(Fighter f)
         {
-            Vector3 local = site.Layout.ArmoryEntry + new Vector3(-3f + 2f * (f.Station % 4), 0.2f, 0f);
+            Vector3 local = site.Layout.ArmoryEntry + new Vector3(-4f + 2f * (f.Station % 5), 0.2f, 1.5f * (f.Station / 5));
             f.Position = site.ToWorld(local);
             Teleport(f, f.Position, site.Rotation(Vector3.forward), toArmory: true);
         }
@@ -2151,7 +2198,7 @@ namespace ValhallaGauntlet.Run
             f.Reviving = false;
             SendToArmory(f);
             string where = rejoined ? "Welcome back to the gauntlet! You're in the armory" : "Back in the armory";
-            string after = rejoined ? "Your station restocks every round." : "Your tombstone is where you fell.";
+            string after = rejoined ? "Your wardrobe restocks every round." : "Your tombstone is where you fell.";
             GauntletPlayers.Message(new GauntletPlayer { PeerId = f.PeerId, Name = f.Name }, MessageHud.MessageType.Center,
                 waveOn
                     ? $"{where}. The gate opens when the wave is beaten. {after}"

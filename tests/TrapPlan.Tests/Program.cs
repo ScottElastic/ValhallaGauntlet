@@ -48,6 +48,17 @@ var kinds = new HashSet<TrapKind>();
 for (int i = 0; i < 200; i++) foreach (PlacedTrap t in TrapPlan.Roll(11, settings, null, false, rng)) kinds.Add(t.Kind);
 Check(kinds.SetEquals(TrapPlan.All), "Every kind of trap comes up");
 
+var noLava = new HashSet<TrapKind>();
+for (int i = 0; i < 200; i++) foreach (PlacedTrap t in TrapPlan.Roll(11, settings with { NoLava = true }, null, false, rng)) noLava.Add(t.Kind);
+Check(!noLava.Contains(TrapKind.Lava) && noLava.Contains(TrapKind.FireVent) && noLava.Contains(TrapKind.Sweeper), "LavaPools off: the dice never pick lava");
+List<PlacedTrap> askedLava = TrapPlan.Roll(11, settings with { NoLava = true }, new[] { TrapKind.Lava }, false, rng);
+Check(askedLava.Count(t => t.Kind == TrapKind.Lava) == 1, "LavaPools off: arena trap lava still puts one in");
+for (int i = 0; i < 50; i++)
+{
+    List<PlacedTrap> many = TrapPlan.Roll(30, settings with { MaxTraps = 8, MoreEvery = 1 }, null, false, rng);
+    Check(many.Count - TrapPlan.SpikeCount(30, settings) == 8 && many.All(Fits) && NoSharedSpots(many), "Eight rolled traps always find spots");
+}
+
 Check(TrapPlan.Roll(10, settings, null, off: true, rng).Count == 0, "arena trap none keeps them all off");
 List<PlacedTrap> forcedOnly = TrapPlan.Roll(10, settings, new[] { TrapKind.Sweeper }, off: true, rng);
 Check(forcedOnly.Count == 1 && forcedOnly[0].Kind == TrapKind.Sweeper && Fits(forcedOnly[0]), "none, then a trap, gives only that trap");
@@ -175,7 +186,9 @@ Check(TrapPlan.TryParse("Spikes", out TrapKind k1) && k1 == TrapKind.Spikes, "sp
 Check(TrapPlan.TryParse("fire vent", out TrapKind k2) && k2 == TrapKind.FireVent, "fire vent parses");
 Check(TrapPlan.TryParse("LOG", out TrapKind k3) && k3 == TrapKind.Sweeper, "log parses");
 Check(TrapPlan.TryParse("sweeping-log", out TrapKind k4) && k4 == TrapKind.Sweeper, "sweeping-log parses");
+Check(TrapPlan.TryParse("Lava", out TrapKind k5) && k5 == TrapKind.Lava && TrapPlan.TryParse("lava pool", out TrapKind k6) && k6 == TrapKind.Lava, "lava parses");
 Check(!TrapPlan.TryParse("pit", out _) && !TrapPlan.TryParse("", out _) && !TrapPlan.TryParse(null, out _), "Unknown names don't parse");
+Check(TrapPlan.Describe(new[] { new PlacedTrap(TrapKind.Lava, 0), new PlacedTrap(TrapKind.Lava, 5) }) == "2 lava pools", "Lava pools count in words");
 
 var described = new List<PlacedTrap> { new(TrapKind.Sweeper, 4), new(TrapKind.Spikes, 0), new(TrapKind.Spikes, 1), new(TrapKind.FireVent, 5) };
 Check(TrapPlan.Describe(described) == "2 spike strips, a fire vent and a sweeping log", "Describe counts in words, in trap order");

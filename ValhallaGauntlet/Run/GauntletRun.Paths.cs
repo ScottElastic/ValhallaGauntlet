@@ -8,7 +8,7 @@ namespace ValhallaGauntlet.Run
     /// <summary>
     /// The host's part in paths (<see cref="FighterPaths"/>) and in the skills that grow with the
     /// waves. Each player chooses warrior, archer or mage once, between the waves at the start
-    /// (the perk panel, or <c>arena path</c>); the armory then stocks their station with their
+    /// (the perk panel, or <c>arena path</c>); the armory then stocks their wardrobe with their
     /// path's gear for the biome, and their perk offers lean their path's way. Anyone who hasn't
     /// chosen when the wave is about to start is a warrior.
     /// </summary>
@@ -63,7 +63,7 @@ namespace ValhallaGauntlet.Run
 
         /// <summary>
         /// The wave is about to start: anyone who hasn't chosen a path is a warrior, with the
-        /// gear to match on their station, while there's still time to grab it.
+        /// gear to match in their wardrobe, while there's still time to grab it.
         /// </summary>
         private void AssignMissingPaths()
         {
@@ -77,7 +77,7 @@ namespace ValhallaGauntlet.Run
             if (any) SendHud();
         }
 
-        /// <summary>The fighter walks <paramref name="path"/>: their station gets its gear now, and their perk offer leans its way.</summary>
+        /// <summary>The fighter walks <paramref name="path"/>: their wardrobe gets its gear now, and their perk offer leans its way.</summary>
         private void TakePath(Fighter f, FighterPath path, bool chosen)
         {
             f.Path = (int)path;
@@ -90,11 +90,11 @@ namespace ValhallaGauntlet.Run
             string name = FighterPaths.Name(path);
             if (chosen)
             {
-                Announce($"{f.Name} takes the {name} path! Their gear is waiting at station {f.Station + 1}.");
+                Announce($"{f.Name} takes the {name} path! Their gear is waiting in their wardrobe in the armory.");
             }
             else
             {
-                Announce($"{f.Name} didn't choose a path, so it's the {name}'s. Their gear is at station {f.Station + 1}: quick, grab it!");
+                Announce($"{f.Name} didn't choose a path, so it's the {name}'s. Their gear is in their wardrobe: quick, grab it!");
             }
 
             Jotunn.Logger.LogInfo($"{f.Name} is a {name}. Stocked {placed}.");

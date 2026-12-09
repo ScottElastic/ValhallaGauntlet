@@ -8,14 +8,14 @@ namespace ValhallaGauntlet
 {
     [BepInPlugin(PluginGUID, PluginName, PluginVersion)]
     [BepInDependency(Jotunn.Main.ModGuid)]
-    // The arena, gear stations and tethers need code on every player's game, so everyone in
+    // The arena, lockers and tethers need code on every player's game, so everyone in
     // the world must run Valhalla Gauntlet, at the same minor version.
     [NetworkCompatibility(CompatibilityLevel.EveryoneMustHaveMod, VersionStrictness.Minor)]
     internal class ValhallaGauntletPlugin : BaseUnityPlugin
     {
         public const string PluginGUID = "com.valhallagauntlet.valheim";
         public const string PluginName = "ValhallaGauntlet";
-        public const string PluginVersion = "0.20.0";
+        public const string PluginVersion = "0.21.0";
 
         private void Awake()
         {
@@ -29,6 +29,7 @@ namespace ValhallaGauntlet
             gameObject.AddComponent<PerkFx>();
             gameObject.AddComponent<UltimateEffects>();
             gameObject.AddComponent<TrapEffects>();
+            gameObject.AddComponent<PerchGuard>();
             gameObject.AddComponent<MonsterTraitEffects>();
             gameObject.AddComponent<FallenGallery>();
             gameObject.AddComponent<Ui.GauntletHud>();

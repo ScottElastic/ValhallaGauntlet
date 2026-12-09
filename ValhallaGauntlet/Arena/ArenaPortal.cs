@@ -20,6 +20,12 @@ namespace ValhallaGauntlet.Arena
         /// <summary>How far ahead of the player the far end goes up.</summary>
         private const float Ahead = 4f;
 
+        /// <summary>
+        /// The far end stays this far from the arena's walls: a fighter found that close outside them
+        /// during a run is taken to have gone over them, and is put back in (see GauntletRun).
+        /// </summary>
+        public const float ClearOfArena = 40f;
+
         /// <summary><c>arena portal</c>: the far end of the armory's portal, a few metres ahead of the player, facing them.</summary>
         public static string Place()
         {
@@ -37,8 +43,9 @@ namespace ValhallaGauntlet.Arena
             forward.Normalize();
 
             Vector3 spot = player.transform.position + forward * Ahead;
-            if (KnownArenas.Near(spot, 5f))
-                return "That's at the arena, which has its own portal, in the armory. Put this one up somewhere else (at the world's spawn, say).";
+            if (KnownArenas.Near(spot, ClearOfArena))
+                return $"That's at the arena (or within {ClearOfArena:0} m of its walls), which has its own portal, upstairs in the armory. " +
+                       "Put this one up somewhere else (at the world's spawn, say).";
             if (ZoneSystem.instance.FindFloor(spot + Vector3.up * 2f, out float floor)) spot.y = floor;
 
             int removed = RemoveAll();
