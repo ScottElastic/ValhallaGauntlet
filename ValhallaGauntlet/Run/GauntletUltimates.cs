@@ -6,7 +6,7 @@ namespace ValhallaGauntlet.Run
 {
     /// <summary>
     /// Ultimates: one big move each fighter chooses (from <c>15 - Ultimates / FirstWave</c> on)
-    /// and uses once a wave with <c>UltimateKey</c> (R). Their numbers go over the network, so new
+    /// from their path's own, and uses once a wave with <c>UltimateKey</c> (R). Their numbers go over the network, so new
     /// ones go at the end.
     /// </summary>
     internal enum Ultimate
@@ -37,9 +37,6 @@ namespace ValhallaGauntlet.Run
     /// </summary>
     internal static class GauntletUltimates
     {
-        /// <summary>Ultimates offered to choose from.</summary>
-        public const int OfferSize = 3;
-
         /// <summary>No ultimate (yet), as the HUD sends it.</summary>
         public const int None = -1;
 
@@ -179,14 +176,35 @@ namespace ValhallaGauntlet.Run
             _ => "",
         };
 
+        /// <summary>
+        /// The path whose fighters can choose it: blade, shield and battle cry for the warrior; the
+        /// hunt's marks, snares and tricks for the archer; storms, fire, frost and the dead for the mage.
+        /// </summary>
+        public static FighterPath PathOf(Ultimate ultimate) => ultimate switch
+        {
+            Ultimate.Berserker or Ultimate.BerserkShout or Ultimate.Skjaldborg or Ultimate.Gjallarhorn or
+                Ultimate.Einherjar or Ultimate.TrollHeim => FighterPath.Warrior,
+            Ultimate.Ginnungagap or Ultimate.Gleipnir or Ultimate.HuginnsMark or Ultimate.Valkyrie or
+                Ultimate.LokisDice => FighterPath.Archer,
+            _ => FighterPath.Mage,
+        };
+
+        /// <summary>A path's ultimates, in their usual order.</summary>
+        public static IEnumerable<Ultimate> Of(FighterPath path) => All.Where(u => PathOf(u) == path);
+
         /// <summary>Only worth offering with another player in the run.</summary>
         public static bool NeedsTeam(Ultimate ultimate) => ultimate == Ultimate.HelsBargain || ultimate == Ultimate.Gjallarhorn;
 
-        /// <summary>The first tier it's offered in: eitr only matters from the Mistlands on.</summary>
-        public static int FirstTier(Ultimate ultimate) => ultimate == Ultimate.ManaHoarder ? GauntletPerks.MistlandsTier : 0;
+        /// <summary>
+        /// The first tier it's worth having in: endless eitr only matters with a staff, which a mage
+        /// has from the first wave and anyone else (rolling it on Loki's Dice) only from the Mistlands on.
+        /// </summary>
+        public static int FirstTier(Ultimate ultimate, int path = FighterPaths.None) =>
+            ultimate == Ultimate.ManaHoarder && path != (int)FighterPath.Mage ? GauntletPerks.MistlandsTier : 0;
 
-        /// <summary>Whether it's worth offering (or rolling on Loki's Dice) in a run like this one.</summary>
-        public static bool Fits(Ultimate ultimate, bool team, int tier) => (team || !NeedsTeam(ultimate)) && tier >= FirstTier(ultimate);
+        /// <summary>Whether it's worth offering (or rolling on Loki's Dice) to a fighter on <paramref name="path"/> in a run like this one.</summary>
+        public static bool Fits(Ultimate ultimate, bool team, int tier, int path) =>
+            (team || !NeedsTeam(ultimate)) && tier >= FirstTier(ultimate, path);
 
         /// <summary>An ultimate by name, ignoring case, spaces, dashes and apostrophes: "fimbulwinter", "Hel's Bargain", "berserkshout".</summary>
         public static bool TryParse(string text, out Ultimate ultimate)
@@ -233,23 +251,16 @@ namespace ValhallaGauntlet.Run
         public bool UsedIn(int wave) => UsedWave == wave;
 
         /// <summary>
-        /// Three ultimates to choose from, for a fighter who has none yet. One that needs a
-        /// teammate is left out of a run without another player (<paramref name="team"/>), and
-        /// Mana Hoarder before the Mistlands' <paramref name="tier"/>.
+        /// Every ultimate of the fighter's <paramref name="path"/> to choose from, for a fighter who
+        /// has none yet. One that needs a teammate is left out of a run without another player
+        /// (<paramref name="team"/>). Nothing on offer without a path: it comes once they have one.
         /// </summary>
-        public void Roll(bool team, int tier, Random rng, Func<int> nextId)
+        public void OfferPath(int path, bool team, int tier, Func<int> nextId)
         {
             offer.Clear();
             OfferId = 0;
-            if (Has) return;
-            List<Ultimate> pool = GauntletUltimates.All.Where(u => GauntletUltimates.Fits(u, team, tier)).ToList();
-            while (offer.Count < GauntletUltimates.OfferSize && pool.Count > 0)
-            {
-                Ultimate pick = pool[rng.Next(pool.Count)];
-                offer.Add(pick);
-                pool.Remove(pick);
-            }
-
+            if (Has || !FighterPaths.Valid(path)) return;
+            offer.AddRange(GauntletUltimates.Of((FighterPath)path).Where(u => GauntletUltimates.Fits(u, team, tier, path)));
             OfferId = offer.Count > 0 ? nextId() : 0;
         }
 

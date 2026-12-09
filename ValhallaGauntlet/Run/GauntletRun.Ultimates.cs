@@ -6,7 +6,7 @@ namespace ValhallaGauntlet.Run
 {
     /// <summary>
     /// The host's part in ultimates (<see cref="GauntletUltimates"/>): from <c>FirstWave</c> on,
-    /// every player without one is offered three; they choose one in the perk panel between
+    /// every player without one is offered all of their path's; they choose one in the perk panel between
     /// waves, and use it once a wave in the fight. A player's game asks for it
     /// (<see cref="UltimateEffects"/>); the host checks it's allowed, marks it used and makes it
     /// happen: on the player's own game for what happens to them, on the game that runs each
@@ -50,24 +50,29 @@ namespace ValhallaGauntlet.Run
 
         /// <summary>
         /// From the first ultimate wave on, every player who has none (and nothing on offer) gets
-        /// three to choose from. True if anyone got an offer.
+        /// all of their path's to choose from. True if anyone got an offer.
         /// </summary>
         private bool OfferUltimates()
         {
-            if (!UltimatesOn || Wave < FirstUltimateWave) return false;
-            bool team = fighters.Count(f => !f.IsBot) >= 2;
             bool any = false;
-            foreach (Fighter f in fighters.Where(f => !f.IsBot && !f.Ultimates.Has && f.Ultimates.OfferId == 0))
-            {
-                f.Ultimates.Roll(team, PerkTier(), rng, NextPerkOffer);
-                any |= f.Ultimates.OfferId != 0;
-            }
-
+            foreach (Fighter f in fighters) any |= OfferUltimate(f);
             return any;
         }
 
+        /// <summary>
+        /// One player's offer, once ultimates are unlocked: their path's ultimates, if they have a
+        /// path and no ultimate or offer yet. A player who chooses their path later gets theirs then.
+        /// </summary>
+        private bool OfferUltimate(Fighter f)
+        {
+            if (!UltimatesOn || Wave < FirstUltimateWave || f.IsBot || f.Ultimates.Has || f.Ultimates.OfferId != 0) return false;
+            bool team = fighters.Count(g => !g.IsBot) >= 2;
+            f.Ultimates.OfferPath(f.Path, team, PerkTier(), NextPerkOffer);
+            return f.Ultimates.OfferId != 0;
+        }
+
         private void AnnounceUltimates() =>
-            Announce("ULTIMATES unlocked! Open the perk panel to choose yours: one big move, once a wave, for the rest of the run.");
+            Announce("ULTIMATES unlocked! Open the perk panel to choose yours from your path's: one big move, once a wave, for the rest of the run.");
 
         /// <summary>A player chose an ultimate from the panel, between waves. A pick from an offer that's gone is turned down.</summary>
         public void OnUltimatePick(long sender, int offerId, int slot)
@@ -890,7 +895,7 @@ namespace ValhallaGauntlet.Run
             bool team = fighters.Count(g => !g.IsBot) >= 2;
             int tier = PerkTier();
             List<Ultimate> faces = GauntletUltimates.All
-                .Where(u => u != Ultimate.LokisDice && GauntletUltimates.Fits(u, team, tier))
+                .Where(u => u != Ultimate.LokisDice && GauntletUltimates.Fits(u, team, tier, f.Path))
                 .OrderBy(_ => rng.Next())
                 .ToList();
 

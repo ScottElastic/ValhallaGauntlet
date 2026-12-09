@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.20.0 (Path ultimates)
+
+- **Ultimates follow your path.** Each ultimate now belongs to one path, and from wave 10 the
+  perk panel offers every ultimate of yours to choose from, not three at random:
+  - Warrior: Berserker, Berserk Shout, Skjaldborg, Gjallarhorn, Call of the Einherjar, TrollHeim.
+  - Archer: Ginnungagap, Gleipnir, Huginn's Mark, Valkyrie, Loki's Dice.
+  - Mage: Fimbulwinter, Hel's Bargain, Thor's Wrath, Mana Hoarder, Surtr's Ring, Rune of Unbinding.
+- Gjallarhorn and Hel's Bargain still need another player in the run. Mana Hoarder is a mage's
+  from wave 10, since mages have staffs from the start. Loki's Dice still rolls any path's.
+- The path cards list each path's ultimates, and the ultimate panel lays out more than three as
+  smaller cards, three to a row.
+- A player whose path comes after the ultimates unlock (a run started at wave 10 or later) gets
+  their offer as soon as they choose.
+- Everyone in the world needs 0.20.0.
+
 ## 0.19.0 (Coins)
 
 - **Coins.** The Golden Fuling's hoard is now 15 coins for every player, not items in the

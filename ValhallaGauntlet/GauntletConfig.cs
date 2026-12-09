@@ -360,8 +360,8 @@ namespace ValhallaGauntlet
 
             const string ultimates = "15 - Ultimates";
             Ultimates = Synced(cfg, ultimates, "Ultimates", true, null,
-                "Ultimates: in the break before FirstWave, every player chooses one of three big moves (Berserker, Berserk " +
-                "Shout, Fimbulwinter, Skjaldborg, Hel's Bargain) in the perk panel. It's theirs for the rest of the run, " +
+                "Ultimates: in the break before FirstWave, every player chooses a big move from their path's own " +
+                "(warrior, archer or mage) in the perk panel. It's theirs for the rest of the run, " +
                 "to use once a wave in the fight with UltimateKey. Bots don't get one.");
             FirstUltimateWave = Synced(cfg, ultimates, "FirstWave", 10, new AcceptableValueRange<int>(1, 100),
                 "The first wave ultimates can be used in. They're chosen in the break before it; a run started at or past it " +

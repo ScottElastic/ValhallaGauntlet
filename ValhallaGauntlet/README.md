@@ -196,7 +196,8 @@ bell waits until you've chosen; whoever hasn't by the 10-second warning is a War
   wave. Each biome rolls your staff's element: fire, frost or poison.
 
 Your path's perks come up three times as often as any other of their tier, and each path has three
-perks of its own that only it is offered (see the table below).
+perks of its own that only it is offered (see the table below). From wave 10 your ultimate comes
+from your path too: you choose any one of its ultimates (see Ultimates below).
 
 **Dying.** You drop a tombstone where you fall, like anywhere else, with the run's gear in it.
 During a wave you watch from the **fallen fighters' gallery**, an overlook above the armory:
@@ -329,31 +330,32 @@ warrior's; Featherweight, Fleet-footed, Venom, Valkyrie Wings and Splitting Shot
 Eitr Well, Frostbite, Firebrand, Chain Lightning, Corpse Blast and Loki's Trick the mage's.
 
 **Ultimates.** In the break before wave 10, every player chooses an ultimate: the perk panel (P)
-offers three, and you keep the one you take for the rest of the run. Once a wave, in the fight,
-press R to unleash it; the HUD above your stamina bar glows while it's ready. In the arena R is
-the ultimate's key, so it doesn't put your weapons away there (it still does everywhere else).
+offers every ultimate of your path (the path cards list them), and you keep the one you take for
+the rest of the run. Once a wave, in the fight, press R to unleash it; the HUD above your stamina
+bar glows while it's ready. In the arena R is the ultimate's key, so it doesn't put your weapons
+away there (it still does everywhere else).
 An ultimate that would do nothing (no monsters out yet, nobody to bring back) isn't spent. Bots
-don't get one. A run started at wave 10 or later chooses them at once.
+don't get one. A run started at wave 10 or later chooses them as soon as each player has a path.
 
-| Ultimate | What it does |
-| --- | --- |
-| Berserker | For 10 s your stamina never runs out and you heal 5% of your health every second |
-| Berserk Shout | A roar that flings every monster in the arena away from you, to land by the wall behind it (bosses are shoved back) |
-| Fimbulwinter | Every monster in the arena freezes solid for 5 s: it can't move or attack (bosses for 2.5 s) |
-| Skjaldborg | A shield wall: you and every player within 10 m take 75% less damage for 8 s |
-| Hel's Bargain | The first friend to fall this wave comes back at their tombstone, untouchable for 5 s to grab their gear. Hel takes half your health for it. Only offered with another player in the run |
-| Thor's Wrath | Lightning strikes every monster in the arena three times, a second apart, each strike for 12% of its health (4% on bosses) |
-| Ginnungagap | The void pulls every monster in the arena into a heap a few metres in front of you (bosses are dragged closer) |
-| Gleipnir | The biggest monster in the arena, boss or not, is bound in chains for 8 s: it can't move or attack |
-| Huginn's Mark | Odin's ravens mark the three monsters with the most health left: for 15 s they take double damage from everything (bosses 50% more), and their names say MARKED |
-| Gjallarhorn | Heimdall's horn: every fighter in the arena goes berserk for 6 s, with endless stamina and fast healing. Only offered with another player in the run |
-| Call of the Einherjar | Three draugr warriors rise beside you and fight for you for 20 s, as tough as Wolf Pack's wolves |
-| TrollHeim | For 10 s you're a troll: nearly twice your size, unhurt by anything, hitting 50% harder, and every hit knocks its target and the monsters round it flat |
-| Mana Hoarder | Endless eitr for 10 s: your staffs cast for free. Only offered from the Mistlands waves on |
-| Valkyrie | Fly for 20 s: jump to rise, crouch to sink. You can't fly out over the walls or higher than 12 m, and the landing never hurts |
-| Surtr's Ring | A ring of fire 8 m round you for 10 s, moving with you: every monster inside burns each second (4% of its health, 1% for bosses, and the burning on top) |
-| Rune of Unbinding | This wave's curses lift and its traps go harmless for 20 s, then come back. Monsters a Horde curse changed stay changed. Not spent on a wave with no curse or trap |
-| Loki's Dice | Rolls one of the other ultimates at random. One roll in six the dice turn on you instead: a curse on you alone for 10 s |
+| Path | Ultimate | What it does |
+| --- | --- | --- |
+| Warrior | Berserker | For 10 s your stamina never runs out and you heal 5% of your health every second |
+| Warrior | Berserk Shout | A roar that flings every monster in the arena away from you, to land by the wall behind it (bosses are shoved back) |
+| Warrior | Skjaldborg | A shield wall: you and every player within 10 m take 75% less damage for 8 s |
+| Warrior | Gjallarhorn | Heimdall's horn: every fighter in the arena goes berserk for 6 s, with endless stamina and fast healing. Only offered with another player in the run |
+| Warrior | Call of the Einherjar | Three draugr warriors rise beside you and fight for you for 20 s, as tough as Wolf Pack's wolves |
+| Warrior | TrollHeim | For 10 s you're a troll: nearly twice your size, unhurt by anything, hitting 50% harder, and every hit knocks its target and the monsters round it flat |
+| Archer | Ginnungagap | The void pulls every monster in the arena into a heap a few metres in front of you (bosses are dragged closer) |
+| Archer | Gleipnir | The biggest monster in the arena, boss or not, is bound in chains for 8 s: it can't move or attack |
+| Archer | Huginn's Mark | Odin's ravens mark the three monsters with the most health left: for 15 s they take double damage from everything (bosses 50% more), and their names say MARKED |
+| Archer | Valkyrie | Fly for 20 s: jump to rise, crouch to sink. You can't fly out over the walls or higher than 12 m, and the landing never hurts |
+| Archer | Loki's Dice | Rolls one of the other ultimates at random, any path's. One roll in six the dice turn on you instead: a curse on you alone for 10 s |
+| Mage | Fimbulwinter | Every monster in the arena freezes solid for 5 s: it can't move or attack (bosses for 2.5 s) |
+| Mage | Hel's Bargain | The first friend to fall this wave comes back at their tombstone, untouchable for 5 s to grab their gear. Hel takes half your health for it. Only offered with another player in the run |
+| Mage | Thor's Wrath | Lightning strikes every monster in the arena three times, a second apart, each strike for 12% of its health (4% on bosses) |
+| Mage | Mana Hoarder | Endless eitr for 10 s: your staffs cast for free |
+| Mage | Surtr's Ring | A ring of fire 8 m round you for 10 s, moving with you: every monster inside burns each second (4% of its health, 1% for bosses, and the burning on top) |
+| Mage | Rune of Unbinding | This wave's curses lift and its traps go harmless for 20 s, then come back. Monsters a Horde curse changed stay changed. Not spent on a wave with no curse or trap |
 
 Frost, fire, poison and lightning go through the monsters' own resistances: frost does little to
 the Deep North's creatures, fire nothing to the Ashlands', and poison nothing to skeletons or
@@ -485,8 +487,8 @@ Open the console with F5 (start Valheim with `-console` to enable it).
 | `arena perks` | Shows your perks, your picks to spend, your health, stamina and eitr, and the three perks on offer. |
 | `arena perk <1-3\|name>` | Picks a perk from the offer, like the perk panel does. Between waves only. |
 | `arena perk give <name>` | Host only, for testing: gives you a step of any perk outright (up to its cap), without a pick or an offer. |
-| `arena ult` | Shows your ultimate and whether it's ready, or the three on offer. |
-| `arena ult <1-3\|name>` | Chooses an ultimate from the offer, like the perk panel does. Between waves only. |
+| `arena ult` | Shows your ultimate and whether it's ready, or the ones on offer: your path's. |
+| `arena ult <number\|name>` | Chooses an ultimate from the offer (your path's), like the perk panel does. Between waves only. |
 | `arena ult use` | Unleashes your ultimate, like the key. |
 | `arena ult give <name>` | Host only, for testing: makes any ultimate yours at once, ready to use, whatever the wave. |
 | `arena bots [count]` | Sets how many bots join the next run, or shows the count. Host only. |

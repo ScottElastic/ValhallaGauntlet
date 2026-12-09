@@ -85,6 +85,7 @@ namespace ValhallaGauntlet.Run
             ArmoryStock.StationOrder order = Outfit(f, tier);
             string placed = order != null ? ArmoryStock.StockStations(site, new List<ArmoryStock.StationOrder> { order }, tier, rng) : "-";
             f.Perks.Reroll(Dice(f));
+            bool ultimate = OfferUltimate(f);
 
             string name = FighterPaths.Name(path);
             if (chosen)
@@ -97,6 +98,11 @@ namespace ValhallaGauntlet.Run
             }
 
             Jotunn.Logger.LogInfo($"{f.Name} is a {name}. Stocked {placed}.");
+            if (ultimate)
+            {
+                GauntletPlayers.Message(Who(f), MessageHud.MessageType.Center,
+                    $"Your {name} ultimates are on offer: choose yours in the perk panel [{Ui.PerkPanel.KeyName}].");
+            }
         }
     }
 }

@@ -4,7 +4,7 @@ An open-source Valheim mod: an arena survival mode. Players fight wave after wav
 in a walled octagon, sometimes chained together and sometimes under random curses (drunk, on
 ice...), restocking gear and food and getting Rested in the armory between waves.
 
-**Status: 0.19.0** (waves, bosses, warrior, archer and mage paths with their own gear and perks, bots, spoils chest,
+**Status: 0.20.0** (waves, bosses, warrior, archer and mage paths with their own gear and perks, bots, spoils chest,
 repair stations, gear and skills put aside for the run, death rules, harpooned waves whose chains
 knock monsters down, twenty wave curses, a break room to rest in, waves that come out in groups,
 Easy, Normal and Hard difficulty, an on-screen wave display and a score screen). A rune stone
@@ -351,6 +351,7 @@ to `ValhallaGauntlet/bin/Release/`.
 18. Paths: warrior, archer or mage, with a biome's gear at once, staves from the Meadows, nine path perks,
     skills that grow from 25 each wave and a fifth inventory row (0.18.0).
 19. Coins from the Golden Fuling and curse challenges, spent on upgrading gear at the armory's stations (0.19.0).
+20. Ultimates tied to your path: choose any of your path's from wave 10 (0.20.0).
 
 See [ROADMAP.md](ROADMAP.md) for the next features in priority order and the deferred ideas.
 
