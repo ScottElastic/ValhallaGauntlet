@@ -45,7 +45,8 @@ Release builds package locally. Do not use an unredirected Debug build: it deplo
   drop generation. They are not tagged as enemy wave mobs.
 - Effective skill bonuses never mutate saved XP or the run snapshot. Skill factors and
   combat ranges can exceed 100; game formulas using clamped interpolation retain those caps.
-- Old default rarity arrays migrate once when the mod next loads. Custom arrays remain.
+- Original and first-playtest default rarity arrays migrate once to the midpoint odds
+  (55/24/15.5/5.5 initially; 42.5/27/19.5/11 by wave 20). Custom arrays remain.
   Luck changes a player's future rolls only, before challenge-tier promotion; existing
   offers and other players' shared dice are not modified.
 

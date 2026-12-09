@@ -20,9 +20,10 @@
   Iron Hide (+5 armor, cap 4), and Arcane Reserve (+10% maximum eitr including food and Eitr
   Well, cap 4). The three new mage perks unlock with Mistlands gear.
   Eitr Well remains available for +25 maximum eitr per stack.
-- **Rarer high tiers:** normal card odds start at 75/18/6/1 (Common/Rare/Epic/Legendary) and
-  reach 65/24/9/2 at wave 20. Luck affects only your future offers; challenge picks still
-  boost a rolled tier. Old default odds migrate once; customized odds are preserved.
+- **Rarer high tiers:** normal card odds start at 55/24/15.5/5.5 (Common/Rare/Epic/Legendary) and
+  reach 42.5/27/19.5/11 at wave 20, halfway between 0.16 and the initial 0.17 playtest.
+  Luck affects only your future offers; challenge picks still
+  boost a rolled tier. Original and first-playtest default odds migrate once; customized odds are preserved.
 - Scott reported a successful three-player test of 0.16.0 on December 9, 2026, with the perk
   issues above. These 0.17.0 changes still need a multiplayer playtest. All peers need 0.17.x;
   use identical versions for testing. No arena rebuild is needed.

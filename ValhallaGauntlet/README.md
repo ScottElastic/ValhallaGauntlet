@@ -268,8 +268,8 @@ of the run and go when it ends; bots don't take them. Each perk can be taken a f
 
 Perks come in four tiers, shown by the colour of their card. Common perks (grey) make a number
 bigger; Rare (blue), Epic (purple) and Legendary (gold) ones change how you fight. Each card
-offered is Common 75% of the time, Rare 18%, Epic 6% and Legendary 1% at first, and the rarer
-tiers come up more as the run goes on: by wave 20 it's 65%, 24%, 9% and 2%. A tier you've
+offered is Common 55% of the time, Rare 24%, Epic 15.5% and Legendary 5.5% at first, and the rarer
+tiers come up more as the run goes on: by wave 20 it's 42.5%, 27%, 19.5% and 11%. A tier you've
 taken everything from gives its share to the others.
 
 | Perk | Tier | Each time you take it | Most times |
@@ -316,7 +316,7 @@ trigger Corpse Blast or Battle Cry either; they still count toward your score.
 
 Lucky multiplies each non-Common weight by 1.1 per first stack, adding another 0.1 per stack
 (up to 1.5); these are relative weights, not percentage points. With all tiers available,
-five stacks raise the first offers' combined Rare-or-better chance from 25% to about 33%.
+five stacks raise the first offers' combined Rare-or-better chance from 45% to about 55%.
 Luck applies before the challenge tier boost and never rerolls an offer already shown.
 
 Polymorph keeps the monster's wave slot and remaining health. A killed chicken stays dead;
@@ -334,7 +334,7 @@ Rare is Epic, and Epic is Legendary. Every curse on a beaten wave, harpooned inc
 would have earned. `arena perks` lists yours and what's on offer, and `arena perk 2` or
 `arena perk berserker` picks from the console.
 
-On the first launch of 0.17.0, the old default tier odds migrate to these lower rates.
+On the first launch of 0.17.0, the original and first-playtest default tier odds migrate to these midpoint rates.
 Custom odds are retained. Use matching 0.17.0 versions on every player's machine.
 
 **Traps.** From wave 2 on, the arena has traps, and they hurt monsters as much as fighters.
@@ -523,8 +523,8 @@ the exception: each player chooses their own, and they are not synced from the h
 | `12 - Perks / PicksPerWave` | 1 | Perk picks each player earns for every wave beaten (0 to 3). |
 | `12 - Perks / ChallengePerkPicks` | 1 | Extra perk picks each player earns for beating a wave with its curse challenge on (0 to 3). Their offers come a tier better. |
 | `12 - Perks / CursePerkChance` | 0.25 | For each curse on a beaten wave (harpooned counts), the chance that it pays off with one more perk pick for everyone. 0 turns it off. |
-| `12 - Perks / TierOdds` | 75, 18, 6, 1 | How often a card offered is Common, Rare, Epic or Legendary, in the first offers. Any numbers: they're shares of their sum. |
-| `12 - Perks / LateTierOdds` | 65, 24, 9, 2 | The same, from wave 20 on. The odds move a little every wave from the first towards these. |
+| `12 - Perks / TierOdds` | 55, 24, 15.5, 5.5 | How often a card offered is Common, Rare, Epic or Legendary, in the first offers. Any numbers: they're shares of their sum. |
+| `12 - Perks / LateTierOdds` | 42.5, 27, 19.5, 11 | The same, from wave 20 on. The odds move a little every wave from the first towards these. |
 | `12 - Perks / PerkKey` | P | Opens and closes the perk panel between waves. Local to your game. |
 | `13 - Traps / Traps` | true | Traps in the arena. False: none, though `arena trap <name>` still adds one. |
 | `13 - Traps / FirstTrapWave` | 2 | The first wave with traps. |

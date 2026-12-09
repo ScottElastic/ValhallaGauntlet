@@ -160,8 +160,8 @@ namespace ValhallaGauntlet.Run
         public const float UndyingSeconds = 2f;
 
         /// <summary>The tier odds (Common, Rare, Epic, Legendary) for the first offers, and from <see cref="LateOddsWave"/> on.</summary>
-        public static readonly float[] DefaultOdds = { 75f, 18f, 6f, 1f };
-        public static readonly float[] DefaultLateOdds = { 65f, 24f, 9f, 2f };
+        public static readonly float[] DefaultOdds = { 55f, 24f, 15.5f, 5.5f };
+        public static readonly float[] DefaultLateOdds = { 42.5f, 27f, 19.5f, 11f };
 
         /// <summary>The wave the late odds are reached by; they move towards them a little every wave before it.</summary>
         public const int LateOddsWave = 20;
@@ -372,7 +372,8 @@ namespace ValhallaGauntlet.Run
         }
 
         public static bool IsLegacyOdds(string text, bool late) => TryParseOdds(text, out float[] odds) &&
-            odds.SequenceEqual(late ? new[] { 20f, 30f, 30f, 20f } : new[] { 35f, 30f, 25f, 10f });
+            (odds.SequenceEqual(late ? new[] { 20f, 30f, 30f, 20f } : new[] { 35f, 30f, 25f, 10f }) ||
+             odds.SequenceEqual(late ? new[] { 65f, 24f, 9f, 2f } : new[] { 75f, 18f, 6f, 1f }));
 
         /// <summary>Four odds, Common to Legendary, as the config writes them: "35, 30, 25, 10". Any scale; they're shares of their sum.</summary>
         public static bool TryParseOdds(string text, out float[] odds)
@@ -404,7 +405,7 @@ namespace ValhallaGauntlet.Run
             float sum = odds.Take(TierCount).Sum();
             if (sum <= 0f) return "none";
             return string.Join(" · ", Enumerable.Range(0, TierCount)
-                .Select(i => $"{TierName((PerkTier)i)} {Math.Round(odds[i] / sum * 100f):0}%").ToArray());
+                .Select(i => $"{TierName((PerkTier)i)} {odds[i] / sum * 100f:0.#}%").ToArray());
         }
 
         /// <summary>The weight of each tier for one card. A boosted card (a curse challenge's pick) is a tier better: no Commons.</summary>

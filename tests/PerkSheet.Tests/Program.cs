@@ -97,6 +97,15 @@ Check(at1.SequenceEqual(GauntletPerks.DefaultOdds), "Wave 1 has the first odds")
 Check(at20.SequenceEqual(GauntletPerks.DefaultLateOdds) && at40.SequenceEqual(GauntletPerks.DefaultLateOdds), "Wave 20 on has the late odds");
 Check(at10[3] > at1[3] && at10[3] < at20[3] && at10[0] < at1[0], "Halfway, Legendary is up and Common down");
 
+// Each default is exactly halfway between 0.16 and the first 0.17 playtest.
+Check(at1.SequenceEqual(new[] { 55f, 24f, 15.5f, 5.5f }), "Initial odds match the requested midpoint");
+Check(at20.SequenceEqual(new[] { 42.5f, 27f, 19.5f, 11f }), "Late odds match the requested midpoint");
+Check(at1.Sum() == 100f && at20.Sum() == 100f, "Both default tables sum to 100");
+Check(GauntletPerks.IsLegacyOdds("75,18,6,1", false) && GauntletPerks.IsLegacyOdds("65,24,9,2", true),
+    "First playtest defaults also migrate");
+Check(!GauntletPerks.IsLegacyOdds("55,24,15.5,5.5", false) &&
+      !GauntletPerks.IsLegacyOdds("42.5,27,19.5,11", true), "Midpoint defaults need no further migration");
+
 // Parsing the config's odds.
 Check(GauntletPerks.TryParseOdds("35, 30, 25, 10", out float[] parsed) && parsed.SequenceEqual(new[] { 35f, 30f, 25f, 10f }), "Odds parse");
 Check(GauntletPerks.TryParseOdds("1/1/1/1", out _) && GauntletPerks.TryParseOdds("0.5 0.3 0.15 0.05", out _), "Odds parse with other separators");
@@ -105,7 +114,7 @@ Check(!GauntletPerks.TryParseOdds("35, 30, 25", out _), "Three numbers don't par
 Check(!GauntletPerks.TryParseOdds("35, -30, 25, 10", out _), "Negative odds don't parse");
 Check(!GauntletPerks.TryParseOdds("0, 0, 0, 0", out _), "All zero doesn't parse");
 Check(!GauntletPerks.TryParseOdds("lots", out _) && !GauntletPerks.TryParseOdds("", out _), "Nonsense doesn't parse");
-Check(GauntletPerks.OddsText(GauntletPerks.DefaultOdds) == "Common 75% · Rare 18% · Epic 6% · Legendary 1%", "Odds read out");
+Check(GauntletPerks.OddsText(GauntletPerks.DefaultOdds) == "Common 55% · Rare 24% · Epic 15.5% · Legendary 5.5%", "Odds read out");
 
 // Tiers come out at their odds (each card, while every tier has perks to offer).
 var everyPerk = GauntletPerks.All.ToList();
@@ -122,7 +131,7 @@ for (int i = 0; i < GauntletPerks.TierCount; i++)
 Array.Clear(counts);
 for (int i = 0; i < rolls; i++) counts[(int)GauntletPerks.RollTier(GauntletPerks.DefaultOdds, true, everyPerk, rng)]++;
 Check(counts[0] == 0, "A boosted card is never Common");
-Check(Math.Abs(counts[3] / (float)rolls * 100f - 7f) < 1.5f, "A boosted card is Legendary 7% of the time");
+Check(Math.Abs(counts[3] / (float)rolls * 100f - 21f) < 1.5f, "A boosted card is Legendary 21% of the time");
 
 // A tier with nothing left gives way.
 var commonsOnly = GauntletPerks.All.Where(p => GauntletPerks.Tier(p) == PerkTier.Common).ToList();
@@ -206,7 +215,7 @@ float[] baseOdds = (float[])GauntletPerks.DefaultOdds.Clone();
 Check(GauntletPerks.WithLuck(baseOdds, 0).SequenceEqual(baseOdds), "Zero luck preserves odds");
 float[] luckOdds = GauntletPerks.WithLuck(baseOdds, 5);
 Check(baseOdds.SequenceEqual(GauntletPerks.DefaultOdds), "Luck never mutates shared config/dice");
-Check(luckOdds.SequenceEqual(new[] { 75f, 27f, 9f, 1.5f }), "Five stacks add 50% relative rare-tier weights");
+Check(luckOdds.SequenceEqual(new[] { 55f, 36f, 23.25f, 8.25f }), "Five stacks add 50% relative rare-tier weights");
 Check(GauntletPerks.WithLuck(baseOdds, 999).SequenceEqual(luckOdds), "Luck respects its cap");
 Check(GauntletPerks.WithLuck(new[] { 100f, 0f, 0f, 0f }, 5)[3] == 0, "Luck respects a disabled tier");
 Check(GauntletPerks.IsLegacyOdds("35,30,25,10", false) && GauntletPerks.IsLegacyOdds("20 30 30 20", true),
