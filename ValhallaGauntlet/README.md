@@ -3,9 +3,9 @@
 An arena survival mode for Valheim. You and your friends hold an octagonal arena while wave
 after wave of monsters pours through the gates. Some waves chain you all together, and some are
 cursed: drunk, on ice, swapping places. Between waves, the armory restocks with better gear,
-the dining table fills with food and meads, and the break room gets you Rested.
+three dining tables fill with food and meads, and the break room gets you Rested.
 
-**Status: 0.24.0, early development.** You can build the arena and run the gauntlet, for up to
+**Status: 0.25.0, early development.** You can build the arena and run the gauntlet, for up to
 ten players: waves, bosses, an armory that restocks gear, staves and food into each player's own
 wardrobe, an obliterator each for what you don't want, stations to repair
 your gear, a break room to rest in, a portal to it from wherever you like, bots to fill out your
@@ -18,7 +18,7 @@ it decides your gear and leans your perks. Your own gear and skills are put asid
 every skill starts at 25 and grows with each wave, and you get it all back when it ends.
 
 **Early playtest release.** Intended for player-hosted co-op. A three-player session on 0.16.0
-went well; what's come since (0.17.0 to 0.24.0) still needs multiplayer testing, including
+went well; what's come since (0.17.0 to 0.25.0) still needs multiplayer testing, including
 reconnects and ownership changes.
 Use a test world and test characters for your first session. Dedicated servers are not supported yet.
 
@@ -29,7 +29,8 @@ Use a test world and test characters for your first session. Dedicated servers a
 2. The host enables the console with the `-console` launch argument, selects a test world,
    checks **Start Server** and sets a password. Friends join the host's game.
 3. The host finds open ground away from the world spawn and types `arena build` in F5.
-   For an existing arena, use `arena rebuild` once to add the current layout.
+   For an existing arena, use `arena rebuild` once between runs to add the three food tables
+   and Buke Bucket sign. Everyone needs 0.25.x for the new robe items.
 4. Gather everyone in the arena or armory, then press E at the rune stone to start.
    Choose your path in the panel that opens (or press P), take your gear and food during the
    break, and ring the ready bell when you're ready.
@@ -47,7 +48,7 @@ console (F5) and type `arena build`. You get:
 - A flat, paved stone octagon about 58 m across, with 12 m walls, marble columns with points on
   top and low walls for cover, and a brazier in every corner.
 - Four walled pens on the diagonals, where the waves come from.
-- The armory behind an iron gate, 24 m wide: a long dining table, a locker for each of up to
+- The armory behind an iron gate, 24 m wide: three long dining tables, a locker for each of up to
   ten players along its side walls (a wardrobe and an obliterator, with the player's name on
   them during a run), a barrel of Bukeperries, and a workbench, forge, black forge and galdr
   table for repairs. It doubles as a break room, with rugs, a throne, a chair, a bench, banners,
@@ -451,7 +452,7 @@ The game's own music and sound effects volume controls still apply.
 waves and you get Resting, then Rested. The rugs, seats and banners make Rested last
 longer. Rain doesn't reach it either, and being wet stops you resting.
 
-**Bukeperries.** The barrel by the gate holds three Bukeperries per fighter, topped up every
+**Bukeperries.** The barrel by the gate, under the **Buke Bucket** sign, holds three Bukeperries per fighter, topped up every
 round. Eat one to throw up your food, then eat something better from the table.
 
 **The armory** restocks before every wave, one set per player:
@@ -459,7 +460,8 @@ round. Eat one to throw up your food, then eat something better from the table.
 - **Gear** for your path, in your wardrobe: all of a biome's at once, before its first wave
   (waves 1-3 are the Meadows, and all its gear comes before wave 1; waves 4-6 the Black Forest,
   and all of it comes before wave 4). It goes on up to the Deep North's gold. Whatever you
-  leave in your wardrobe stays there: put what you've outgrown in your obliterator and use it.
+  leave in your wardrobe stays there. Restocks pack items together from the first row so
+  weapons, armor, arrows and food are easy to find: put what you've outgrown in your obliterator and use it.
   If your wardrobe is full, the rest goes on the floor in front of it, and is cleared away at
   the next restock.
 - **Staves** for mages from wave 1. Before the Mistlands they're the arena's own: the Staff of
@@ -467,10 +469,14 @@ round. Eat one to throw up your food, then eat something better from the table.
   the Staff of Venom (poison). They start at a fifth of the real thing's damage and gain a star
   (+15%) each biome, so they're about as strong by the Mistlands; they cost 40% less eitr and
   don't wear out. From the Mistlands on, mages get the biome's own staves as well.
+- **Apprentice robes** for mages before the Mistlands: a robe, trousers and hood at one star
+  per biome. Each piece has 2/4/6/8/10 armor from Meadows through Plains, and +5% eitr
+  regeneration (15% for the set). They do not wear out. Mistlands and later use the existing
+  biome robes.
 - **Arrows**, 40 a round, for archers.
-- **Eitr food** for mages: two eitr foods in your wardrobe every round, from wave 1 (the
+- **Eitr food** for mages: up to two different eitr foods in your wardrobe every round, from wave 1 (the
   Mistlands' lightest before then: stuffed mushrooms, porridge, aspic).
-- **The table:** three different foods from the current biome for each player, a healing mead
+- **The three tables:** food is spread across them to reduce crowding. Three different foods from the current biome for each player, a healing mead
   each, and sometimes a bonus mead.
 - **Meads against the boss:** before Bonemass's wave, everyone gets a Poison Resistance mead.
   Before Yagluth's and Fader's, everyone gets a Fire Resistance barley wine. In the two waves

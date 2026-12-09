@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.25.0 (Path loadouts and armory QA)
+
+- Wardrobe restocks pack armor, arrows and eitr food together with weapons in the first rows.
+  Previously the game's item sorting placed these supplies at the bottom of tall wardrobes,
+  where they could be overlooked or clipped. Item quantities and qualities are preserved.
+- Reapply arena wardrobe capacity before loading and after container creation on every peer.
+  Restocking reads the latest saved contents after taking ownership.
+- Mages receive apprentice robes, trousers and a hood from Meadows through Plains, scaled
+  to 2/4/6/8/10 armor per piece with one star per biome. Each piece gives +5% eitr regeneration.
+  Mistlands and later retain the existing robe sets.
+- Three food tables spread out each round's food and meads. The barrel of bukeperries has a
+  **Buke Bucket** sign above it.
+- The ultimate indicator sits below stamina and uses a steady ready color instead of pulsing.
+- Existing arenas need **arena rebuild** between runs for the new layout. Everyone needs 0.25.x.
+- Release build and all nine automated test suites pass, including 149 new inventory and
+  loadout checks. In-game host/guest validation of this patch remains to be done.
+
+
 ## 0.24.0 (Perk playtest fixes, the Polymorph perk and new Commons)
 
 From the 0.16.0 multiplayer playtest, built on the playtest branch's 0.17.0 (PR #15) and brought

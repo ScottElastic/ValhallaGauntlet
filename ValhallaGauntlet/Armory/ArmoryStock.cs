@@ -211,7 +211,16 @@ namespace ValhallaGauntlet.Armory
             ZNetView nview = chest.m_nview;
             if (!nview || !nview.IsValid()) return false;
             if (!nview.IsOwner()) nview.ClaimOwnership();
-            return chest.GetInventory().AddItem(item);
+            // Another peer may have last owned this wardrobe. Read its latest saved contents
+            // before adding, then save the compact layout through Inventory.Changed.
+            chest.Load();
+            ArenaPieces.SizeWardrobe(chest);
+            Inventory inventory = chest.GetInventory();
+            if (inventory == null) return false;
+            bool added = inventory.AddItem(item);
+            if (ArenaPieces.TryNumbered(ArenaPieces.RoleOf(nview), ArenaLayout.RoleWardrobe, out _) &&
+                WardrobePacking.Compact(inventory)) inventory.Changed();
+            return added;
         }
 
         private static void Empty(Container container)
@@ -368,22 +377,32 @@ namespace ValhallaGauntlet.Armory
                 }
             }
 
-            roles.TryGetValue(ArenaLayout.RoleTable, out ZNetView table);
-            Transform t = table ? table.transform : null;
-            Vector3 center = t ? t.position : site.ToWorld(site.Layout.ArmoryCenter);
-            Vector3 length = t ? t.right : site.Facing * Vector3.right;
-            Vector3 width = t ? t.forward : site.Facing * Vector3.forward;
-            float top = TableTop(table, center.y + 1f);
+            // Preserve the main table's unique role: it also stores the arena's identity.
+            var tables = new List<ZNetView>();
+            if (roles.TryGetValue(ArenaLayout.RoleTable, out ZNetView main) && main) tables.Add(main);
+            foreach (var pair in roles.OrderBy(p => p.Key))
+                if (ArenaPieces.TryNumbered(pair.Key, ArenaLayout.RoleFoodTable, out _) && pair.Value)
+                    tables.Add(pair.Value);
+            if (tables.Count == 0) tables.Add(null); // Defensive fallback for a partially loaded arena.
 
-            // Two rows along the 6.4 m oak table, kept clear of its ends.
-            int columns = Mathf.Max(1, (items.Count + 1) / 2);
-            for (int i = 0; i < items.Count; i++)
+            for (int n = 0; n < tables.Count; n++)
             {
-                float x = Mathf.Lerp(-2.6f, 2.6f, (i / 2 + 0.5f) / columns);
-                float z = (i & 1) == 0 ? -0.35f : 0.35f;
-                Vector3 position = center + length * x + width * z;
-                position.y = top + 0.15f;
-                DropAt(items[i], position);
+                ZNetView table = tables[n];
+                Transform t = table ? table.transform : null;
+                Vector3 center = t ? t.position : site.ToWorld(site.Layout.ArmoryCenter);
+                Vector3 length = t ? t.right : site.Facing * Vector3.right;
+                Vector3 width = t ? t.forward : site.Facing * Vector3.forward;
+                float top = TableTop(table, center.y + 1f);
+                int count = (items.Count + tables.Count - 1 - n) / tables.Count;
+                int columns = Mathf.Max(1, (count + 1) / 2);
+                for (int slot = 0; slot < count; slot++)
+                {
+                    float x = Mathf.Lerp(-2.6f, 2.6f, (slot / 2 + 0.5f) / columns);
+                    float z = (slot & 1) == 0 ? -0.35f : 0.35f;
+                    Vector3 position = center + length * x + width * z;
+                    position.y = top + 0.15f;
+                    DropAt(items[n + slot * tables.Count], position);
+                }
             }
 
             return items.GroupBy(i => i.m_dropPrefab.name).Select(g => $"{g.Count()}x {g.Key}").ToList();

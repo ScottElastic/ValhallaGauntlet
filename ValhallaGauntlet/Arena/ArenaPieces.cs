@@ -84,6 +84,7 @@ namespace ValhallaGauntlet.Arena
             if (!string.IsNullOrEmpty(role)) zdo.Set(RoleKey, role);
             if (role == ArenaLayout.RolePortal) SetPortalTag(zdo);
             if (TryNumbered(role, ArenaLayout.RoleSign, out int sign)) zdo.Set(ZDOVars.s_text, ArenaSigns.Title(sign));
+            if (role == ArenaLayout.RoleBukeSign) zdo.Set(ZDOVars.s_text, "Buke Bucket");
             Harden(piece);
             if (role == ArenaLayout.RoleTable) KnownArenas.Register(piece.GetComponent<ZNetView>());
         }
@@ -133,21 +134,12 @@ namespace ValhallaGauntlet.Arena
                 portal.m_allowAllItems = true;
             }
 
-            // A locker's wardrobe: room for a biome's gear and a good haul of spoils, however
-            // small the piece it's in.
-            Container container = piece.GetComponentInChildren<Container>();
             string role = RoleOf(nview);
-            if (container && TryNumbered(role, ArenaLayout.RoleWardrobe, out _))
-            {
-                container.m_width = Mathf.Max(container.m_width, WardrobeWidth);
-                container.m_height = Mathf.Max(container.m_height, WardrobeHeight);
-                Inventory inventory = container.GetInventory();
-                if (inventory != null)
-                {
-                    inventory.m_width = Mathf.Max(inventory.m_width, container.m_width);
-                    inventory.m_height = Mathf.Max(inventory.m_height, container.m_height);
-                }
-            }
+            SizeWardrobe(piece.GetComponentInChildren<Container>());
+
+            if (role == ArenaLayout.RoleBukeSign && nview.IsOwner() &&
+                nview.GetZDO().GetString(ZDOVars.s_text) != "Buke Bucket")
+                nview.GetZDO().Set(ZDOVars.s_text, "Buke Bucket");
 
             // A curse sign says what this version says (an arena built by an older one may say something else).
             if (TryNumbered(role, ArenaLayout.RoleSign, out int sign) && nview.IsOwner() &&
@@ -155,6 +147,35 @@ namespace ValhallaGauntlet.Arena
             {
                 nview.GetZDO().Set(ZDOVars.s_text, ArenaSigns.Title(sign));
             }
+        }
+
+        /// <summary>Apply on creation AND before loading, independent of Piece/Container Awake order.</summary>
+        internal static void SizeWardrobe(Container container)
+        {
+            if (!container) return;
+            ZNetView view = container.m_nview;
+            if (!view) view = container.m_rootObjectOverride
+                ? container.m_rootObjectOverride.GetComponent<ZNetView>() : container.GetComponent<ZNetView>();
+            if (!TryNumbered(RoleOf(view), ArenaLayout.RoleWardrobe, out _)) return;
+            container.m_width = Mathf.Max(container.m_width, WardrobeWidth);
+            container.m_height = Mathf.Max(container.m_height, WardrobeHeight);
+            Inventory inventory = container.GetInventory();
+            if (inventory == null) return;
+            inventory.m_width = Mathf.Max(inventory.m_width, container.m_width);
+            inventory.m_height = Mathf.Max(inventory.m_height, container.m_height);
+        }
+
+        [HarmonyPatch(typeof(Container), "Awake")]
+        private static class WardrobeAwake
+        {
+            private static void Prefix(Container __instance) => SizeWardrobe(__instance);
+            private static void Postfix(Container __instance) => SizeWardrobe(__instance);
+        }
+
+        [HarmonyPatch(typeof(Container), "Load")]
+        private static class WardrobeLoad
+        {
+            private static void Prefix(Container __instance) => SizeWardrobe(__instance);
         }
 
         /// <summary>
@@ -262,7 +283,8 @@ namespace ValhallaGauntlet.Arena
             // By position: the user and whether the key is held.
             private static bool Prefix(Sign __instance, Humanoid __0, bool __1, ref bool __result)
             {
-                if (!TryNumbered(RoleOf(__instance.m_nview), ArenaLayout.RoleSign, out _)) return true;
+                string role = RoleOf(__instance.m_nview);
+                if (role != ArenaLayout.RoleBukeSign && !TryNumbered(role, ArenaLayout.RoleSign, out _)) return true;
                 if (!__1 && __0 == Player.m_localPlayer)
                     __0.Message(MessageHud.MessageType.Center, "The gauntlet's signs keep their words.");
                 __result = false;
@@ -277,6 +299,7 @@ namespace ValhallaGauntlet.Arena
             private static void Postfix(Sign __instance, ref string __result)
             {
                 if (TryNumbered(RoleOf(__instance.m_nview), ArenaLayout.RoleSign, out int n)) __result = ArenaSigns.Hover(n);
+                else if (RoleOf(__instance.m_nview) == ArenaLayout.RoleBukeSign) __result = "Buke Bucket\nBukeperries clear your current food.";
             }
         }
 

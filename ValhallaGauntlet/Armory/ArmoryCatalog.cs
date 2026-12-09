@@ -76,15 +76,15 @@ namespace ValhallaGauntlet.Armory
         public static readonly string[][] MageKit =
         {
             // 0 Meadows
-            new[] { "KnifeFlint", "ArmorRagsChest", "ArmorRagsLegs", "HelmetLeather", "CapeDeerHide" },
+            new[] { "KnifeFlint", MageRobeClones.Chest + "*1", MageRobeClones.Legs + "*1", MageRobeClones.Hood + "*1", "CapeDeerHide" },
             // 1 Black Forest
-            new[] { "KnifeCopper", "ArmorTrollLeatherChest", "ArmorTrollLeatherLegs", "HelmetTrollLeather", "CapeTrollHide" },
+            new[] { "KnifeCopper", MageRobeClones.Chest + "*2", MageRobeClones.Legs + "*2", MageRobeClones.Hood + "*2", "CapeTrollHide" },
             // 2 Swamp
-            new[] { "KnifeChitin", "ArmorRootChest", "ArmorRootLegs", "HelmetRoot", "CapeTrollHide" },
+            new[] { "KnifeChitin", MageRobeClones.Chest + "*3", MageRobeClones.Legs + "*3", MageRobeClones.Hood + "*3", "CapeTrollHide" },
             // 3 Mountains
-            new[] { "KnifeSilver", "ArmorFenringChest", "ArmorFenringLegs", "HelmetFenring", "CapeWolf" },
+            new[] { "KnifeSilver", MageRobeClones.Chest + "*4", MageRobeClones.Legs + "*4", MageRobeClones.Hood + "*4", "CapeWolf" },
             // 4 Plains
-            new[] { "KnifeBlackMetal", "ArmorFenringChest*3", "ArmorFenringLegs*3", "HelmetFenring*3", "CapeLinen" },
+            new[] { "KnifeBlackMetal", MageRobeClones.Chest + "*5", MageRobeClones.Legs + "*5", MageRobeClones.Hood + "*5", "CapeLinen" },
             // 5 Mistlands: eitr-weave.
             new[] { "StaffShield", "StaffSkeleton", "KnifeSkollAndHati", "ArmorMageChest", "ArmorMageLegs", "HelmetMage", "CapeFeather" },
             // 6 Ashlands

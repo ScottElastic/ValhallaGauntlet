@@ -130,8 +130,7 @@ namespace ValhallaGauntlet.Ui
 
         // ---- The ultimate
 
-        /// <summary>Above the stamina bar, from the bottom of the screen.</summary>
-        private const float UltimateFromBottom = 190f;
+        private readonly Vector3[] staminaCorners = new Vector3[4];
 
         private GameObject ultimateRoot;
         private Image ultimateGlow;
@@ -154,6 +153,7 @@ namespace ValhallaGauntlet.Ui
 
             if (!BuildUltimate()) return;
             ultimateRoot.SetActive(true);
+            PositionUltimate();
             string name = GauntletUltimates.NameOf(hud.Ultimate).ToUpperInvariant();
             bool waveOn = hud.Phase == RunPhase.Spawning || hud.Phase == RunPhase.Fighting;
             if (!waveOn)
@@ -170,11 +170,23 @@ namespace ValhallaGauntlet.Ui
             }
             else
             {
-                float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * 4f);
                 ultimateText.text = $"[{UltimateEffects.KeyName}]  {name}  READY";
-                ultimateText.color = Color.Lerp(PerkPanel.UltimateColor, GUIManager.Instance.ValheimYellow, pulse);
-                ultimateGlow.color = new Color(0.45f, 0.08f, 0.04f, 0.45f + 0.2f * pulse);
+                ultimateText.color = GUIManager.Instance.ValheimYellow;
+                ultimateGlow.color = new Color(0.45f, 0.08f, 0.04f, 0.55f);
             }
+        }
+
+        private void PositionUltimate()
+        {
+            RectTransform stamina = Hud.instance ? Hud.instance.m_staminaBar2Root : null;
+            if (!stamina || !ultimateRoot) return;
+            // A sibling, so stamina's idle fade does not hide or animate the ready indicator.
+            stamina.GetWorldCorners(staminaCorners);
+            var rect = (RectTransform)ultimateRoot.transform;
+            var parent = (RectTransform)rect.parent;
+            Vector3 bottom = parent.InverseTransformPoint((staminaCorners[0] + staminaCorners[3]) * 0.5f);
+            rect.anchorMin = rect.anchorMax = parent.pivot;
+            rect.anchoredPosition = new Vector2(bottom.x, bottom.y - 8f);
         }
 
         private bool BuildUltimate()
@@ -188,8 +200,8 @@ namespace ValhallaGauntlet.Ui
             var rect = (RectTransform)ultimateRoot.transform;
             rect.SetParent(Hud.instance.m_rootObject.transform, false);
             rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0f);
-            rect.pivot = new Vector2(0.5f, 0f);
-            rect.anchoredPosition = new Vector2(0f, UltimateFromBottom);
+            rect.pivot = new Vector2(0.5f, 1f);
+            rect.anchoredPosition = new Vector2(0f, 100f);
             rect.sizeDelta = new Vector2(380f, 34f);
             ultimateGlow = ultimateRoot.AddComponent<Image>();
             ultimateGlow.raycastTarget = false;

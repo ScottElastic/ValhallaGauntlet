@@ -63,9 +63,9 @@ namespace ValhallaGauntlet.Arena
         /// <summary>
         /// Goes up whenever the armory changes in a way a run depends on, and is stored on the
         /// table. A run won't start in an arena built to an older layout: 'arena rebuild' brings
-        /// it up to date. 2: lockers (a wardrobe and an obliterator each) and the upper floor.
+        /// it up to date. 2: lockers and the upper floor. 3: three food tables and the Buke Bucket sign.
         /// </summary>
-        public const int Version = 2;
+        public const int Version = 3;
 
         public const string Wall = "stone_wall_4x2";      // 4 x 2 x 1 m, pivot in the middle
         public const string Pillar = "stone_pillar";      // 1 x 2 x 1 m, pivot in the middle
@@ -107,6 +107,8 @@ namespace ValhallaGauntlet.Arena
         public const string ReadyBell = ArenaProps.ReadyBellName; // 2.6 x 0.6 m, 3 m tall
 
         public const string RoleTable = "table";
+        public const string RoleFoodTable = "food-table"; // numbered; main table remains the arena anchor
+        public const string RoleBukeSign = "buke-sign";
         public const string RoleRuneStone = "runestone";
         public const string RoleBell = "bell";
         public const string RoleWardrobe = "wardrobe";       // "wardrobe:<station>"
@@ -412,6 +414,8 @@ namespace ValhallaGauntlet.Arena
             ArmoryEntry = OnSide(0, 0f, 3.5f, 0f);
             GateFront = OnSide(0, 0f, -3f, 0f);
             Add(Table, ArmoryCenter, 0f, RoleTable);
+            Add(Table, OnSide(0, 0f, 9f, 0f), 0f, RoleFoodTable + ":0");
+            Add(Table, OnSide(0, 0f, 17f, 0f), 0f, RoleFoodTable + ":1");
 
             // Light, under the upper floor: the corners, and either side of the table.
             foreach (float sign in new[] { -1f, 1f })
@@ -429,6 +433,7 @@ namespace ValhallaGauntlet.Arena
             Add(Workbench, OnSide(0, -5.3f, 1.7f, 0f), 0f);
             Add(Forge, OnSide(0, -2.6f, 1.6f, 0f), 0f);
             Add(Barrel, OnSide(0, 2.2f, 1.6f, 0f), 0f, RoleBerries);
+            Add(Sign, OnSide(0, 2.2f, 1.6f, 2.2f), 0f, RoleBukeSign);
             Add(BlackForge, OnSide(0, 5f, 1.6f, 0f), 0f);
 
             for (int station = 0; station < Stations; station++)
