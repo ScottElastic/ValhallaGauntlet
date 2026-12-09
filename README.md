@@ -4,7 +4,7 @@ An open-source Valheim mod: an arena survival mode. Players fight wave after wav
 in a walled octagon, sometimes chained together and sometimes under random curses (drunk, on
 ice...), restocking gear and food and getting Rested in the armory between waves.
 
-**Status: 0.16.0** (waves, bosses, armory restocks with staves and eitr food, bots, spoils chest,
+**Status: 0.17.0** (waves, bosses, armory restocks with staves and eitr food, bots, spoils chest,
 repair stations, gear and skills put aside for the run, death rules, harpooned waves whose chains
 knock monsters down, twenty wave curses, a break room to rest in, waves that come out in groups,
 Easy, Normal and Hard difficulty, an on-screen wave display and a score screen). A rune stone
@@ -249,10 +249,15 @@ to `ValhallaGauntlet/bin/Release/`.
   the game's own systems: frost, poison, fire and lightning damage for the elements and arcs,
   the tame flag for Loki's Trick (the host turns a monster with the game's `RPC_SetTamed` and
   back again later) and the wolves, and the game's forced stagger for Shield Slam. A perk's own
-  hits are marked while they're dealt, so they set off no other perk. The host decides what
+  hits carry reserved HitType bytes through RPC serialization, so they cannot trigger hit perks;
+  lightning also suppresses kill perks while keeping score credit. The host decides what
   needs the whole run (wolves, turned monsters, blasts, battle cries) from the kills it hears
   of, and every game draws the effects (`PerkFx`). Jotunn's Blood puts the player's size on
-  their network object, and every game scales players to it.
+  their network object, and every game scales players to it. Loki and Polymorph use owner
+  damage reports and host cooldowns keyed by spawn order, shared by players and retained across
+  ownership changes/requeues. Polymorph replaces a tracked creature in place, retaining its
+  health and wave slot, then restores its original order if the chicken survives.
+  See [0.17.0 validation](docs/perk-playtest.md) for targeted multiplayer checks.
 - **No wild spawns near an arena:** every game knows the arena tables it has loaded, and the
   game's spawner (`SpawnSystem.IsSpawnPointGood`) passes over any spot inside an arena or within
   20 m of its walls. Only creatures inside the walls join a wave.
@@ -324,3 +329,7 @@ Issues and pull requests are welcome. Keep changes small and say what you tested
 ## License
 
 MIT, see [LICENSE](LICENSE).
+
+0.17.0 adds six Common perks and legendary Polymorph, lowers high-tier odds, prevents repeated
+Loki charms, blocks lightning-triggered perks and removes Wolf Pack loot. Scott reported a
+successful three-player 0.16.0 session; the new changes still need multiplayer validation.

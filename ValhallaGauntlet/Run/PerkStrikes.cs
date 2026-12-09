@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using HarmonyLib;
 using UnityEngine;
-using ValhallaGauntlet.Arena;
 using ValhallaGauntlet.Bots;
 
 namespace ValhallaGauntlet.Run
@@ -12,8 +11,8 @@ namespace ValhallaGauntlet.Run
     /// resistances and all). Berserker, Executioner and a Battle Cry make it harder; Frostbite,
     /// Venom and Firebrand add frost, poison and fire, which the game turns into its own slowing,
     /// sickness and burning; Bloodthirst heals. Then the strikes: Chain Lightning arcs to monsters
-    /// nearby, Yeeter launches the monster (on the game that runs it), and Loki's Trick asks the
-    /// host to turn it. Splitting Shot splits arrows and bolts as they're shot.
+    /// nearby, Yeeter launches the monster (on the game that runs it), and the host rolls Loki's Trick
+    /// and Polymorph from the owner's actual damage report. Splitting Shot splits arrows and bolts as they're shot.
     ///
     /// Hits a perk deals itself (an arc, a blast, thorns) get none of this, so nothing chains forever.
     /// </summary>
@@ -21,9 +20,6 @@ namespace ValhallaGauntlet.Run
     {
         /// <summary>Asks the game that runs a creature to launch it: the hit's direction.</summary>
         public const string LaunchRpc = "ValhallaGauntlet_Launch";
-
-        /// <summary>Asks the host to turn a monster (Loki's Trick).</summary>
-        public const string CharmRpc = "ValhallaGauntlet_Charm";
 
         /// <summary>Splitting Shot: degrees between arrows.</summary>
         private const float SplitAngle = 6f;
@@ -39,9 +35,11 @@ namespace ValhallaGauntlet.Run
         public static bool Dealing { get; private set; }
 
         /// <summary>A hit a perk deals itself, from this game.</summary>
-        public static void Deal(Character target, HitData hit)
+        public static void Deal(Character target, HitData hit, bool allowKillProcs = true)
         {
             if (!target) return;
+            PerkHit.Mark(hit, allowKillProcs);
+            bool previous = Dealing;
             Dealing = true;
             try
             {
@@ -49,7 +47,7 @@ namespace ValhallaGauntlet.Run
             }
             finally
             {
-                Dealing = false;
+                Dealing = previous;
             }
         }
 
@@ -59,11 +57,6 @@ namespace ValhallaGauntlet.Run
 
         private static int Steps(Perk perk) => PerkEffects.Steps(perk);
 
-        /// <summary>Burning, poison and frost ticks were made stronger with the hit that started them.</summary>
-        private static bool OverTime(HitData hit) =>
-            hit.m_hitType == HitData.HitType.Burning || hit.m_hitType == HitData.HitType.Poisoned ||
-            hit.m_hitType == HitData.HitType.Freezing;
-
         [HarmonyPatch(typeof(Character), nameof(Character.Damage), typeof(HitData))]
         private static class HarderHits
         {
@@ -71,7 +64,7 @@ namespace ValhallaGauntlet.Run
             {
                 Player player = Player.m_localPlayer;
                 if (Dealing || hit == null || !player || hit.m_attacker != player.GetZDOID() || __instance == player) return;
-                if (OverTime(hit) || !IsArenaMonster(__instance)) return;
+                if (!PerkHit.CanProc(hit) || !IsArenaMonster(__instance)) return;
 
 #if DEBUG
                 float before = hit.GetTotalDamage();
@@ -104,7 +97,7 @@ namespace ValhallaGauntlet.Run
 
                 Chain(player, __instance, dealt, Steps(Perk.ChainLightning));
                 Yeet(player, __instance, hit, Steps(Perk.Yeeter));
-                Trick(__instance, Steps(Perk.LokisTrick));
+                // Loki and Polymorph are rolled by the host after the owner reports actual damage.
             }
         }
 
@@ -144,7 +137,7 @@ namespace ValhallaGauntlet.Run
                 hit.m_dir = (b - a).normalized;
                 hit.m_hitType = HitData.HitType.PlayerHit;
                 hit.SetAttacker(player);
-                Deal(next, hit);
+                Deal(next, hit, allowKillProcs: false);
                 PerkFx.Broadcast(PerkFxKind.Arc, a, b);
                 from = next;
             }
@@ -183,14 +176,6 @@ namespace ValhallaGauntlet.Run
                 Character c = __instance;
                 __instance.m_nview.Register<Vector3>(LaunchRpc, (sender, dir) => Launch(c, dir));
             }
-        }
-
-        // ---- Loki's Trick
-
-        private static void Trick(Character target, int steps)
-        {
-            if (steps <= 0 || target.IsBoss() || Random.value >= steps * GauntletPerks.LokiChance) return;
-            ArenaProps.ToHost(CharmRpc, target.GetZDOID());
         }
 
         // ---- Splitting Shot

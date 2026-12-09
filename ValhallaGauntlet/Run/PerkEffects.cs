@@ -128,7 +128,8 @@ namespace ValhallaGauntlet.Run
                 if (!IsLocal(__instance)) return;
                 hp += Steps(Perk.Hearty) * GauntletPerks.HeartyHealth + Steps(Perk.JotunnsBlood) * GauntletPerks.GiantHealth;
                 stamina += Steps(Perk.DeepLungs) * GauntletPerks.DeepLungsStamina;
-                eitr += Steps(Perk.EitrWell) * GauntletPerks.EitrWellEitr;
+                eitr = (eitr + Steps(Perk.EitrWell) * GauntletPerks.EitrWellEitr) *
+                    (1f + Steps(Perk.ArcaneReserve) * GauntletPerks.EitrCapacity);
             }
         }
 
@@ -152,6 +153,92 @@ namespace ValhallaGauntlet.Run
                 if (__0 <= 0f || !IsLocal(__instance)) return;
                 int n = Steps(Perk.Featherweight);
                 if (n > 0) __0 *= Mathf.Max(0.1f, 1f - n * GauntletPerks.FeatherweightSaving);
+            }
+        }
+
+        /// <summary>Arcane Flow: regeneration uses the game's normal eitr delay and status effects.</summary>
+        [HarmonyPatch(typeof(SEMan), nameof(SEMan.ModifyEitrRegen))]
+        private static class FasterEitr
+        {
+            private static void Postfix(SEMan __instance, ref float eitrMultiplier)
+            {
+                if (IsLocal(__instance.m_character))
+                    eitrMultiplier *= 1f + Steps(Perk.ArcaneFlow) * GauntletPerks.EitrRegen;
+            }
+        }
+
+        [HarmonyPatch(typeof(Player), nameof(Player.UseEitr))]
+        private static class LighterEitr
+        {
+            private static void Prefix(Player __instance, ref float __0)
+            {
+                if (__0 > 0f && IsLocal(__instance))
+                    __0 *= Mathf.Max(0.1f, 1f - Steps(Perk.SpellSaver) * GauntletPerks.EitrSaving);
+            }
+        }
+
+        // Match affordability to the discounted amount actually spent.
+        [HarmonyPatch(typeof(Player), nameof(Player.HaveEitr))]
+        private static class EnoughEitr
+        {
+            private static void Prefix(Player __instance, ref float amount)
+            {
+                if (amount > 0f && IsLocal(__instance))
+                    amount *= Mathf.Max(0.1f, 1f - Steps(Perk.SpellSaver) * GauntletPerks.EitrSaving);
+            }
+        }
+
+        [HarmonyPatch(typeof(Player), nameof(Player.GetBodyArmor))]
+        private static class MoreArmor
+        {
+            private static void Postfix(Player __instance, ref float __result)
+            {
+                if (IsLocal(__instance)) __result += Steps(Perk.IronHide) * GauntletPerks.IronHideArmor;
+            }
+        }
+
+        // Effective levels only: never write saved skill XP or the run's restoration snapshot.
+        [HarmonyPatch(typeof(SEMan), nameof(SEMan.ModifySkillLevel))]
+        private static class AllSkills
+        {
+            private static void Postfix(SEMan __instance, Skills.SkillType skill, ref float level)
+            {
+                if (skill != Skills.SkillType.None && IsLocal(__instance.m_character))
+                    level += Steps(Perk.AllRounder) * GauntletPerks.AllSkills;
+            }
+        }
+
+        [HarmonyPatch(typeof(Skills), nameof(Skills.GetSkillFactor))]
+        private static class SkillFactor
+        {
+            private static void Postfix(Skills __instance, Skills.SkillType skillType, ref float __result)
+            {
+                if (skillType != Skills.SkillType.None && IsLocal(__instance.m_player) && Steps(Perk.AllRounder) > 0)
+                    __result = Mathf.Max(0f, __instance.GetSkillLevel(skillType) / 100f);
+            }
+        }
+
+        // Vanilla clamps the combat roll at level 100. Extend its range by the excess effective
+        // levels so a level-100 fighter still gets a damage benefit from All-rounder.
+        private static float SkillOverflow(Skills skills, Skills.SkillType type) =>
+            IsLocal(skills.m_player) && Steps(Perk.AllRounder) > 0
+                ? Mathf.Max(0f, skills.GetSkillFactor(type) - 1f) * 0.6f : 0f;
+
+        [HarmonyPatch(typeof(Skills), nameof(Skills.GetRandomSkillFactor))]
+        private static class SkillDamage
+        {
+            private static void Postfix(Skills __instance, Skills.SkillType skillType, ref float __result) =>
+                __result += SkillOverflow(__instance, skillType);
+        }
+
+        [HarmonyPatch(typeof(Skills), nameof(Skills.GetRandomSkillRange))]
+        private static class SkillRange
+        {
+            private static void Postfix(Skills __instance, Skills.SkillType skillType, ref float min, ref float max)
+            {
+                float extra = SkillOverflow(__instance, skillType);
+                min += extra;
+                max += extra;
             }
         }
 

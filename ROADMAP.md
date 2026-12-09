@@ -45,11 +45,12 @@ empty-arena warning, war horns and biome/boss music, the Golden Fuling, and five
 
 These are outside this feature pass; they do not need to wait for every feature above:
 
-- **Real two-player test.** Check remote rune-stone and bell interactions, readiness after a
-  disconnect or death, curse effects and cleanup, chains, rejoining, the HUD and treasure rewards.
-  Bots cannot validate the network behavior.
-- **Thunderstore release.** Check the packaged README and icon, install the release zip in a
-  clean mod-manager profile, then publish when the build is ready.
+- **Multiplayer playtest:** Scott reported a successful session with two friends on 0.16.0
+  (December 9, 2026). 0.17.0 addresses Loki refreshes, lightning procs and wolf loot, adds
+  Polymorph and six Commons, and rebalances rarity. Retest these changes with real peers;
+  detailed reconnect, ownership and clean-profile installation coverage remains unconfirmed.
+- **Thunderstore:** 0.16.0 is published under scoot_the_hero. 0.17.0 is prepared in source,
+  not yet published. Validate the next package in a clean mod-manager profile before release.
 - **Dedicated servers (unranked, longer term).** Runs currently require a player-hosted world.
   Support a headless host and test starting, stopping, reconnecting and cleanup without a local
   host character.

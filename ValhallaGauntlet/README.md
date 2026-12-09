@@ -5,7 +5,7 @@ after wave of monsters pours through the gates. Some waves chain you all togethe
 cursed: drunk, on ice, swapping places. Between waves, the armory restocks with better gear,
 the dining table fills with food and meads, and the break room gets you Rested.
 
-**Status: 0.16.0, early development.** You can build the arena and run the gauntlet: waves,
+**Status: 0.17.0, early development.** You can build the arena and run the gauntlet: waves,
 bosses, an armory that restocks gear, staves and food, a wardrobe of spoils, stations to repair
 your gear, a break room to rest in, a portal to it from wherever you like, bots to fill out your
 team, harpooned waves, twenty curses and traps that hurt monsters as well as you. Fall in a wave and you watch the rest from the gallery.
@@ -13,10 +13,11 @@ Start at the rune stone, ring the ready bell to shorten breaks, pick a perk afte
 you beat, vote to take on an extra curse for treasure and more perks, and chase a Golden Fuling
 for bonus treasure. Horns and biome music follow the waves. An on-screen display follows the
 wave, and a score screen sums up the run. Your own gear and skills are put aside for the run,
-every skill is 100 while it lasts, and you get it all back when it ends.
+skills start at 100 by default (All-rounder can raise effective levels further), and you get it all back when it ends.
 
-**Early playtest release.** Intended for player-hosted co-op. Multiplayer reconnects,
-ownership changes and the newest perks and monster traits still need testing with real players.
+**Early playtest release.** Intended for player-hosted co-op. Scott reported a successful
+three-player session on 0.16.0. The 0.17.0 perk changes still need multiplayer testing,
+including reconnects and ownership changes.
 Use a test world and test characters for your first session. Dedicated servers are not supported yet.
 
 ## Quick start with friends
@@ -178,7 +179,8 @@ is gone, but your station restocks every round.
 
 **Your gear and skills.** When a run starts, everything you carry and your skills are put
 aside, saved with your character. You go in empty-handed and fight with what the armory hands
-out, and every skill is 100 for the run, so you can pick up any weapon. When the run ends,
+out, and every skill starts at 100 by default, so you can pick up any weapon. All-rounder adds
+temporary effective levels above that, without changing saved skill XP. When the run ends,
 whatever you're carrying is cleared and you get your own gear and skills back exactly as they
 were. That happens even if you quit or lose your connection mid-run: you get them back the next
 time you play that character. If something ever goes wrong, `arena restore` gives back what a run put aside.
@@ -266,8 +268,8 @@ of the run and go when it ends; bots don't take them. Each perk can be taken a f
 
 Perks come in four tiers, shown by the colour of their card. Common perks (grey) make a number
 bigger; Rare (blue), Epic (purple) and Legendary (gold) ones change how you fight. Each card
-offered is Common 35% of the time, Rare 30%, Epic 25% and Legendary 10% at first, and the rarer
-tiers come up more as the run goes on: by wave 20 it's 20%, 30%, 30% and 20%. A tier you've
+offered is Common 75% of the time, Rare 18%, Epic 6% and Legendary 1% at first, and the rarer
+tiers come up more as the run goes on: by wave 20 it's 65%, 24%, 9% and 2%. A tier you've
 taken everything from gives its share to the others.
 
 | Perk | Tier | Each time you take it | Most times |
@@ -282,6 +284,12 @@ taken everything from gives its share to the others.
 | Bloodthirst | Common | Heal 4% of the damage you deal to the arena's monsters | 4 |
 | Mending | Common | Heal 1 health a second | 3 |
 | Eitr Well | Common | +25 eitr (offered from the Mistlands waves on) | 4 |
+| Lucky | Common | +10% relative weight for Rare/Epic/Legendary in your future offers | 5 |
+| All-rounder | Common | +10 effective levels to all skills, even above 100; no permanent XP | 5 |
+| Arcane Reserve | Common | +10% maximum eitr, including food and Eitr Well (Mistlands onward) | 4 |
+| Arcane Flow | Common | +20% eitr regeneration (Mistlands onward) | 5 |
+| Spell Saver | Common | 10% less eitr spent (Mistlands onward) | 4 |
+| Iron Hide | Common | +5 armor | 4 |
 | Frostbite | Rare | Your hits deal 15% more as frost, which slows monsters down | 3 |
 | Venom | Rare | Your hits deal 25% more as poison, which hurts over time | 3 |
 | Firebrand | Rare | Your hits deal 20% more as fire, which sets monsters burning | 3 |
@@ -295,14 +303,29 @@ taken everything from gives its share to the others.
 | Corpse Blast | Epic | Monsters you kill explode, dealing 25% of their health to monsters within 4 m | 3 |
 | Splitting Shot | Epic | Your arrows and bolts split: two more arrows, fanned out | 2 |
 | Jotunn's Blood | Epic | Grow 30% bigger: +50 health and 25% more reach, but 8% slower | 1 |
-| Wolf Pack | Epic | A tame wolf fights beside you every wave, tougher in later biomes | 2 |
-| Loki's Trick | Legendary | 5% of your hits turn a monster to your side for 10 s (not bosses) | 3 |
+| Wolf Pack | Epic | A tame wolf fights beside you every wave, tougher in later biomes; no loot | 2 |
+| Loki's Trick | Legendary | 2% chance per direct damaging hit to turn a monster for 10 s; 30 s cooldown per monster, shared by all players (not bosses) | 3 |
+| Polymorph | Legendary | 2% chance per direct damaging hit to turn a monster into a chicken for 10 s; keeps health, no loot, separate 30 s cooldown per monster (not bosses) | 3 |
 | Undying | Legendary | Once a wave, a killing blow leaves you at 1 health and untouchable for 2 s | 2 |
 
 Frost, fire, poison and lightning go through the monsters' own resistances: frost does little to
 the Deep North's creatures, fire nothing to the Ashlands', and poison nothing to skeletons or
 Bonemass. A perk's own hits (an arc, a blast, thorns) don't set off other perks, so nothing
-chains forever, though a Corpse Blast kill does blow up in turn.
+chains forever, though a Corpse Blast kill does blow up in turn. Lightning arc kills cannot
+trigger Corpse Blast or Battle Cry either; they still count toward your score.
+
+Lucky multiplies each non-Common weight by 1.1 per first stack, adding another 0.1 per stack
+(up to 1.5); these are relative weights, not percentage points. With all tiers available,
+five stacks raise the first offers' combined Rare-or-better chance from 25% to about 33%.
+Luck applies before the challenge tier boost and never rerolls an offer already shown.
+
+Polymorph keeps the monster's wave slot and remaining health. A killed chicken stays dead;
+a surviving one becomes its original monster again after 10 seconds. Monster traits pause
+in chicken form and return afterward. Bosses, allies, summons and the Golden Fuling are exempt.
+All-rounder raises effective levels to as much as 150 from the default start, and extends
+combat damage rolls above 100; individual movement/cost formulas retain their vanilla caps.
+Arcane Reserve scales food eitr plus Eitr Well; Arcane Flow keeps the normal eitr regeneration delay; Spell Saver discounts both cast
+affordability checks and the eitr actually spent.
 
 Curses pay in perks too. Beat a wave with its curse challenge on and everyone gets an extra
 pick, and that pick's offer comes a tier better: every card that would have been Common is Rare,
@@ -310,6 +333,9 @@ Rare is Epic, and Epic is Legendary. Every curse on a beaten wave, harpooned inc
 25% chance to pay off with one more pick for everyone. A run started past wave 1 begins with the picks the waves before it
 would have earned. `arena perks` lists yours and what's on offer, and `arena perk 2` or
 `arena perk berserker` picks from the console.
+
+On the first launch of 0.17.0, the old default tier odds migrate to these lower rates.
+Custom odds are retained. Use matching 0.17.0 versions on every player's machine.
 
 **Traps.** From wave 2 on, the arena has traps, and they hurt monsters as much as fighters.
 Every wave has two spike strips across the paths from the pens to the middle. Each wave also
@@ -497,8 +523,8 @@ the exception: each player chooses their own, and they are not synced from the h
 | `12 - Perks / PicksPerWave` | 1 | Perk picks each player earns for every wave beaten (0 to 3). |
 | `12 - Perks / ChallengePerkPicks` | 1 | Extra perk picks each player earns for beating a wave with its curse challenge on (0 to 3). Their offers come a tier better. |
 | `12 - Perks / CursePerkChance` | 0.25 | For each curse on a beaten wave (harpooned counts), the chance that it pays off with one more perk pick for everyone. 0 turns it off. |
-| `12 - Perks / TierOdds` | 35, 30, 25, 10 | How often a card offered is Common, Rare, Epic or Legendary, in the first offers. Any numbers: they're shares of their sum. |
-| `12 - Perks / LateTierOdds` | 20, 30, 30, 20 | The same, from wave 20 on. The odds move a little every wave from the first towards these. |
+| `12 - Perks / TierOdds` | 75, 18, 6, 1 | How often a card offered is Common, Rare, Epic or Legendary, in the first offers. Any numbers: they're shares of their sum. |
+| `12 - Perks / LateTierOdds` | 65, 24, 9, 2 | The same, from wave 20 on. The odds move a little every wave from the first towards these. |
 | `12 - Perks / PerkKey` | P | Opens and closes the perk panel between waves. Local to your game. |
 | `13 - Traps / Traps` | true | Traps in the arena. False: none, though `arena trap <name>` still adds one. |
 | `13 - Traps / FirstTrapWave` | 2 | The first wave with traps. |

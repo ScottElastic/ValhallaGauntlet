@@ -44,6 +44,15 @@ namespace ValhallaGauntlet.Run
         // Legendary.
         LokisTrick,
         Undying,
+
+        // Append only: existing perk numbers travel over the network.
+        Polymorph,
+        Lucky,
+        AllRounder,
+        ArcaneFlow,
+        SpellSaver,
+        IronHide,
+        ArcaneReserve,
     }
 
     /// <summary>How rare a perk is. The rarer ones are offered less often, and change how you fight.</summary>
@@ -135,15 +144,24 @@ namespace ValhallaGauntlet.Run
         public const float GiantSlow = 0.08f;
 
         /// <summary>Loki's Trick: the chance a hit turns a monster, and for how long.</summary>
-        public const float LokiChance = 0.05f;
+        public const float LokiChance = 0.02f;
         public const float LokiSeconds = 10f;
+        public const float ControlCooldown = 30f;
+        public const float PolymorphChance = 0.02f;
+        public const float PolymorphSeconds = 10f;
+        public const float LuckWeight = 0.10f;
+        public const int AllSkills = 10;
+        public const float EitrRegen = 0.20f;
+        public const float EitrCapacity = 0.10f;
+        public const float EitrSaving = 0.10f;
+        public const float IronHideArmor = 5f;
 
         /// <summary>Undying: how long you can't be hurt after it saves you.</summary>
         public const float UndyingSeconds = 2f;
 
         /// <summary>The tier odds (Common, Rare, Epic, Legendary) for the first offers, and from <see cref="LateOddsWave"/> on.</summary>
-        public static readonly float[] DefaultOdds = { 35f, 30f, 25f, 10f };
-        public static readonly float[] DefaultLateOdds = { 20f, 30f, 30f, 20f };
+        public static readonly float[] DefaultOdds = { 75f, 18f, 6f, 1f };
+        public static readonly float[] DefaultLateOdds = { 65f, 24f, 9f, 2f };
 
         /// <summary>The wave the late odds are reached by; they move towards them a little every wave before it.</summary>
         public const int LateOddsWave = 20;
@@ -180,6 +198,13 @@ namespace ValhallaGauntlet.Run
             Perk.WolfPack => "Wolf Pack",
             Perk.LokisTrick => "Loki's Trick",
             Perk.Undying => "Undying",
+            Perk.Polymorph => "Polymorph",
+            Perk.Lucky => "Lucky",
+            Perk.AllRounder => "All-rounder",
+            Perk.ArcaneFlow => "Arcane Flow",
+            Perk.SpellSaver => "Spell Saver",
+            Perk.IronHide => "Iron Hide",
+            Perk.ArcaneReserve => "Arcane Reserve",
             _ => perk.ToString(),
         };
 
@@ -189,7 +214,7 @@ namespace ValhallaGauntlet.Run
                 => PerkTier.Rare,
             Perk.ChainLightning or Perk.Yeeter or Perk.ValkyrieWings or Perk.CorpseBlast or Perk.SplittingShot or Perk.JotunnsBlood or Perk.WolfPack
                 => PerkTier.Epic,
-            Perk.LokisTrick or Perk.Undying => PerkTier.Legendary,
+            Perk.LokisTrick or Perk.Undying or Perk.Polymorph => PerkTier.Legendary,
             _ => PerkTier.Common,
         };
 
@@ -208,6 +233,9 @@ namespace ValhallaGauntlet.Run
             Perk.Bloodthirst => 4,
             Perk.Mending => 3,
             Perk.EitrWell => 4,
+            Perk.Lucky or Perk.AllRounder or Perk.ArcaneFlow => 5,
+            Perk.SpellSaver or Perk.ArcaneReserve => 4,
+            Perk.IronHide => 4,
             Perk.ValkyrieWings => 2,
             Perk.SplittingShot => 2,
             Perk.JotunnsBlood => 1,
@@ -217,7 +245,7 @@ namespace ValhallaGauntlet.Run
         };
 
         /// <summary>The first tier it's offered in: eitr only matters from the Mistlands on.</summary>
-        public static int FirstTier(Perk perk) => perk == Perk.EitrWell ? MistlandsTier : 0;
+        public static int FirstTier(Perk perk) => perk is Perk.EitrWell or Perk.ArcaneFlow or Perk.SpellSaver or Perk.ArcaneReserve ? MistlandsTier : 0;
 
         /// <summary>How far Shield Slam reaches at <paramref name="steps"/> steps.</summary>
         public static float SlamRadius(int steps) => ShieldSlamRadius + ShieldSlamRadiusStep * steps;
@@ -254,7 +282,14 @@ namespace ValhallaGauntlet.Run
             Perk.JotunnsBlood => $"grow {Percent(GiantScale * steps)} bigger: +{GiantHealth * steps:0} health and " +
                                  $"{Percent(GiantReach * steps)} more reach, but {Percent(GiantSlow * steps)} slower",
             Perk.WolfPack => steps == 1 ? "a tame wolf fights beside you every wave" : $"{steps} tame wolves fight beside you every wave",
-            Perk.LokisTrick => $"{Percent(LokiChance * steps)} of your hits turn a monster to your side for {LokiSeconds:0} s (not bosses)",
+            Perk.LokisTrick => $"{Percent(LokiChance * steps)} chance on a direct hit to turn a monster for {LokiSeconds:0} s; {ControlCooldown:0} s cooldown per monster (not bosses)",
+            Perk.Polymorph => $"{Percent(PolymorphChance * steps)} chance on a direct hit to turn a monster into a chicken for {PolymorphSeconds:0} s; keeps health, {ControlCooldown:0} s cooldown per monster (not bosses)",
+            Perk.Lucky => $"+{Percent(LuckWeight * steps)} relative weight for Rare, Epic and Legendary in your future offers",
+            Perk.AllRounder => $"+{AllSkills * steps} to all effective skills for this run, even above 100",
+            Perk.ArcaneReserve => $"+{Percent(EitrCapacity * steps)} maximum eitr, including food and Eitr Well",
+            Perk.ArcaneFlow => $"eitr regenerates {Percent(EitrRegen * steps)} faster",
+            Perk.SpellSaver => $"everything costs {Percent(EitrSaving * steps)} less eitr",
+            Perk.IronHide => $"+{IronHideArmor * steps:0} armor",
             Perk.Undying => (steps == 1 ? "once a wave" : $"{steps} times a wave") +
                             $", a killing blow leaves you at 1 health and untouchable for {UndyingSeconds:0} s",
             _ => "",
@@ -326,6 +361,18 @@ namespace ValhallaGauntlet.Run
 
             return odds;
         }
+
+        /// <summary>Luck increases non-Common weights relatively, before the challenge tier boost. Never mutates config odds.</summary>
+        public static float[] WithLuck(float[] odds, int steps)
+        {
+            var result = Weights(odds, false);
+            float factor = 1f + Math.Max(0, Math.Min(Cap(Perk.Lucky), steps)) * LuckWeight;
+            for (int i = 1; i < TierCount; i++) result[i] *= factor;
+            return result;
+        }
+
+        public static bool IsLegacyOdds(string text, bool late) => TryParseOdds(text, out float[] odds) &&
+            odds.SequenceEqual(late ? new[] { 20f, 30f, 30f, 20f } : new[] { 35f, 30f, 25f, 10f });
 
         /// <summary>Four odds, Common to Legendary, as the config writes them: "35, 30, 25, 10". Any scale; they're shares of their sum.</summary>
         public static bool TryParseOdds(string text, out float[] odds)
@@ -503,9 +550,10 @@ namespace ValhallaGauntlet.Run
             offer.Clear();
             OfferBoosted = BoostedPicks > 0;
             List<Perk> pool = GauntletPerks.All.Where(p => CanTake(p, dice.Tier)).ToList();
+            float[] odds = GauntletPerks.WithLuck(dice.Odds, Steps(Perk.Lucky));
             while (offer.Count < GauntletPerks.OfferSize && pool.Count > 0)
             {
-                PerkTier tier = GauntletPerks.RollTier(dice.Odds, OfferBoosted, pool, dice.Rng);
+                PerkTier tier = GauntletPerks.RollTier(odds, OfferBoosted, pool, dice.Rng);
                 List<Perk> inTier = pool.Where(p => GauntletPerks.Tier(p) == tier).ToList();
                 Perk pick = inTier[dice.Rng.Next(inTier.Count)];
                 offer.Add(pick);

@@ -325,11 +325,20 @@ namespace ValhallaGauntlet
             CursePerkChance = Synced(cfg, perks, "CursePerkChance", 0.25f, new AcceptableValueRange<float>(0f, 1f),
                 "For each curse on a beaten wave (Harpooned counts), the chance that it pays off with one more perk pick " +
                 "for everyone. 0 turns it off.");
-            PerkTierOdds = Synced(cfg, perks, "TierOdds", "35, 30, 25, 10", null,
+            PerkTierOdds = Synced(cfg, perks, "TierOdds", "75, 18, 6, 1", null,
                 "How often each card offered is Common, Rare, Epic or Legendary, in that order, in the first offers. " +
                 "Any numbers: they're shares of their sum. They move a little every wave towards LateTierOdds.");
-            LatePerkTierOdds = Synced(cfg, perks, "LateTierOdds", "20, 30, 30, 20", null,
+            LatePerkTierOdds = Synced(cfg, perks, "LateTierOdds", "65, 24, 9, 2", null,
                 $"The tier odds from wave {Run.GauntletPerks.LateOddsWave} on (Common, Rare, Epic, Legendary).");
+            // Migrate only the old default odds, once. Custom odds are retained.
+            ConfigEntry<int> balance = cfg.Bind(perks, "RarityBalanceVersion", 0,
+                "Internal migration version for perk rarity defaults. Leave this value alone.");
+            if (balance.Value < 1)
+            {
+                if (GauntletPerks.IsLegacyOdds(PerkTierOdds.Value, false)) PerkTierOdds.Value = "75, 18, 6, 1";
+                if (GauntletPerks.IsLegacyOdds(LatePerkTierOdds.Value, true)) LatePerkTierOdds.Value = "65, 24, 9, 2";
+                balance.Value = 1;
+            }
             PerkKey = cfg.Bind(perks, "PerkKey", new KeyboardShortcut(UnityEngine.KeyCode.P),
                 "Opens and closes the perk panel between waves. Only your own game.");
 

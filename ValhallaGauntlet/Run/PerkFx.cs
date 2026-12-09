@@ -23,6 +23,7 @@ namespace ValhallaGauntlet.Run
 
         /// <summary>Battle Cry: a fighter who heard it.</summary>
         BattleCry,
+        Polymorph,
     }
 
     /// <summary>
@@ -75,6 +76,9 @@ namespace ValhallaGauntlet.Run
 
             switch (kind)
             {
+                case PerkFxKind.Polymorph:
+                    Ring(a, 2.5f, new Color(0.8f, 0.35f, 1f), 0.5f);
+                    break;
                 case PerkFxKind.Arc:
                     Bolt(a, b);
                     break;

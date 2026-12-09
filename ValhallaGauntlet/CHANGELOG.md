@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.17.0 (Multiplayer perk fixes and more common perks)
+
+- **Loki's Trick:** 2% chance per stack (was 5%), on a direct hit that actually deals damage.
+  A monster can be charmed only once per 30 seconds, shared across all fighters. The charm
+  still lasts 10 seconds; subsequent hits cannot refresh it. The host rolls both control perks.
+- **Polymorph (Legendary):** 2% chance per stack to turn a non-boss wave monster into a chicken
+  for 10 seconds, with a separate 30-second cooldown per monster. Three stacks maximum.
+  The chicken keeps remaining health, counts as the same wave slot and drops nothing.
+  Kill it and it stays dead; otherwise it returns with remaining health and its original traits.
+  Bosses, summons, allies and the Golden Fuling are exempt. Traits pause during chicken form.
+- **Chain Lightning:** arcs cannot trigger hit perks or kill perks, including Loki, Polymorph,
+  Corpse Blast and Battle Cry. The networked hit marker preserves damage and kill credit.
+  Other perk hits still cannot trigger hit perks; the existing Corpse Blast kill cascade remains.
+- **Wolf Pack:** wolves drop no loot, including on remote owners and after ownership changes.
+- **Six Common perks:** Lucky (+10% relative Rare/Epic/Legendary offer weight per stack, cap 5),
+  All-rounder (+10 effective levels to every skill, cap 5, including above 100),
+  Arcane Flow (+20% eitr regeneration, cap 5), Spell Saver (-10% eitr costs, cap 4),
+  Iron Hide (+5 armor, cap 4), and Arcane Reserve (+10% maximum eitr including food and Eitr
+  Well, cap 4). The three new mage perks unlock with Mistlands gear.
+  Eitr Well remains available for +25 maximum eitr per stack.
+- **Rarer high tiers:** normal card odds start at 75/18/6/1 (Common/Rare/Epic/Legendary) and
+  reach 65/24/9/2 at wave 20. Luck affects only your future offers; challenge picks still
+  boost a rolled tier. Old default odds migrate once; customized odds are preserved.
+- Scott reported a successful three-player test of 0.16.0 on December 9, 2026, with the perk
+  issues above. These 0.17.0 changes still need a multiplayer playtest. All peers need 0.17.x;
+  use identical versions for testing. No arena rebuild is needed.
+
 ## 0.16.0 (Monster traits and Horde curses)
 
 - **Monster traits.** From wave 4, each non-boss wave monster has a 20% chance of a trait: Fast

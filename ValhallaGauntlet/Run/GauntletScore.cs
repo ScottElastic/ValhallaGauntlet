@@ -371,7 +371,7 @@ namespace ValhallaGauntlet.Run
             {
                 if (!ZNet.instance || !ZNet.instance.IsServer() || !GauntletRun.Instance) return;
                 GauntletRun.Instance.RecordHit(pkg.ReadZDOID(), pkg.ReadZDOID(), pkg.ReadInt(), pkg.ReadSingle(), pkg.ReadBool(),
-                    pkg.ReadVector3(), pkg.ReadSingle());
+                    pkg.ReadVector3(), pkg.ReadSingle(), pkg.ReadBool(), pkg.ReadSingle(), pkg.ReadBool());
             });
             ZRoutedRpc.instance.Register<ZPackage>(TreasureDeathRpc, (sender, pkg) =>
             {
@@ -410,13 +410,14 @@ namespace ValhallaGauntlet.Run
         }
 
         /// <summary>A hit to the host: who, on what, how hard, whether it killed, and where and how big the creature was (for Corpse Blast).</summary>
-        private static void Report(ZDOID attacker, ZDOID victim, int run, float damage, bool kill, Vector3 at, float maxHealth)
+        private static void Report(ZDOID attacker, ZDOID victim, int run, float damage, bool kill, Vector3 at, float maxHealth,
+            bool canProc, float remainingHealth, bool canProcOnKill)
         {
             ZNet net = ZNet.instance;
             if (!net) return;
             if (net.IsServer())
             {
-                if (GauntletRun.Instance) GauntletRun.Instance.RecordHit(attacker, victim, run, damage, kill, at, maxHealth);
+                if (GauntletRun.Instance) GauntletRun.Instance.RecordHit(attacker, victim, run, damage, kill, at, maxHealth, canProc, remainingHealth, canProcOnKill);
                 return;
             }
 
@@ -430,6 +431,9 @@ namespace ValhallaGauntlet.Run
             pkg.Write(kill);
             pkg.Write(at);
             pkg.Write(maxHealth);
+            pkg.Write(canProc);
+            pkg.Write(remainingHealth);
+            pkg.Write(canProcOnKill);
             ZRoutedRpc.instance.InvokeRoutedRPC(server.m_uid, HitRpc, pkg);
         }
 
@@ -478,7 +482,7 @@ namespace ValhallaGauntlet.Run
                 bool kill = (gone || after <= 0f) && !__state.Joined;
                 float damage = __state.Health - after;
                 if (damage <= 0f && !kill) return;
-                Report(hit.m_attacker, __state.Id, __state.Run, damage, kill, __state.At, __state.MaxHealth);
+                Report(hit.m_attacker, __state.Id, __state.Run, damage, kill, __state.At, __state.MaxHealth, PerkHit.CanProc(hit), after, PerkHit.CanProcOnKill(hit));
             }
         }
     }

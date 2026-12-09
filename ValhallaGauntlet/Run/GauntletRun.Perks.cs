@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using ValhallaGauntlet.Waves;
 
 namespace ValhallaGauntlet.Run
 {
@@ -26,14 +27,6 @@ namespace ValhallaGauntlet.Run
         private readonly Dictionary<ZDOID, float> charmed = new Dictionary<ZDOID, float>();
 
         private bool warnedNoWolf;
-
-        public static void RegisterPerkRpc()
-        {
-            ZRoutedRpc.instance.Register<ZDOID>(PerkStrikes.CharmRpc, (sender, id) =>
-            {
-                if (ZNet.instance && ZNet.instance.IsServer() && Instance) Instance.OnCharm(sender, id);
-            });
-        }
 
         /// <summary>The run a Wolf Pack wolf fights for; 0 for anything else.</summary>
         public static int AllyOf(Character c)
@@ -81,6 +74,7 @@ namespace ValhallaGauntlet.Run
 
                     ZDO zdo = view.GetZDO();
                     zdo.Set(AllyKey, runId);
+                    GauntletSpawner.SuppressLoot(wolf);
                     zdo.Set(ZDOVars.s_tamedName, n == 1 ? $"{f.Name}'s wolf" : $"{f.Name}'s wolf {i + 1}");
                     wolf.SetLevel(WolfLevel(tier));
                     float health = WolfHealth(tier);
@@ -118,27 +112,40 @@ namespace ValhallaGauntlet.Run
 
             allies.Clear();
             charmed.Clear();
+            charmCooldown.Clear();
+            polymorphCooldown.Clear();
+            polymorphed.Clear();
+            replacedMonsters.Clear();
         }
 
         // ---- Loki's Trick
 
         /// <summary>A fighter's hit turned a monster: it fights for them for a while. Not a boss, and only one of the wave's.</summary>
-        private void OnCharm(long sender, ZDOID id)
+        private readonly PerkCooldown<SpawnOrder> charmCooldown = new PerkCooldown<SpawnOrder>();
+        private readonly PerkCooldown<SpawnOrder> polymorphCooldown = new PerkCooldown<SpawnOrder>();
+
+        private void OnControlHit(Fighter f, ZDOID id, float remainingHealth, float maxHealth)
         {
-            if (!IsActive || (Phase != RunPhase.Spawning && Phase != RunPhase.Fighting) || ZRoutedRpc.instance == null) return;
-            long peer = sender == ZRoutedRpc.instance.m_id ? 0L : sender;
-            Fighter f = fighters.FirstOrDefault(x => !x.IsBot && x.PeerId == peer);
-            if (f == null || f.Perks.Steps(Perk.LokisTrick) <= 0) return;
-
+            if (!PerksOn || f.IsBot || !f.InFight || !IsActive ||
+                (Phase != RunPhase.Spawning && Phase != RunPhase.Fighting)) return;
             Mob mob = mobs.FirstOrDefault(m => m.Id == id);
-            if (mob == null || (mob.Order != null && mob.Order.Boss)) return;
-            ZDO zdo = ZDOMan.instance.GetZDO(id);
-            if (zdo == null) return;
+            if (mob == null || mob.Joined || mob.Order.Boss || charmed.ContainsKey(id) || polymorphed.ContainsKey(id)) return;
+            ZDO zdo = ZDOMan.instance?.GetZDO(id);
+            if (zdo == null || zdo.GetBool(ZDOVars.s_tamed)) return;
 
-            bool fresh = !charmed.ContainsKey(id);
+            int morph = f.Perks.Steps(Perk.Polymorph);
+            if (morph > 0 && polymorphCooldown.Ready(mob.Order, Time.time) &&
+                rng.NextDouble() < morph * GauntletPerks.PolymorphChance && TryPolymorph(mob, zdo, remainingHealth, maxHealth))
+            {
+                polymorphCooldown.TryStart(mob.Order, Time.time, GauntletPerks.ControlCooldown);
+                return;
+            }
+
+            int loki = f.Perks.Steps(Perk.LokisTrick);
+            if (loki <= 0 || !charmCooldown.Ready(mob.Order, Time.time) ||
+                rng.NextDouble() >= loki * GauntletPerks.LokiChance) return;
+            charmCooldown.TryStart(mob.Order, Time.time, GauntletPerks.ControlCooldown);
             charmed[id] = Time.time + GauntletPerks.LokiSeconds;
-            if (!fresh) return;
-
             SetTamed(zdo, true);
             PerkFx.Broadcast(PerkFxKind.Charm, zdo.GetPosition() + Vector3.up);
             GameObject prefab = ZNetScene.instance ? ZNetScene.instance.GetPrefab(zdo.GetPrefab()) : null;
@@ -172,6 +179,7 @@ namespace ValhallaGauntlet.Run
                 }
             }
 
+            MaintainPolymorphs();
             allies.RemoveAll(id => ZDOMan.instance.GetZDO(id) == null);
         }
 
@@ -189,7 +197,7 @@ namespace ValhallaGauntlet.Run
 
         /// <summary>
         /// Corpse Blast: the monster goes off, half fire and half blunt, on the wave's monsters
-        /// nearby. It's the fighter's hit, so its kills count for them, and blow up too.
+        /// nearby. Kills count for the fighter and can cascade into another Corpse Blast.
         /// </summary>
         private void Blast(Fighter f, ZDOID victim, Vector3 at, float damage)
         {
@@ -212,7 +220,7 @@ namespace ValhallaGauntlet.Run
                 hit.m_point = p + Vector3.up;
                 hit.m_dir = dir.sqrMagnitude > 0.01f ? dir.normalized : Vector3.forward;
                 hit.m_pushForce = 40f;
-                hit.m_hitType = HitData.HitType.PlayerHit;
+                PerkHit.Mark(hit);
                 hit.m_attacker = f.Self;
                 ZRoutedRpc.instance.InvokeRoutedRPC(zdo.GetOwner(), zdo.m_uid, "RPC_Damage", hit);
             }
