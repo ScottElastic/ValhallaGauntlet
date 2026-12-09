@@ -4,13 +4,13 @@ An open-source Valheim mod: an arena survival mode. Players fight wave after wav
 in a walled octagon, sometimes chained together and sometimes under random curses (drunk, on
 ice...), restocking gear and food and getting Rested in the armory between waves.
 
-**Status: 0.18.0** (waves, bosses, warrior, archer and mage paths with their own gear and perks, bots, spoils chest,
+**Status: 0.19.0** (waves, bosses, warrior, archer and mage paths with their own gear and perks, bots, spoils chest,
 repair stations, gear and skills put aside for the run, death rules, harpooned waves whose chains
 knock monsters down, twenty wave curses, a break room to rest in, waves that come out in groups,
 Easy, Normal and Hard difficulty, an on-screen wave display and a score screen). A rune stone
 starts runs without the console, a ready bell shortens breaks, horns and biome music follow the
-action, a fleeing Golden Fuling offers bonus treasure, each break the players can vote to take
-on an extra curse for more, and every beaten wave earns a pick of tiered perks. Traps, the
+action, a fleeing Golden Fuling pays coins for gear upgrades, each break the players can vote to take
+on an extra curse for more coins, and every beaten wave earns a pick of tiered perks. Traps, the
 fallen fighters' gallery, Ragnarök waves, twin bosses, the arena portal and monster traits (Fast,
 Armored, Explosive and Vampiric, with a Horde curse for each) round it out.
 Everyone who plays needs the mod. The player-facing
@@ -66,7 +66,7 @@ ValhallaGauntlet/              the BepInEx plugin
     Hazards.cs                 traps and lava hurt players as much as they say, armor or not
     FallenGallery.cs           every game's side of the gallery: holds the respawn, the overlook, free and follow cameras
     GalleryLease.cs            the host's short, ordered permission to watch; pure, no Unity
-    GoldenFuling.cs            the treasure runner: fleeing AI, gold appearance and network tags
+    GoldenFuling.cs            the coin runner: fleeing AI, gold appearance and network tags
     GauntletSounds.cs          generated horns, bell and treasure effects, biome and boss music
     GauntletChains.cs          harpooned waves: the host's chain list, the pull on each game's own characters, the drawn line
     ChainClothesline.cs        a chain swept into a monster knocks it down (forced stagger, push, a little damage)
@@ -76,6 +76,7 @@ ValhallaGauntlet/              the BepInEx plugin
     PerkPanel.cs               the perk panel (P), `arena perks` / `arena perk`, and the pick RPC to the host
   Armory/
     ArmoryCatalog.cs           each path's gear, the mages' staves, spoils, arrows, food and meads per biome tier
+    RunCoins.cs                coins: paid by the host to each player's game, and upgrades priced in coins at the armory's stations during a run
     StaffClones.cs             the arena's own fire, frost and poison staves: weaker copies of the Mistlands' that gain a star each biome
     ArmoryStock.cs             puts it on the stations, the table, in the spoils chest and the Bukeperry barrel
   Bots/
@@ -172,8 +173,8 @@ For 0.8.0's curse challenge:
   `dotnet tests/CurseBallot.Tests/bin/Debug/net10.0/CurseBallot.Tests.dll`.
 - In game, from wave 2: the break announces the challenge and the HUD shows it. At the rune
   stone, E votes and E again takes the vote back; the stone and HUD counts follow. Alone,
-  voting for it puts the curse on the wave; not voting leaves it off. Beat the wave and the
-  extra treasure is in the spoils chest. `arena curse <name>` during the break calls the
+  voting for it puts the curse on the wave; not voting leaves it off. Beat the wave and every
+  player gets the challenge's coins. `arena curse <name>` during the break calls the
   challenge off.
 - With a second player: one vote of two isn't enough; leaving the arena or disconnecting
   drops a vote.
@@ -349,6 +350,7 @@ to `ValhallaGauntlet/bin/Release/`.
 17. Ultimates from wave 10: seventeen big moves, from TrollHeim to Loki's Dice, once a wave with R (0.17.0).
 18. Paths: warrior, archer or mage, with a biome's gear at once, staves from the Meadows, nine path perks,
     skills that grow from 25 each wave and a fifth inventory row (0.18.0).
+19. Coins from the Golden Fuling and curse challenges, spent on upgrading gear at the armory's stations (0.19.0).
 
 See [ROADMAP.md](ROADMAP.md) for the next features in priority order and the deferred ideas.
 

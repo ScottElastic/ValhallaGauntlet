@@ -962,7 +962,7 @@ namespace ValhallaGauntlet.Run
             Jotunn.Logger.LogInfo($"Blackout ahead: {placed} torch(es) on the table.");
         }
 
-        // ---- The curse challenge: an extra curse the fighters can vote to take on, for treasure
+        // ---- The curse challenge: an extra curse the fighters can vote to take on, for coins and perk picks
 
         /// <summary>
         /// Who can vote on the challenge: the run's players who are alive at the arena (in it, the
@@ -990,22 +990,31 @@ namespace ValhallaGauntlet.Run
             offeredCurse = acceptedCurse = null;
             curseReward = 0;
             if (!GauntletConfig.CurseVote.Value || Wave < GauntletConfig.CurseVoteFirstWave.Value) return;
-            if (GauntletConfig.CurseVoteTreasure.Value <= 0) return;
+            if (ChallengeCoins() <= 0 && ChallengePicks() <= 0) return;
             List<Curse> pool = GauntletCurses.All.Where(OfferStillValid).ToList();
             if (pool.Count == 0) return;
             offeredCurse = pool[rng.Next(pool.Count)];
             curseBallot.Begin(++ballotSequence, CurseVoters());
         }
 
-        /// <summary>Treasures the challenge is worth: <c>CurseVoteTreasure</c> for each fighter, bots too.</summary>
-        private int ChallengeTreasure() => Mathf.Max(0, GauntletConfig.CurseVoteTreasure.Value) * fighters.Count;
+        /// <summary>Coins each player gets for beating the challenge: <c>ChallengeCoins</c>.</summary>
+        private static int ChallengeCoins() => Mathf.Max(0, GauntletConfig.ChallengeCoins.Value);
+
+        /// <summary>"10 coins and an extra perk pick each", for the challenge's announcements.</summary>
+        private static string ChallengeRewardText(int coins)
+        {
+            int picks = ChallengePicks();
+            string perks = picks <= 0 ? "" : picks == 1 ? "an extra perk pick" : $"{picks} extra perk picks";
+            string both = coins > 0 && perks.Length > 0 ? $"{RunCoins.Text(coins)} and {perks}" : coins > 0 ? RunCoins.Text(coins) : perks;
+            return both + " each";
+        }
 
         private void AnnounceCurseVote()
         {
             if (!curseBallot.Open || !offeredCurse.HasValue) return;
             Curse curse = offeredCurse.Value;
             Announce($"CURSE CHALLENGE: take on {GauntletCurses.Name(curse).ToUpperInvariant()} as well ({GauntletCurses.Blurb(curse)}), " +
-                     $"and beating the wave puts {GauntletCurses.Treasures(ChallengeTreasure())} in the spoils chest{ChallengePerkText()}. " +
+                     $"and beating the wave pays {ChallengeRewardText(ChallengeCoins())}. " +
                      "Vote at the rune stone: more than half of you must agree before the wave starts.");
         }
 
@@ -1066,8 +1075,8 @@ namespace ValhallaGauntlet.Run
             {
                 acceptedCurse = curse;
                 nextCurses.Add(curse);
-                curseReward = ChallengeTreasure();
-                Announce($"Challenge accepted: {GauntletCurses.Name(curse)}! Beat this wave for {GauntletCurses.Treasures(curseReward)}{ChallengePerkText()}.");
+                curseReward = ChallengeCoins();
+                Announce($"Challenge accepted: {GauntletCurses.Name(curse)}! Beat this wave for {ChallengeRewardText(curseReward)}.");
             }
             else if (votes > 0)
             {
@@ -1076,18 +1085,24 @@ namespace ValhallaGauntlet.Run
         }
 
         /// <summary>
-        /// A beaten wave whose challenge was taken: its treasures go in the spoils chest (or beside
-        /// it, once it's full). Runs after the restock, which clears the floor. Returns the end of
-        /// the wave's announcement.
+        /// A beaten wave whose challenge was taken: its coins go to every player (the perk picks
+        /// come with the wave's). Returns the end of the wave's announcement.
         /// </summary>
         private string PayCurseReward(int beatenWave)
         {
-            int count = curseReward;
+            int coins = curseReward;
             curseReward = 0; // Spent before anything else happens, so it's never paid twice.
-            if (count <= 0) return "";
-            List<string> added = ArmoryStock.AddCurseReward(site, beatenWave, count, rng);
-            Jotunn.Logger.LogInfo($"Curse challenge beaten on wave {beatenWave}: {string.Join(", ", added.ToArray())}");
-            return added.Count > 0 ? $" Curse challenge beaten: {GauntletCurses.Treasures(added.Count)} in the spoils chest!" : "";
+            if (coins <= 0) return "";
+            PayCoins(coins, " for the curse challenge");
+            Jotunn.Logger.LogInfo($"Curse challenge beaten on wave {beatenWave}: {RunCoins.Text(coins)} each.");
+            return $" Curse challenge beaten: {RunCoins.Text(coins)} each!";
+        }
+
+        /// <summary>Every player in the run gets <paramref name="coins"/> coins, the dead when they're back. Bots don't.</summary>
+        private void PayCoins(int coins, string why)
+        {
+            if (coins <= 0) return;
+            foreach (Fighter f in fighters.Where(f => !f.IsBot)) RunCoins.Give(Who(f), coins, why);
         }
 
         // ---- Perks: picked between waves, earned by beating waves (more for curses)
@@ -1096,14 +1111,6 @@ namespace ValhallaGauntlet.Run
 
         /// <summary>Extra perk picks each the curse challenge is worth.</summary>
         private static int ChallengePicks() => PerksOn ? Mathf.Max(0, GauntletConfig.ChallengePerkPicks.Value) : 0;
-
-        /// <summary>" and an extra perk pick each", for the challenge's announcements.</summary>
-        private static string ChallengePerkText()
-        {
-            int picks = ChallengePicks();
-            if (picks <= 0) return "";
-            return picks == 1 ? " and an extra perk pick each" : $" and {picks} extra perk picks each";
-        }
 
         private static string Picks(int count) => GauntletPerks.Picks(count);
 
@@ -1310,11 +1317,13 @@ namespace ValhallaGauntlet.Run
 
         private void FulingCaught()
         {
-            List<string> hoard = ArmoryStock.AddHoard(site, Wave, fighters.Count, rng);
+            int coins = Mathf.Max(0, GauntletConfig.FulingCoins.Value);
+            PayCoins(coins, " from the Golden Fuling's hoard");
             GauntletSounds.Broadcast(GauntletSound.Coins, fulingSeen);
             string who = string.IsNullOrEmpty(fulingCatcher) ? "You" : fulingCatcher;
-            Announce($"{who} caught the Golden Fuling! Its hoard is in the spoils chest: {hoard.Count} treasures.");
-            Jotunn.Logger.LogInfo($"Golden Fuling caught by {who}: {string.Join(", ", hoard.ToArray())}");
+            string hoard = coins > 0 ? $" Its hoard: {RunCoins.Text(coins)} each." : "";
+            Announce($"{who} caught the Golden Fuling!{hoard}");
+            Jotunn.Logger.LogInfo($"Golden Fuling caught by {who}: {RunCoins.Text(coins)} each.");
         }
 
         /// <summary>A confirmed runner death pays once, before wave cleanup can remove its body.</summary>
@@ -1799,7 +1808,6 @@ namespace ValhallaGauntlet.Run
             LiftCurses();
             ArenaGate.Set(site.FindGate(), open: true, locked: false);
             ArmoryCatalog.BossMead bossMead = Restock(spoils: true);
-            // After the restock, which clears the floor, so treasure that didn't fit in the chest stays.
             string challenge = beaten ? PayCurseReward(Wave - 1) : "";
             curseReward = 0;
             ClearAllies();
@@ -2389,7 +2397,7 @@ namespace ValhallaGauntlet.Run
             }
 
             // During a vote, what the challenge would pay; during its wave, what it will.
-            hud.ChallengeReward = curseBallot.Open ? ChallengeTreasure() : curseReward;
+            hud.ChallengeReward = curseBallot.Open ? ChallengeCoins() : curseReward;
             hud.ChallengePicks = curseBallot.Open || (waveOn && challengeTaken) ? ChallengePicks() : 0;
             foreach (long peer in Audience())
             {

@@ -8,7 +8,7 @@ namespace ValhallaGauntlet.Run
     /// <summary>
     /// The Golden Fuling: a little gold-covered Fuling that turns up in a wave now and then and
     /// runs from everyone. It never fights back. Catch it (kill it) before it gets away and its
-    /// hoard goes into the spoils chest; the host runs that part (see <see cref="GauntletRun"/>).
+    /// hoard is shared out as coins to every player; the host runs that part (see <see cref="GauntletRun"/>).
     ///
     /// It's a Fuling ("Goblin") with a mark on its network object. Every game that loads it makes it
     /// gold and gives it its name; the game simulating it runs its brain instead of the Fuling's

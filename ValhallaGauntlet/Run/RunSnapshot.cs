@@ -53,6 +53,7 @@ namespace ValhallaGauntlet.Run
 
             ActiveRun = runId;
             GearPutAside = putAside;
+            RunCoins.Reset();
             skillLevel = level;
             restoreOnSpawn = false;
             SetSkills(player, exact: true);
@@ -208,6 +209,7 @@ namespace ValhallaGauntlet.Run
             {
                 RaiseSkills(player);
                 if (GearPutAside) InventoryRows.Widen(player); // a new body comes with four rows
+                RunCoins.OnSpawned(player);
             }
         }
 
@@ -256,6 +258,7 @@ namespace ValhallaGauntlet.Run
                 GauntletRun.RegisterPerkRpc();
                 GauntletRun.RegisterUltimateRpc();
                 GauntletRun.RegisterPathRpc();
+                RunCoins.RegisterRpc();
                 UltimateEffects.RegisterRpc();
                 PerkEffects.Reset();
                 FallenGallery.RegisterRpc();

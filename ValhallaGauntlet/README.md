@@ -5,13 +5,13 @@ after wave of monsters pours through the gates. Some waves chain you all togethe
 cursed: drunk, on ice, swapping places. Between waves, the armory restocks with better gear,
 the dining table fills with food and meads, and the break room gets you Rested.
 
-**Status: 0.18.0, early development.** You can build the arena and run the gauntlet: waves,
+**Status: 0.19.0, early development.** You can build the arena and run the gauntlet: waves,
 bosses, an armory that restocks gear, staves and food, a wardrobe of spoils, stations to repair
 your gear, a break room to rest in, a portal to it from wherever you like, bots to fill out your
 team, harpooned waves, twenty curses and traps that hurt monsters as well as you. Fall in a wave and you watch the rest from the gallery.
 Start at the rune stone, ring the ready bell to shorten breaks, pick a perk after every wave
-you beat, vote to take on an extra curse for treasure and more perks, and chase a Golden Fuling
-for bonus treasure. Horns and biome music follow the waves. An on-screen display follows the
+you beat, vote to take on an extra curse for coins and more perks, and chase a Golden Fuling
+for its coins. Spend coins on upgrading your gear at the armory's stations. Horns and biome music follow the waves. An on-screen display follows the
 wave, and a score screen sums up the run. Choose a path at the start (warrior, archer or mage):
 it decides your gear and leans your perks. Your own gear and skills are put aside for the run,
 every skill starts at 25 and grows with each wave, and you get it all back when it ends.
@@ -269,8 +269,7 @@ Blizzard, Rain and Blackout cannot share the same wave.
 coming wave's own, announced with the rest of the wave and shown on the HUD. Want it? Use the
 rune stone by the gate (E) to vote for it, and E again to take your vote back. If more than half
 of the run's players who are alive at the arena are for it when the wave starts, the wave gets
-the curse too, and beating the wave puts one extra treasure per fighter (bots count) in the
-spoils chest and gives every player an extra perk pick. Not voting counts as no and a tie
+the curse too, and beating the wave gives every player 10 coins and an extra perk pick. Not voting counts as no and a tie
 fails, so nobody is cursed without agreeing to it. Playing alone, it's your call. Leaving the
 arena, dying or disconnecting takes your vote with you.
 
@@ -386,9 +385,8 @@ solid; the rest you can walk into, and get hurt. The host can add a trap with
 `arena trap vent` or clear them with `arena trap none`.
 
 **Golden Fuling.** From wave 2 on, each wave has a 25% chance of a glowing gold Fuling appearing
-partway through. It runs away from fighters and never attacks. Kill it within 30 seconds to
-add bonus treasure to the spoils chest: two items per fighter, at least three in all, with a
-50% chance per item of upgraded gear. It is separate from the wave's required monsters; it
+partway through. It runs away from fighters and never attacks. Kill it within 30 seconds and
+every player gets 15 coins from its hoard. It is separate from the wave's required monsters; it
 vanishes if its time runs out or the wave ends first.
 
 **Sound and music.** A war horn marks each wave's start, and a victory call marks its defeat.
@@ -427,6 +425,13 @@ round. Eat one to throw up your food, then eat something better from the table.
   bombs, arrows and meads, or a 2-3 star copy of the biome's gear. First come, first served.
 - **Repairs:** the workbench, forge, black forge and galdr table work at full level with no
   roof or fire, and every piece of armory gear can be repaired at one of them.
+- **Upgrades for coins:** in a run, the Upgrade tab at those stations costs coins instead of
+  materials, even for gear your character has never learned to make: 5 coins for 2 stars, 10
+  for 3, 15 for 4. Coins come from the Golden Fuling (15 each) and beaten curse challenges (10
+  each), go straight into your inventory (or come when you're back, if you're down), and keep
+  until you spend them: upgrade now, or save them for the next biome's gear. They go with the
+  rest of the run's things when it ends. The arena's own staves can't be upgraded: they gain a
+  star each biome anyway.
 
 Arena monsters drop nothing, and beating an arena boss doesn't count as defeating it in your
 world.
@@ -535,6 +540,7 @@ not synced from the host.
 | `4 - Armory / BossMeadChance` | 0.5 | Chance of the mead against Bonemass, Yagluth or Fader in each of the two waves before theirs. Before the boss's own wave it's always there. |
 | `4 - Armory / Arrows` | 40 | Arrows per station each round, once a bow has been handed out. |
 | `4 - Armory / SpoilsPerPlayer` | 2 | Random extras per fighter in the spoils chest after every beaten wave. |
+| `4 - Armory / UpgradeCoins` | 5 | Coins an upgrade costs at the armory's stations in a run: this for 2 stars, twice it for 3, three times for 4. 0: the usual materials. |
 | `4 - Armory / CreatureLoot` | false | Monsters drop their usual loot. |
 | `5 - Bots / BotDamageTaken` | 0.5 | Share of the damage bots take from monsters. Raise it to make them more fragile. |
 | `6 - Fighters / StartSkill` | 25 | Every fighter's skills are set to this for the first wave (whatever they were), and put back when the run ends. 0 leaves skills alone. |
@@ -550,15 +556,16 @@ not synced from the host.
 | `8 - Curses / CurseChance` | 1 | Chance that a wave is cursed. 0 turns curses off, 1 curses every wave. |
 | `8 - Curses / FirstCursedWave` | 2 | The first wave that can be cursed. |
 | `8 - Curses / DoubleCurseChance` | 0.33 | Chance that a cursed wave gets a second curse. |
-| `8 - Curses / CurseVote` | true | The curse challenge: an extra curse each break that the players can vote to take on for treasure. |
+| `8 - Curses / CurseVote` | true | The curse challenge: an extra curse each break that the players can vote to take on for coins and perk picks. |
 | `8 - Curses / CurseVoteFirstWave` | 2 | The first wave the curse challenge is offered for. |
-| `8 - Curses / CurseVoteTreasure` | 1 | Treasures per fighter (bots count) for beating a wave with its curse challenge on. |
+| `8 - Curses / ChallengeCoins` | 10 | Coins each player gets for beating a wave with its curse challenge on, on top of its perk picks. |
 | `8 - Curses / MusicalChairsSeconds` | 30 | Musical Chairs: seconds between swaps. |
 | `8 - Curses / IceSlide` | 1.8 | Ice Rink: seconds to get two thirds of the way to full speed, or to a stop. Higher is slipperier. From a jog you glide about 4 m per second of it. |
 | `9 - Curse list / <curse>` | true | One setting per curse (`Blizzard`, `Rain`, `Hiccups`, `Drunk`, `Butterfingers`, `IceRink`, `MoonGravity`, `Yeet`, `Delicious`, `MusicalChairs`, `Gale`, `GlassCannon`, `Blackout`, `Mirror`, `Vampire`, `FloorIsLava`, `FastHorde`, `ArmoredHorde`, `ExplosiveHorde`, `VampiricHorde`): false keeps it from coming up. `arena curse` can still force it. |
-| `10 - Golden Fuling / Chance` | 0.25 | Chance of a treasure runner partway through a wave. 0 disables it. |
+| `10 - Golden Fuling / Chance` | 0.25 | Chance of a runner with a hoard of coins partway through a wave. 0 disables it. |
 | `10 - Golden Fuling / FirstWave` | 2 | First wave that can have a Golden Fuling. |
 | `10 - Golden Fuling / Seconds` | 30 | Time to kill it before it escapes. |
+| `10 - Golden Fuling / Coins` | 15 | Coins each player gets when it's caught. |
 | `11 - Sound / ArenaMusic` | true | Play the wave's biome or boss music near the arena during a run. Local to your game. |
 | `11 - Sound / Horns` | true | Play the wave-start horn and victory call. Local to your game. |
 | `11 - Sound / HornVolume` | 0.8 | Horn volume from 0 to 1, in addition to the game's sound effects volume. Local to your game. |

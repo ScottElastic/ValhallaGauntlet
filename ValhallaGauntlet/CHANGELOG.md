@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.19.0 (Coins)
+
+- **Coins.** The Golden Fuling's hoard is now 15 coins for every player, not items in the
+  spoils chest. A beaten curse challenge pays every player 10 coins instead of treasure, and
+  still gives its extra perk pick. Coins go straight into your inventory, or come when you're
+  back if you're down. Bots don't get coins.
+- **Upgrades for coins.** In a run, the Upgrade tab at the armory's workbench, forge, black
+  forge and galdr table costs coins instead of materials: 5 for 2 stars, 10 for 3, 15 for 4. It
+  lists the run's gear even if your character has never learned to make it. Coins keep until
+  you spend them, so you can save them for the next biome's gear; they go with the rest of the
+  run's things when it ends. The arena's own staves gain their stars by biome instead.
+- Config: `4 - Armory / UpgradeCoins` (5; 0 means the usual materials),
+  `8 - Curses / ChallengeCoins` (10, replacing `CurseVoteTreasure`) and
+  `10 - Golden Fuling / Coins` (15).
+- Everyone in the world needs 0.19.0, for the coin payments.
+
 ## 0.18.0 (Paths)
 
 - **Paths.** At the start of a run the perk panel opens on three paths, and each player chooses

@@ -67,6 +67,7 @@ namespace ValhallaGauntlet.Run
         public int VoteEligible;
         public bool CanVote;
         public bool MyVote;
+        /// <summary>Coins each player gets for the curse challenge: on offer during the vote, then what its wave will pay.</summary>
         public int ChallengeReward;
 
         /// <summary>Extra perk picks each the curse challenge is worth, on offer or on, like <see cref="ChallengeReward"/>.</summary>

@@ -64,6 +64,7 @@ namespace ValhallaGauntlet
         public static ConfigEntry<float> BossMeadChance;
         public static ConfigEntry<int> Arrows;
         public static ConfigEntry<int> SpoilsPerPlayer;
+        public static ConfigEntry<int> UpgradeCoins;
         public static ConfigEntry<bool> CreatureLoot;
 
         // 5 - Bots
@@ -89,7 +90,7 @@ namespace ValhallaGauntlet
         public static ConfigEntry<float> DoubleCurseChance;
         public static ConfigEntry<bool> CurseVote;
         public static ConfigEntry<int> CurseVoteFirstWave;
-        public static ConfigEntry<int> CurseVoteTreasure;
+        public static ConfigEntry<int> ChallengeCoins;
         public static ConfigEntry<float> MusicalChairsSeconds;
         public static ConfigEntry<float> IceSlide;
 
@@ -103,6 +104,7 @@ namespace ValhallaGauntlet
         public static ConfigEntry<float> GoldenFulingChance;
         public static ConfigEntry<int> FirstGoldenFulingWave;
         public static ConfigEntry<float> GoldenFulingSeconds;
+        public static ConfigEntry<int> FulingCoins;
 
         // 11 - Sound: each player's own, not synced.
         public static ConfigEntry<bool> ArenaMusic;
@@ -224,6 +226,10 @@ namespace ValhallaGauntlet
                 "boss's own wave. This is the chance of it before each of the two waves leading up to it.");
             Arrows = Synced(cfg, armory, "Arrows", 40, new AcceptableValueRange<int>(0, 100),
                 "Arrows per station each intermission, once the armory has handed out a bow.");
+            UpgradeCoins = Synced(cfg, armory, "UpgradeCoins", 5, new AcceptableValueRange<int>(0, 100),
+                "During a run, upgrading gear at the armory's stations costs coins instead of materials: this many for " +
+                "2 stars, twice as many for 3, three times for 4. Coins come from the Golden Fuling and the curse " +
+                "challenge, and keep until spent. 0: upgrades cost the usual materials.");
             SpoilsPerPlayer = Synced(cfg, armory, "SpoilsPerPlayer", 2, new AcceptableValueRange<int>(0, 10),
                 "Random extras per fighter in the armory's spoils chest after every beaten wave: the biome's other armor sets, " +
                 "odd weapons, bombs, arrows and meads, or a 2-3 star copy of the biome's gear.");
@@ -285,9 +291,9 @@ namespace ValhallaGauntlet
                 "Not voting counts as no, so nobody is cursed without agreeing to it.");
             CurseVoteFirstWave = Synced(cfg, curses, "CurseVoteFirstWave", 2, new AcceptableValueRange<int>(1, 100),
                 "The first wave the curse challenge is offered for.");
-            CurseVoteTreasure = Synced(cfg, curses, "CurseVoteTreasure", 1, new AcceptableValueRange<int>(1, 5),
-                "Treasures per fighter (bots count) for beating a wave with its curse challenge on: picks from the " +
-                "tier's spoils, sometimes starred gear.");
+            ChallengeCoins = Synced(cfg, curses, "ChallengeCoins", 10, new AcceptableValueRange<int>(0, 100),
+                "Coins each player gets for beating a wave with its curse challenge on, on top of the perk picks " +
+                "('12 - Perks / ChallengePerkPicks'). Coins pay for upgrades at the armory's stations ('4 - Armory / UpgradeCoins').");
             MusicalChairsSeconds = Synced(cfg, curses, "MusicalChairsSeconds", 30f, new AcceptableValueRange<float>(10f, 120f),
                 "Musical Chairs: seconds between swaps.");
             IceSlide = Synced(cfg, curses, "IceSlide", 1.8f, new AcceptableValueRange<float>(0.2f, 5f),
@@ -306,12 +312,14 @@ namespace ValhallaGauntlet
             const string fuling = "10 - Golden Fuling";
             GoldenFulingChance = Synced(cfg, fuling, "Chance", 0.25f, new AcceptableValueRange<float>(0f, 1f),
                 "Chance that a Golden Fuling turns up partway through a wave. It doesn't fight: it runs from the fighters, " +
-                "and gets away after GoldenFulingSeconds. Catch it and its hoard goes in the spoils chest. It isn't part " +
+                "and gets away after Seconds. Catch it and every player gets Coins. It isn't part " +
                 "of the wave, so the wave can be beaten without it. 0 turns it off.");
             FirstGoldenFulingWave = Synced(cfg, fuling, "FirstWave", 2, new AcceptableValueRange<int>(1, 100),
                 "The first wave a Golden Fuling can turn up in.");
             GoldenFulingSeconds = Synced(cfg, fuling, "Seconds", 30f, new AcceptableValueRange<float>(10f, 120f),
                 "Seconds the Golden Fuling stays before it gets away.");
+            FulingCoins = Synced(cfg, fuling, "Coins", 15, new AcceptableValueRange<int>(0, 100),
+                "Coins each player gets when the Golden Fuling is caught, for upgrades at the armory's stations.");
 
             // Each player's own taste, so not synced from the host.
             const string sound = "11 - Sound";

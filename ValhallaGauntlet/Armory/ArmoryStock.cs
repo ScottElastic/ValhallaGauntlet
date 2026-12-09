@@ -140,22 +140,6 @@ namespace ValhallaGauntlet.Armory
                 ArmoryCatalog.UpgradeChance, rng);
 
         /// <summary>
-        /// The Golden Fuling's hoard, in the spoils chest: two treasures per fighter (three at
-        /// least), half of them starred copies of the tier's gear. Returns what it added.
-        /// </summary>
-        public static List<string> AddHoard(ArenaSite site, int wave, int people, System.Random rng)
-        {
-            int tier = Waves.WavePlanner.TierFor(wave, GauntletConfig.ToWaveSettings());
-            return AddSpoils(site, site.FindRoles(), wave, tier, Mathf.Max(3, 2 * people), ArmoryCatalog.HoardUpgradeChance, rng);
-        }
-
-        public static List<string> AddCurseReward(ArenaSite site, int wave, int count, System.Random rng)
-        {
-            int tier = Waves.WavePlanner.TierFor(wave, GauntletConfig.ToWaveSettings());
-            return AddSpoils(site, site.FindRoles(), wave, tier, count, ArmoryCatalog.UpgradeChance, rng);
-        }
-
-        /// <summary>
         /// <paramref name="count"/> treasures in the spoils chest: picks from the tier's spoils,
         /// or (with <paramref name="upgradeChance"/>) a starred copy of gear the tier has handed out.
         /// </summary>

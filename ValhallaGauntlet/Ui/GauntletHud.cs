@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Jotunn.Managers;
 using UnityEngine;
 using UnityEngine.UI;
+using ValhallaGauntlet.Armory;
 using ValhallaGauntlet.Run;
 
 namespace ValhallaGauntlet.Ui
@@ -318,11 +319,13 @@ namespace ValhallaGauntlet.Ui
             hudRect.sizeDelta = new Vector2(HudWidth, -y + 2f);
         }
 
-        /// <summary>What the curse challenge pays: "1 extra treasure", "+ 1 perk pick" each when perks are on.</summary>
+        /// <summary>What the curse challenge pays each player: "10 coins + 1 perk pick each".</summary>
         public static string ChallengeReward(HudState hud)
         {
-            string treasure = GauntletCurses.Treasures(hud.ChallengeReward);
-            return hud.ChallengePicks > 0 ? $"{treasure} + {GauntletPerks.Picks(hud.ChallengePicks)} each" : treasure;
+            var parts = new List<string>();
+            if (hud.ChallengeReward > 0) parts.Add(RunCoins.Text(hud.ChallengeReward));
+            if (hud.ChallengePicks > 0) parts.Add(GauntletPerks.Picks(hud.ChallengePicks));
+            return string.Join(" + ", parts.ToArray()) + " each";
         }
 
         /// <summary>
