@@ -30,7 +30,8 @@ Use a test world and test characters for your first session. Dedicated servers a
    checks **Start Server** and sets a password. Friends join the host's game.
 3. The host finds open ground away from the world spawn and types `arena build` in F5.
    For an existing arena, use `arena rebuild` once between runs to add the three food tables
-   and Buke Bucket sign. Everyone needs 0.28.x for the black forge shop.
+   and Buke Bucket sign, and the signs that explain the workbench, forge and black forge.
+   Everyone needs 0.28.x for the black forge shop.
 4. Gather everyone in the arena or armory, then press E at the rune stone to start.
    Choose your path in the panel that opens (or press P), take your gear and food during the
    break, and ring the ready bell when you're ready.
@@ -51,7 +52,8 @@ console (F5) and type `arena build`. You get:
 - The armory behind an iron gate, 24 m wide: three long dining tables, a locker for each of up to
   ten players along its side walls (a wardrobe and an obliterator, with the player's name on
   them during a run), a barrel of Bukeperries, and a workbench, forge, black forge and galdr
-  table for repairs. It doubles as a break room, with rugs, a throne, a chair, a bench, banners,
+  table for repairs, with signs over the workbench and forge and beside the black forge that
+  say what each is for: look at one for the details. It doubles as a break room, with rugs, a throne, a chair, a bench, banners,
   a maypole and a jack-o-turnip.
 - An upper floor over the armory, up the stairs at its back, with the portal out, so nobody
   steps through it by accident in the rush between waves.

@@ -83,8 +83,8 @@ namespace ValhallaGauntlet.Arena
             zdo.Set(ArenaKey, 1);
             if (!string.IsNullOrEmpty(role)) zdo.Set(RoleKey, role);
             if (role == ArenaLayout.RolePortal) SetPortalTag(zdo);
-            if (TryNumbered(role, ArenaLayout.RoleSign, out int sign)) zdo.Set(ZDOVars.s_text, ArenaSigns.Title(sign));
-            if (role == ArenaLayout.RoleBukeSign) zdo.Set(ZDOVars.s_text, "Buke Bucket");
+            string board = BoardText(role);
+            if (board != null) zdo.Set(ZDOVars.s_text, board);
             Harden(piece);
             if (role == ArenaLayout.RoleTable) KnownArenas.Register(piece.GetComponent<ZNetView>());
         }
@@ -137,15 +137,11 @@ namespace ValhallaGauntlet.Arena
             string role = RoleOf(nview);
             SizeWardrobe(piece.GetComponentInChildren<Container>());
 
-            if (role == ArenaLayout.RoleBukeSign && nview.IsOwner() &&
-                nview.GetZDO().GetString(ZDOVars.s_text) != "Buke Bucket")
-                nview.GetZDO().Set(ZDOVars.s_text, "Buke Bucket");
-
-            // A curse sign says what this version says (an arena built by an older one may say something else).
-            if (TryNumbered(role, ArenaLayout.RoleSign, out int sign) && nview.IsOwner() &&
-                nview.GetZDO().GetString(ZDOVars.s_text) != ArenaSigns.Title(sign))
+            // A sign says what this version says (an arena built by an older one may say something else).
+            string board = BoardText(role);
+            if (board != null && nview.IsOwner() && nview.GetZDO().GetString(ZDOVars.s_text) != board)
             {
-                nview.GetZDO().Set(ZDOVars.s_text, ArenaSigns.Title(sign));
+                nview.GetZDO().Set(ZDOVars.s_text, board);
             }
         }
 
@@ -261,6 +257,14 @@ namespace ValhallaGauntlet.Arena
             }
         }
 
+        /// <summary>What one of the gauntlet's signs has on its board, from its role; null for anything else.</summary>
+        internal static string BoardText(string role)
+        {
+            if (TryNumbered(role, ArenaLayout.RoleSign, out int curses)) return ArenaSigns.Title(curses);
+            if (TryNumbered(role, ArenaLayout.RoleStationSign, out int station)) return StationSigns.Title(station);
+            return role == ArenaLayout.RoleBukeSign ? "Buke Bucket" : null;
+        }
+
         private static readonly FieldInfo signText = AccessTools.Field(typeof(Sign), "m_textWidget");
 
         /// <summary>
@@ -283,8 +287,7 @@ namespace ValhallaGauntlet.Arena
             // By position: the user and whether the key is held.
             private static bool Prefix(Sign __instance, Humanoid __0, bool __1, ref bool __result)
             {
-                string role = RoleOf(__instance.m_nview);
-                if (role != ArenaLayout.RoleBukeSign && !TryNumbered(role, ArenaLayout.RoleSign, out _)) return true;
+                if (BoardText(RoleOf(__instance.m_nview)) == null) return true;
                 if (!__1 && __0 == Player.m_localPlayer)
                     __0.Message(MessageHud.MessageType.Center, "The gauntlet's signs keep their words.");
                 __result = false;
@@ -292,13 +295,14 @@ namespace ValhallaGauntlet.Arena
             }
         }
 
-        /// <summary>Looking at a curse sign shows what it explains (see <see cref="ArenaSigns"/>).</summary>
+        /// <summary>Looking at a curse or station sign shows what it explains (see <see cref="ArenaSigns"/>).</summary>
         [HarmonyPatch(typeof(Sign), nameof(Sign.GetHoverText))]
         private static class SignsExplain
         {
             private static void Postfix(Sign __instance, ref string __result)
             {
                 if (TryNumbered(RoleOf(__instance.m_nview), ArenaLayout.RoleSign, out int n)) __result = ArenaSigns.Hover(n);
+                else if (TryNumbered(RoleOf(__instance.m_nview), ArenaLayout.RoleStationSign, out int s)) __result = StationSigns.Hover(s);
                 else if (RoleOf(__instance.m_nview) == ArenaLayout.RoleBukeSign) __result = "Buke Bucket\nBukeperries clear your current food.";
             }
         }

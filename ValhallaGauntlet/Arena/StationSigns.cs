@@ -1,0 +1,94 @@
+using System.Collections.Generic;
+using ValhallaGauntlet.Armory;
+
+namespace ValhallaGauntlet.Arena
+{
+    /// <summary>
+    /// The signs in the armory over the workbench and forge and beside the black forge, which say
+    /// what each is for in a run. Like the curse signs (<see cref="ArenaSigns"/>), a board shows its
+    /// title and looking at it shows the rest, from the config, so the prices are always right.
+    /// </summary>
+    internal static class StationSigns
+    {
+        public const int Count = 3;
+
+        /// <summary>What sign <paramref name="n"/>'s board says.</summary>
+        public static string Title(int n) => n switch
+        {
+            0 => "WORKBENCH: repairs and upgrades",
+            1 => "FORGE: repairs and upgrades",
+            _ => "BLACK FORGE: the arena shop",
+        };
+
+        /// <summary>What looking at sign <paramref name="n"/> shows.</summary>
+        public static string Hover(int n)
+        {
+            var lines = new List<string> { Title(n) };
+            switch (n)
+            {
+                case 0:
+                    lines.Add(Small("Repairs and upgrades the gear a workbench makes: wood, leather, hide and bone."));
+                    break;
+                case 1:
+                    lines.Add(Small("Repairs and upgrades metal gear: copper, bronze, iron and silver."));
+                    break;
+                default:
+                    Shop(lines);
+                    lines.Add(Small($"{ArenaProps.Key(false)} as usual repairs and upgrades black metal, Mistlands and Ashlands gear."));
+                    break;
+            }
+
+            Upgrades(lines);
+            return ArenaProps.Localize(string.Join("\n", lines.ToArray()));
+        }
+
+        /// <summary>The black forge's shop: what's on offer, at the config's prices.</summary>
+        private static void Shop(List<string> lines)
+        {
+            lines.Add(Small($"Between waves, {ArenaProps.Key(true)} opens the shop. Pay in gold coins; what you buy lasts this run only."));
+            bool companions = false;
+            foreach (ForgeOffer offer in ForgeCatalog.Offers)
+            {
+                int price = ForgeShop.Price(offer);
+                if (price <= 0) continue;
+                companions |= ForgeCatalog.Companion(offer);
+                string what = offer == ForgeOffer.Ballista
+                    ? $"a ballista on the arena wall ({ForgeCatalog.Mounts} mounts for the team). It never breaks or runs out of bolts."
+                    : $"a tame {ForgeCatalog.Name(offer).ToLowerInvariant()} that fights beside you.";
+                lines.Add(Small($"<color=orange>{ForgeCatalog.Name(offer)}</color>, {price} coins: {what}"));
+            }
+
+            if (companions)
+            {
+                lines.Add(Small("Companions wait in the arena and join every wave. They keep their wounds and stay until killed " +
+                                "or the run ends: no free respawns."));
+                lines.Add(Small($"Up to {GauntletConfig.PersonalCompanions.Value} each, {GauntletConfig.TeamCompanions.Value} for the team."));
+            }
+            else
+            {
+                lines.Add(Small("Nothing is for sale in this game's config."));
+            }
+        }
+
+        /// <summary>What an upgrade costs in a run, and where the coins come from.</summary>
+        private static void Upgrades(List<string> lines)
+        {
+            lines.Add(Small("Repairs are free, with no roof or fire needed. Gear is repaired and upgraded at the station that makes it."));
+            int coins = GauntletConfig.UpgradeCoins.Value;
+            if (coins <= 0)
+            {
+                lines.Add(Small("Upgrades cost the usual materials in this game's config."));
+                return;
+            }
+
+            lines.Add(Small($"In a run, an upgrade costs gold coins, not materials: {coins} for 2 stars, {coins * 2} for 3, " +
+                            $"{coins * 3} for 4, even for gear you've never learned to make."));
+            var from = new List<string>();
+            if (GauntletConfig.FulingCoins.Value > 0) from.Add($"the Golden Fuling ({GauntletConfig.FulingCoins.Value} each)");
+            if (GauntletConfig.ChallengeCoins.Value > 0) from.Add($"beaten curse challenges ({GauntletConfig.ChallengeCoins.Value} each)");
+            if (from.Count > 0) lines.Add(Small($"Coins come from {string.Join(" and ", from.ToArray())}."));
+        }
+
+        private static string Small(string text) => $"<size=14>{text}</size>";
+    }
+}

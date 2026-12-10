@@ -114,6 +114,7 @@ namespace ValhallaGauntlet.Arena
         public const string RoleWardrobe = "wardrobe";       // "wardrobe:<station>"
         public const string RoleObliterator = "obliterator"; // "obliterator:<station>"
         public const string RoleSign = "sign";               // "sign:<n>", see ArenaSigns
+        public const string RoleStationSign = "station-sign"; // "station-sign:<n>", see StationSigns
         public const string RolePortal = "portal";
         public const string RoleBerries = "berries";
 
@@ -435,6 +436,13 @@ namespace ValhallaGauntlet.Arena
             Add(Barrel, OnSide(0, 2.2f, 1.6f, 0f), 0f, RoleBerries);
             Add(Sign, OnSide(0, 2.2f, 1.6f, 2.2f), 0f, RoleBukeSign);
             Add(BlackForge, OnSide(0, 5f, 1.6f, 0f), 0f);
+
+            // What the stations are for (StationSigns): on the gate wall over the workbench and the
+            // forge, under the upper floor, and at eye height right of the black forge. Not needed
+            // by a run, so an older arena gets them with 'arena rebuild' when its host likes.
+            Add(Sign, OnSide(0, -5.3f, 1.06f, 3.3f), 0f, $"{RoleStationSign}:0");
+            Add(Sign, OnSide(0, -2.6f, 1.06f, 3.3f), 0f, $"{RoleStationSign}:1");
+            Add(Sign, OnSide(0, 7.6f, 1.06f, 2.2f), 0f, $"{RoleStationSign}:2");
 
             for (int station = 0; station < Stations; station++)
             {

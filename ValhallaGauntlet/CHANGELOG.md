@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.28.1 (Station signs)
+
+- Signs in the armory explain the stations: over the workbench and the forge (repairs, and
+  upgrades for coins), and beside the black forge (its Shift+E shop, with each offer's price,
+  the companion limits, and its repairs and upgrades). Look at one for the details; prices and
+  limits follow the server's config. They can't be written over.
+- An existing arena gets them with `arena rebuild`; a run doesn't need them. Works with 0.28.0.
+
 ## 0.28.0 (Black forge companion shop)
 
 - Shift+E at the arena black forge opens a selection menu with separate Buy buttons,
