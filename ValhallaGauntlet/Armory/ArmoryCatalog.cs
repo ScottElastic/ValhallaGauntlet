@@ -245,8 +245,8 @@ namespace ValhallaGauntlet.Armory
         /// </summary>
         public static readonly string[][] EitrFood =
         {
-            new[] { "MagicallyStuffedShroom" },
-            new[] { "MagicallyStuffedShroom" },
+            new[] { "MagicallyStuffedShroom", "MushroomMagecap" },
+            new[] { "MagicallyStuffedShroom", "MushroomMagecap" },
             new[] { "MagicallyStuffedShroom", "YggdrasilPorridge" },
             new[] { "MagicallyStuffedShroom", "YggdrasilPorridge" },
             new[] { "YggdrasilPorridge", "SeekerAspic" },

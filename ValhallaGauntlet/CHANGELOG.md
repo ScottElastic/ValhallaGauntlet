@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.25.2 (Magecap for mages)
+
+- In the Meadows and Black Forest, a mage's wardrobe gets a Magically Stuffed Shroom and a
+  Magecap, for eitr from the first wave. Works with 0.25.0 and 0.25.1.
+
 ## 0.25.1 (Mage eitr food)
 
 - Mages get their full share of eitr food (`EitrFoodsPerPlayer`, 2) even in biomes with only one
