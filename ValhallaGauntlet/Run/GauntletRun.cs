@@ -787,7 +787,10 @@ namespace ValhallaGauntlet.Run
         {
             WaveSettings settings = GauntletConfig.ToWaveSettings(difficulty);
             if (Instance && Instance.IsActive && Instance.Wave == wave && Instance.Phase == RunPhase.Intermission)
+            {
                 settings.ForcedTraits = GauntletCurses.Traits(Instance.NextCurses);
+                settings.ExtraStars = GauntletCurses.ExtraStars(Instance.NextCurses);
+            }
             int botsIn = Mathf.Clamp(bots, 0, Mathf.Max(1, playerCount) - 1);
             settings.UncountedFighters = botsIn + Mathf.Max(0, Mathf.Max(1, playerCount) - botsIn - CrowdLimit);
             WavePlan plan = WavePlanner.Plan(wave, Mathf.Max(1, playerCount), CreatureCatalog.Default.ToList(),
@@ -935,6 +938,7 @@ namespace ValhallaGauntlet.Run
             int count = Mathf.Max(1, fighters.Count(f => f.InFight));
             WaveSettings waveSettings = GauntletConfig.ToWaveSettings(Difficulty);
             waveSettings.ForcedTraits = GauntletCurses.Traits(nextCurses); // Includes the just-resolved curse vote.
+            waveSettings.ExtraStars = GauntletCurses.ExtraStars(nextCurses);
             waveSettings.UncountedFighters = UncountedFighters();
             CurrentPlan = WavePlanner.Plan(Wave, count, CreatureCatalog.Default.ToList(), CreatureCatalog.Bosses.ToList(),
                 waveSettings, rng);

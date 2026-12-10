@@ -119,6 +119,9 @@ namespace ValhallaGauntlet.Waves
         public float SecondTraitChance = 0.25f;
 
         public MonsterTrait ForcedTraits;
+
+        /// <summary>Stars added to every wave monster after rolling, bosses aside (the Seeing Stars curse). Set by the run.</summary>
+        public int ExtraStars;
     }
 
     /// <summary>
@@ -296,6 +299,8 @@ namespace ValhallaGauntlet.Waves
             plan.Spent = plan.Budget - remaining;
             foreach (SpawnOrder order in plan.Orders)
                 order.Traits = MonsterTraits.Roll(wave, order.Boss, s, rng);
+            if (s.ExtraStars > 0)
+                foreach (SpawnOrder order in plan.Orders.Where(o => !o.Boss)) order.Level += s.ExtraStars;
             return plan;
         }
 

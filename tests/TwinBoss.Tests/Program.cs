@@ -63,6 +63,14 @@ custom.BossHealth = 2f;
 Check(Bosses(frozen).All(b => Near(b.BossHealthFraction, 0.2f)), "Changing config mid-wave cannot change the second twin or a requeued twin");
 Check(Near(Bosses(Plan(3, new WaveSettings { TwinBossChance = 0 })).Single().BossHealthFraction, 1f), "Disabled chance restores single boss health");
 Check(Near(Bosses(Plan(3, new WaveSettings { TwinBossChance = 1, MaxSpawnsPerWave = 1 })).Single().BossHealthFraction, 1f), "Single-body cap uses one unsplit boss");
+foreach (int wave in new[] { 4, 9, 15 })
+{
+    WavePlan plain = Plan(wave, new WaveSettings { TwinBossChance = 0 });
+    WavePlan starry = Plan(wave, new WaveSettings { TwinBossChance = 0, ExtraStars = 1 });
+    Check(plain.Orders.Count == starry.Orders.Count && plain.Orders.Zip(starry.Orders).All(p =>
+        p.Second.Level == p.First.Level + (p.First.Boss ? 0 : 1) && p.Second.Creature.Prefab == p.First.Creature.Prefab),
+        $"Seeing Stars adds one star to every wave monster but bosses (wave {wave})");
+}
 static bool Near(float a, float b) => Math.Abs(a - b) < 1e-5f;
 Check(Plan(3, new WaveSettings { TwinBossChance = 1, MaxSpawnsPerWave = 2 }).Orders.Count == 2, "Two-body cap can contain just twins");
 Check(Bosses(Plan(3, new WaveSettings { TwinBossChance = 1, MaxSpawnsPerWave = 2, SizeMultiplier = 0.2f })).Count == 1, "Difficulty-scaled cap limits twins");

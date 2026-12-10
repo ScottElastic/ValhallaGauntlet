@@ -495,6 +495,7 @@ namespace ValhallaGauntlet
                                  "wall, a step) doesn't.",
             Curse.Polymorph => "every PolymorphEvery seconds, every fighter (bots too) turns into a neck, a chicken or a boar for " +
                                "PolymorphLength seconds. They can still run, but can't attack or block. The HUD counts down to it.",
+            Curse.SeeingStars => "every wave monster has one more star than it would (a 2-star one has 3, past MaxStars). Bosses are exempt.",
             Curse.FastHorde or Curse.ArmoredHorde or Curse.ExplosiveHorde or Curse.VampiricHorde => GauntletCurses.Blurb(curse) + ".",
             _ => "",
         };

@@ -40,6 +40,7 @@ namespace ValhallaGauntlet.Run
             Curse.ArmoredHorde => "Armored Horde",
             Curse.ExplosiveHorde => "Explosive Horde",
             Curse.VampiricHorde => "Vampiric Horde",
+            Curse.SeeingStars => "Seeing Stars",
             _ => curse.ToString(),
         };
 
@@ -70,6 +71,7 @@ namespace ValhallaGauntlet.Run
             Curse.VampiricHorde => "wave monsters heal for a quarter of direct health damage dealt to fighters; bosses and summons are exempt",
             Curse.Polymorph => $"every {CurseEffects.PolymorphEvery:0} seconds every fighter turns into a neck, a chicken or a boar for " +
                                $"{CurseEffects.PolymorphLength:0} seconds, and can't attack or block",
+            Curse.SeeingStars => "every wave monster has one more star than it would; bosses are exempt",
             _ => "",
         };
 
@@ -81,7 +83,7 @@ namespace ValhallaGauntlet.Run
         {
             Curse.Blizzard or Curse.Rain or Curse.Blackout or Curse.Gale or Curse.MoonGravity or Curse.IceRink or
                 Curse.FloorIsLava or Curse.Mirror => 0,
-            Curse.FastHorde or Curse.ArmoredHorde or Curse.ExplosiveHorde or Curse.VampiricHorde => 2,
+            Curse.FastHorde or Curse.ArmoredHorde or Curse.ExplosiveHorde or Curse.VampiricHorde or Curse.SeeingStars => 2,
             _ => 1,
         };
 
@@ -125,6 +127,9 @@ namespace ValhallaGauntlet.Run
             ["neck"] = Curse.Polymorph,
             ["boar"] = Curse.Polymorph,
             ["animals"] = Curse.Polymorph,
+            ["stars"] = Curse.SeeingStars,
+            ["star"] = Curse.SeeingStars,
+            ["starry"] = Curse.SeeingStars,
         };
 
         /// <summary>A curse by name as typed: "ice", "ice rink", "IceRink", "moon", "chairs", "wind"...</summary>
@@ -161,6 +166,9 @@ namespace ValhallaGauntlet.Run
         public static string Names() => string.Join(", ", All.Select(c => Simplify(c.ToString())).ToArray());
 
         public static MonsterTrait Traits(IEnumerable<Curse> curses) => CurseTraits.From(curses);
+
+        /// <summary>The stars Seeing Stars adds to every wave monster: 1 if it's among <paramref name="curses"/>.</summary>
+        public static int ExtraStars(IEnumerable<Curse> curses) => curses != null && curses.Contains(Curse.SeeingStars) ? 1 : 0;
 
         private static string Simplify(string text) =>
             new string((text ?? "").Where(char.IsLetter).Select(char.ToLowerInvariant).ToArray());

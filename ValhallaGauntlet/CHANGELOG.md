@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.27.0 (Seeing Stars)
+
+- New curse, **Seeing Stars**: every wave monster has one more star than it would have (a 2-star
+  one has 3, even past `MaxStars`). Bosses are exempt, since a star doubles a boss's health.
+  `arena curse stars` forces it. `arena plan` shows the extra stars when it's on the next wave.
+- Monsters with more than two stars show the count in their name ("Greydwarf [3 stars]"), since
+  the game's health bar draws two at most.
+- Everyone needs 0.27.x: the new curse is part of what players' games send each other.
+
 ## 0.26.2 (Bosses scale down)
 
 - Boss health now steps down from boss to boss: Eikthyr 100% of the game's own, then 10 points

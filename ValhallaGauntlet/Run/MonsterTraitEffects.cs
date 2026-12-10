@@ -229,6 +229,9 @@ namespace ValhallaGauntlet.Run
             {
                 MonsterTrait traits = Traits(__instance);
                 if (traits != MonsterTrait.None) __result += $" [{MonsterTraits.Names(traits)}]";
+                // The game's health bar draws at most two stars: name any more (Seeing Stars, MaxStars above 2).
+                int level = __instance.GetLevel();
+                if (level > 3 && !__instance.IsPlayer()) __result += $" [{level - 1} stars]";
             }
         }
 

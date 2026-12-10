@@ -5,11 +5,11 @@ after wave of monsters pours through the gates. Some waves chain you all togethe
 cursed: drunk, on ice, swapping places. Between waves, the armory restocks with better gear,
 three dining tables fill with food and meads, and the break room gets you Rested.
 
-**Status: 0.26.2, early development.** You can build the arena and run the gauntlet, for up to
+**Status: 0.27.0, early development.** You can build the arena and run the gauntlet, for up to
 ten players: waves, bosses, an armory that restocks gear, staves and food into each player's own
 wardrobe, an obliterator each for what you don't want, stations to repair
 your gear, a break room to rest in, a portal to it from wherever you like, bots to fill out your
-team, harpooned waves, twenty-one curses and traps that hurt monsters as well as you. Fall in a wave and you watch the rest from the gallery.
+team, harpooned waves, twenty-two curses and traps that hurt monsters as well as you. Fall in a wave and you watch the rest from the gallery.
 Start at the rune stone, ring the ready bell to shorten breaks, pick a perk after every wave
 you beat, vote to take on an extra curse for coins and more perks, and chase a Golden Fuling
 for its coins. Spend coins on upgrading your gear at the armory's stations. Horns and biome music follow the waves. An on-screen display follows the
@@ -102,9 +102,9 @@ their own gear and skills put aside for the run (see below). Then, round after r
    and every player's wardrobe gets the same share of spoils.
 
 Every three waves the monsters move up a biome: waves 1-3 are the Meadows, 4-6 the Black
-Forest, 7-9 the Swamp, and so on. The third wave of each biome is led by its boss. Eikthyr and
-the Elder arrive with 150% of their usual health, and every boss from Bonemass on with 75%, all
-starting full. The game makes every monster tougher for each extra player nearby, but stops counting at
+Forest, 7-9 the Swamp, and so on. The third wave of each biome is led by its boss. Eikthyr arrives
+with 100% of his usual health and each boss after him with 10 points less (the Elder 90%,
+Bonemass 80% ... Kall 30%), all starting full. The game makes every monster tougher for each extra player nearby, but stops counting at
 5 players and never counts bots, so a boss gets 25% more health for each fighter it leaves out
 (2.25 times with ten players). Waves get bigger every round and with every extra player, and more of
 a wave is out at once with more fighters: 20 for one, 3 more for each after (47 for ten).
@@ -282,6 +282,7 @@ with the coming wave's marked.
 | Vampire | Fighters lose 1.5% of maximum health per second, down to a quarter of it. Hits on arena creatures heal the attacker by 33% of the damage dealt. |
 | Floor is Lava | Every 18 seconds the ground turns to lava for 4 seconds. The first comes 9 to 27 seconds into the wave. The HUD's curse line counts down to each one ("lava in 0:08"), then the screen glows and counts down the last 3 seconds, and says how long the lava has left. Anything standing on the ground (the terrain) takes fire damage twice a second, monsters too, and armor doesn't soften it. Jump, or stand on something built: a low wall, a step. |
 | Polymorph | Every 20 seconds, every fighter (bots too) turns into a neck, a chicken or a boar for 3 seconds, a different one each time. You can still run, but you can't attack or block. The HUD counts down to it. |
+| Seeing Stars | Every wave monster has one more star than it would have: a 2-star one has 3. Bosses are exempt. |
 | Fast Horde | Every monster in the wave is Fast (see Monster traits above). Bosses aren't. |
 | Armored Horde | Every monster in the wave is Armored. Bosses aren't. |
 | Explosive Horde | Every monster in the wave is Explosive. Bosses aren't. |
