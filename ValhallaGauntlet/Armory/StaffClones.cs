@@ -28,9 +28,9 @@ namespace ValhallaGauntlet.Armory
 
         public const int MaxQuality = 8;
 
-        /// <summary>The share of the template's damage at 1 star, and what each star adds: 20%, 35%, 50% ... 95% at 6, 125% at 8.</summary>
-        public const float BaseShare = 0.20f;
-        public const float ShareStep = 0.15f;
+        /// <summary>The share of the template's damage at 1 star, and what each star adds: 30%, 43%, 56% ... 95% at 6, 121% at 8.</summary>
+        public const float BaseShare = 0.30f;
+        public const float ShareStep = 0.13f;
 
         /// <summary>The share of the template's eitr a cast costs.</summary>
         public const float EitrShare = 0.6f;

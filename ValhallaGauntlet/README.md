@@ -5,7 +5,7 @@ after wave of monsters pours through the gates. Some waves chain you all togethe
 cursed: drunk, on ice, swapping places. Between waves, the armory restocks with better gear,
 three dining tables fill with food and meads, and the break room gets you Rested.
 
-**Status: 0.26.0, early development.** You can build the arena and run the gauntlet, for up to
+**Status: 0.26.1, early development.** You can build the arena and run the gauntlet, for up to
 ten players: waves, bosses, an armory that restocks gear, staves and food into each player's own
 wardrobe, an obliterator each for what you don't want, stations to repair
 your gear, a break room to rest in, a portal to it from wherever you like, bots to fill out your

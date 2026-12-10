@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.26.1 (Stronger early staves)
+
+- The armory's staves (Cinders, Rime and Venom) hit harder early on: 30% of the real staff's
+  damage at 1 star instead of 20%, then 13% more each star (was 15%). The Meadows staff is half
+  again as strong, the Black Forest one about a quarter stronger, and by the Mistlands they're at
+  95% as before. Works with 0.26.0.
+
 ## 0.26.0 (Purchasable arena ballistas)
 
 - Alternate-use the arena black forge between waves to buy a wall ballista for
