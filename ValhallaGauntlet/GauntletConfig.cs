@@ -72,6 +72,8 @@ namespace ValhallaGauntlet
         public static ConfigEntry<int> SpoilsPerPlayer;
         public static ConfigEntry<int> UpgradeCoins;
         public static ConfigEntry<int> BallistaCoins;
+        public static ConfigEntry<int> WolfCoins, AsksvinCoins, MooseCoins;
+        public static ConfigEntry<int> PersonalCompanions, TeamCompanions;
         public static ConfigEntry<bool> CreatureLoot;
 
         // 5 - Bots
@@ -276,9 +278,25 @@ namespace ValhallaGauntlet
                 "During a run, upgrading gear at the armory's stations costs coins instead of materials: this many for " +
                 "2 stars, twice as many for 3, three times for 4. Coins come from the Golden Fuling and the curse " +
                 "challenge, and keep until spent. 0: upgrades cost the usual materials.");
-            BallistaCoins = Synced(cfg, armory, "BallistaCoins", 50, new AcceptableValueRange<int>(0, 1000),
-                "Coins for an unbreakable wall ballista at the black forge (alternate use), between waves. " +
-                "Four mounts, unlimited ammo, wave enemies only, current run only. Requires PutGearAside. 0 disables purchases.");
+            BallistaCoins = Synced(cfg, armory, "BallistaCoins", Armory.ForgeCatalog.DefaultPrice(Armory.ForgeOffer.Ballista),
+                new AcceptableValueRange<int>(0, 1000), "Coins for a run-only ballista in the black forge shop. Four shared mounts and unlimited ammo. 0 disables buying.");
+            WolfCoins = Synced(cfg, armory, "WolfCoins", Armory.ForgeCatalog.DefaultPrice(Armory.ForgeOffer.Wolf),
+                new AcceptableValueRange<int>(0, 1000), "Coins for a tamed wolf. Stays across waves until killed or the run ends. 0 disables buying.");
+            AsksvinCoins = Synced(cfg, armory, "AsksvinCoins", Armory.ForgeCatalog.DefaultPrice(Armory.ForgeOffer.Asksvin),
+                new AcceptableValueRange<int>(0, 1000), "Coins for a tamed asksvin. Stays across waves until killed or the run ends. 0 disables buying.");
+            MooseCoins = Synced(cfg, armory, "MooseCoins", Armory.ForgeCatalog.DefaultPrice(Armory.ForgeOffer.Moose),
+                new AcceptableValueRange<int>(0, 1000), "Coins for a tamed moose. Stays across waves until killed or the run ends. 0 disables buying.");
+            PersonalCompanions = Synced(cfg, armory, "PersonalCompanions", Armory.ForgeCatalog.PersonalCompanions,
+                new AcceptableValueRange<int>(1, 10), "Maximum living purchased companions per fighter, shared across all animal types.");
+            TeamCompanions = Synced(cfg, armory, "TeamCompanions", Armory.ForgeCatalog.TeamCompanions,
+                new AcceptableValueRange<int>(1, 30), "Maximum living purchased companions for the whole team. Wolf Pack summons do not use these places.");
+            ConfigEntry<int> forgePrices = cfg.Bind(armory, "ForgePriceVersion", 0,
+                "Internal migration version for forge price defaults.");
+            if (forgePrices.Value < 1)
+            {
+                if (BallistaCoins.Value == 50) BallistaCoins.Value = Armory.ForgeCatalog.DefaultPrice(Armory.ForgeOffer.Ballista);
+                forgePrices.Value = 1;
+            }
             SpoilsPerPlayer = Synced(cfg, armory, "SpoilsPerPlayer", 2, new AcceptableValueRange<int>(0, 10),
                 "Random extras in every player's wardrobe after every beaten wave, the same number each: the biome's other armor sets, " +
                 "odd weapons, bombs, arrows and meads, or a 2-3 star copy of the biome's gear.");

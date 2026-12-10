@@ -2567,7 +2567,7 @@ namespace ValhallaGauntlet.Run
                 int ally = AllyOf(c);
                 if (ally != 0 && (!IsActive || ally != runId))
                 {
-                    GauntletSpawner.Despawn(c.gameObject); // a Wolf Pack wolf whose run is gone
+                    GauntletSpawner.Despawn(c.gameObject); // an arena ally whose run is gone
                     continue;
                 }
 

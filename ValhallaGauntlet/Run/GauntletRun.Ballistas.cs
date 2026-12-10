@@ -12,14 +12,14 @@ namespace ValhallaGauntlet.Run
         internal bool BallistasArmed => IsActive && !Paused &&
             (Phase == RunPhase.Spawning || Phase == RunPhase.Fighting);
 
-        internal bool CanBuyBallista(long sender, int run, ZDOID forgeId, out string reason)
+        internal bool CanBuyForge(long sender, int run, ZDOID forgeId, out string reason)
         {
-            reason = "Ballistas can only be bought between waves at this run's black forge.";
+            reason = "Supplies can only be bought between waves at this run's black forge.";
             if (!IsActive || run != runId || Phase != RunPhase.Intermission || Paused ||
                 site == null || !GauntletConfig.PutGearAside.Value || PlayerFighter(sender) == null) return false;
             GameObject forge = ZNetScene.instance ? ZNetScene.instance.FindInstance(forgeId) : null;
             CraftingStation station = forge ? forge.GetComponent<CraftingStation>() : null;
-            if (!BallistaShop.IsForge(station)) return false;
+            if (!ForgeShop.IsForge(station)) return false;
             Placement expected = site.Layout.Pieces.First(p => p.Prefab == ArenaLayout.BlackForge);
             if (Vector3.Distance(forge.transform.position, site.ToWorld(expected.Position)) > 1f) return false;
             GauntletPlayers.Collect(players);

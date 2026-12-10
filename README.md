@@ -4,12 +4,12 @@ An open-source Valheim mod: an arena survival mode. Players fight wave after wav
 in a walled octagon, sometimes chained together and sometimes under random curses (drunk, on
 ice...), restocking gear and food and getting Rested in the armory between waves.
 
-**Status: 0.27.0** (up to ten players, waves, bosses, warrior, archer and mage paths with their own gear and perks, bots, a wardrobe and obliterator for each player,
+**Status: 0.28.0** (up to ten players, waves, bosses, warrior, archer and mage paths with their own gear and perks, bots, a wardrobe and obliterator for each player,
 repair stations, gear and skills put aside for the run, death rules, harpooned waves whose chains
 knock monsters down, twenty-two wave curses, a break room to rest in, waves that come out in groups,
 Easy, Normal and Hard difficulty, an on-screen wave display and a score screen). A rune stone
 starts runs without the console, a ready bell shortens breaks, horns and biome music follow the
-action, a fleeing Golden Fuling pays coins for gear upgrades, each break the players can vote to take
+action, a fleeing Golden Fuling pays coins for gear upgrades, tame companions and wall ballistas, each break the players can vote to take
 on an extra curse for more coins, and every beaten wave earns a pick of tiered perks. Traps, the
 fallen fighters' gallery, Ragnarök waves, twin bosses, the arena portal and eight monster traits
 (Fast, Armored, Explosive, Vampiric, Giant, Regenerating, Fiery and Unstoppable, with a Horde
@@ -44,6 +44,7 @@ ValhallaGauntlet/              the BepInEx plugin
     GauntletRun.Ultimates.cs   the host's side of ultimates: offers, picks, checks each use, then flings, freezes, strikes, marks and burns monsters, summons einherjar, brings back Hel's Bargain's fallen, lifts curses and traps, and rolls Loki's Dice
     ArenaSite.cs               a built arena found in the world: layout, transforms, gate, lockers and the layout's version
     ArenaGate.cs               opens, shuts and locks the armory gate (lock patch on Door.Interact)
+    ForgeCompanions.cs         run-only tame animals: persist between waves, retire on death, clean up at run end
     GauntletSpawner.cs         spawns wave creatures in the pens and keeps them arena creatures
     GauntletPlayers.cs         players as the host sees them; message, move and join/leave run RPCs; instant moves, stuck-teleport fix
     RunSnapshot.cs             every player's side of a run: puts gear and skills aside, gives them back, raises skills each wave, tags tombstones and drops
@@ -78,8 +79,12 @@ ValhallaGauntlet/              the BepInEx plugin
   Ui/
     GauntletHud.cs             the wave display at the top of the screen and the score panel at the end of a run
     MessageWrap.cs             makes the game's yellow centre message wrap, so long announcements stay on screen
+    ForgeShopPanel.cs          the black forge shop: four offers, coins, capacity and Buy buttons
     PerkPanel.cs               the perk panel (P), `arena perks` / `arena perk`, and the pick RPC to the host
   Armory/
+    ForgeShop.cs               host-authorized companion and ballista purchases at the arena forge
+    ForgePurchases.cs          reservations, limits, payments and retired companions; pure, no Unity
+    ForgeCatalog.cs            offers, names, defaults and creature prefabs
     ArmoryCatalog.cs           each path's gear, the mages' staves, spoils, arrows, food and meads per biome tier
     RunCoins.cs                coins: paid by the host to each player's game, and upgrades priced in coins at the armory's stations during a run
     StaffClones.cs             the arena's own fire, frost and poison staves: weaker copies of the Mistlands' that gain a star each biome

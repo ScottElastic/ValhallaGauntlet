@@ -265,7 +265,7 @@ namespace ValhallaGauntlet.Ui
         }
 
         private static bool Typing() =>
-            Console.IsVisible() || (Chat.instance && Chat.instance.HasFocus()) || TextInput.IsVisible() ||
+            ForgeShopPanel.IsOpen || Console.IsVisible() || (Chat.instance && Chat.instance.HasFocus()) || TextInput.IsVisible() ||
             (!IsOpen && (Menu.IsVisible() || InventoryGui.IsVisible() || Minimap.IsOpen() || StoreGui.IsVisible()));
 
         private void Open(HudState hud)

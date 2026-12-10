@@ -13,7 +13,7 @@ namespace ValhallaGauntlet.Run
     /// </summary>
     internal partial class GauntletRun
     {
-        /// <summary>A Wolf Pack wolf, and the run it fights for: cleared with the wave, or if its run is gone.</summary>
+        /// <summary>An arena ally and its run. Wolf Pack summons expire per wave; bought companions persist.</summary>
         private static readonly int AllyKey = "ValhallaGauntlet.Ally".GetStableHashCode();
 
         private const string WolfPrefab = "Wolf";
@@ -28,7 +28,7 @@ namespace ValhallaGauntlet.Run
 
         private bool warnedNoWolf;
 
-        /// <summary>The run a Wolf Pack wolf fights for; 0 for anything else.</summary>
+        /// <summary>The run an arena ally fights for; 0 for anything else.</summary>
         public static int AllyOf(Character c)
         {
             ZNetView view = c ? c.m_nview : null;

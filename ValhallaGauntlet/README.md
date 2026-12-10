@@ -30,7 +30,7 @@ Use a test world and test characters for your first session. Dedicated servers a
    checks **Start Server** and sets a password. Friends join the host's game.
 3. The host finds open ground away from the world spawn and types `arena build` in F5.
    For an existing arena, use `arena rebuild` once between runs to add the three food tables
-   and Buke Bucket sign. Everyone needs 0.26.x for the ballista feature.
+   and Buke Bucket sign. Everyone needs 0.28.x for the black forge shop.
 4. Gather everyone in the arena or armory, then press E at the rune stone to start.
    Choose your path in the panel that opens (or press P), take your gear and food during the
    break, and ring the ready bell when you're ready.
@@ -439,12 +439,21 @@ though resistances (a fire resistance mead against a vent, say) still count. The
 solid; the rest you can walk into, and get hurt. The host can add a trap with
 `arena trap vent` or clear them with `arena trap none`.
 
-**Wall ballistas.** Between waves, alternate-use the arena black forge (Shift+E with default
-keyboard controls) to buy the next ballista for 50 run coins. Normal use still opens crafting.
+**Black forge shop.** Between waves, alternate-use the arena black forge (Shift+E with
+default keyboard controls) to open a menu. Choose a tame wolf for **15 gold coins**,
+an asksvin for **25**, a moose for **40**, or a wall ballista for **30**. Normal use still
+opens crafting. Purchases require personal gear to be put aside.
+
+Companions wait inside the arena and join each wave. They **stay until killed**, carry
+their health across waves, and disappear when the run ends. There are no free respawns;
+a killed companion frees a place for another paid purchase. They remain fed, drop no
+loot, cannot breed, and cannot damage players or other tame allies. The default limits
+are three living/reserved companions per player and twelve for the team.
+
 There are four shared wall mounts; each ballista is unbreakable, has unlimited ammunition,
 and lasts until the run ends. It fires only at wave enemies, never players or allies.
-Purchases require personal gear to be put aside. The host can change the price with
-`4 - Armory / BallistaCoins` (zero disables buying). All players need 0.26.x.
+The host can change prices and companion limits under `4 - Armory`; a price of zero
+disables that offer. All players need 0.28.x.
 
 **Golden Fuling.** From wave 2 on, each wave has a 25% chance of a glowing gold Fuling appearing
 partway through. It runs away from fighters and never attacks. Kill it within 30 seconds and
@@ -612,6 +621,9 @@ chooses their own, and they are not synced from the host.
 | `4 - Armory / Arrows` | 40 | Arrows in each archer's wardrobe every round, once a bow has been handed out. |
 | `4 - Armory / SpoilsPerPlayer` | 2 | Random extras in every player's wardrobe after every beaten wave, the same number each. |
 | `4 - Armory / UpgradeCoins` | 5 | Coins an upgrade costs at the armory's stations in a run: this for 2 stars, twice it for 3, three times for 4. 0: the usual materials. |
+| `4 - Armory / BallistaCoins` | 30 | Run coins per wall ballista; four shared mounts. 0 disables buying. |
+| `4 - Armory / WolfCoins`, `AsksvinCoins`, `MooseCoins` | 15 / 25 / 40 | Run coins per tame companion; stays until killed or the run ends. 0 disables the offer. |
+| `4 - Armory / PersonalCompanions`, `TeamCompanions` | 3 / 12 | Living and reserved companions across all species, per player and for the team. |
 | `4 - Armory / CreatureLoot` | false | Monsters drop their usual loot. |
 | `5 - Bots / BotDamageTaken` | 0.5 | Share of the damage bots take from monsters. Raise it to make them more fragile. |
 | `6 - Fighters / StartSkill` | 25 | Every fighter's skills are set to this for the first wave (whatever they were), and put back when the run ends. 0 leaves skills alone. |

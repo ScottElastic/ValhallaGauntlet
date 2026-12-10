@@ -1,5 +1,9 @@
 # Arena ballista prototype (0.26.0)
 
+Historical implementation notes. The user has since playtested ballistas successfully.
+The 0.28.0 menu, prices and generalized purchase classes supersede the buying flow
+below; see [Black forge shop](black-forge-shop.md).
+
 Developed on feature/arena-ballistas and integrated with the 0.25.2 mage-food and bot-scaling fixes. In-game testing remains outstanding; merging source does not deploy the build.
 
 ## Player flow

@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.28.0 (Black forge companion shop)
+
+- Shift+E at the arena black forge opens a selection menu with separate Buy buttons,
+  coin balance and capacity counts. Normal E still crafts.
+- Buy tame wolves for 15 coins, asksvin for 25 and moose for 40. They wait in the
+  arena, join each wave, and stay until killed or the run ends. Survivors keep their
+  health; dead companions do not respawn for free. They drop no loot and cannot breed.
+- Companion purchases are limited to three per player and twelve for the team by
+  default, including reserved places. Limits and each price are server-configurable.
+- Ballistas now cost 30 coins. Saved default prices of 50 migrate once; custom
+  prices are preserved.
+- Purchase retries cannot duplicate payment or spawning. Dead companions free a
+  place without reopening their completed transaction. Reconnecting retains the
+  player's companion limit.
+- Requires matching 0.28.x builds. No arena rebuild needed. New menu and companions
+  still need in-game QA; see docs/black-forge-shop.md.
+
 ## 0.27.0 (Seeing Stars)
 
 - New curse, **Seeing Stars**: every wave monster has one more star than it would have (a 2-star
