@@ -4,6 +4,8 @@ using HarmonyLib;
 using UnityEngine;
 using ValhallaGauntlet.Armory;
 using ValhallaGauntlet.Bots;
+using ValhallaGauntlet.Ui;
+using ValhallaGauntlet.Waves;
 
 namespace ValhallaGauntlet.Run
 {
@@ -60,6 +62,40 @@ namespace ValhallaGauntlet.Run
                 return true;
             }
             finally { if (!success && creature) GauntletSpawner.Despawn(creature); }
+        }
+
+        /// <summary>The run's biome on this machine: the host's own wave, or the HUD's.</summary>
+        internal static int RunTier()
+        {
+            GauntletRun game = GauntletRun.Instance;
+            if (game && game.IsActive && ZNet.instance && ZNet.instance.IsServer())
+                return WavePlanner.TierFor(game.Wave, GauntletConfig.ToWaveSettings());
+            return GauntletHud.Current?.Tier ?? 0;
+        }
+
+        /// <summary>How many times its own health and damage a bought companion has now (see <see cref="ForgeCatalog.Strength"/>).</summary>
+        private static float Strength(Character character)
+        {
+            if (!character || RunOf(character) == 0) return 1f;
+            ForgeOffer? offer = ForgeCatalog.OfferFor(Utils.GetPrefabName(character.gameObject));
+            return offer.HasValue ? ForgeCatalog.Strength(offer.Value, RunTier(), GauntletConfig.CompanionGrowth.Value) : 1f;
+        }
+
+        /// <summary>
+        /// Past its home biome a companion keeps up: it takes less damage and deals more, by its
+        /// strength there. On whichever machine applies the hit, so nothing is stored.
+        /// </summary>
+        [HarmonyPatch(typeof(Character), nameof(Character.RPC_Damage))]
+        private static class GrowWithTheBiomes
+        {
+            private static void Prefix(Character __instance, HitData hit)
+            {
+                if (hit == null) return;
+                float taken = Strength(__instance);
+                if (taken > 1f) hit.ApplyModifier(1f / taken);
+                float dealt = Strength(hit.GetAttacker());
+                if (dealt > 1f) hit.ApplyModifier(dealt);
+            }
         }
 
         private static Vector3 Rally(GauntletRun game, int slot) =>

@@ -83,7 +83,9 @@ namespace ValhallaGauntlet.Ui
                 bool room = fresh && (offer == ForgeOffer.Ballista ? stock.Ballistas < ForgeCatalog.Mounts :
                     stock.Own < GauntletConfig.PersonalCompanions.Value && stock.Team < GauntletConfig.TeamCompanions.Value);
                 string action = cost <= 0 ? "Disabled" : !fresh ? "Checking..." : !stock.Allowed ? $"{cost} coins" :
-                    !available ? "Unavailable" : !room ? "At limit" : $"Buy · {cost} coins";
+                    !available ? (ForgeCatalog.OnSale(offer, GauntletHud.Current?.Tier ?? 0) ? "Unavailable" :
+                        $"From {ForgeCatalog.FirstBiome(offer).Replace("the ", "")}") :
+                    !room ? "At limit" : $"Buy · {cost} coins";
                 prices[offer].text = action;
                 buttons[offer].interactable = fresh && stock.Allowed && available && room &&
                     cost > 0 && coins >= cost && !ForgeShop.Busy;

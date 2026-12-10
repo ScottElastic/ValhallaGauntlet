@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.1.0 (Balance: curses and companions)
+
+- The curses on the horde (Fast, Armored, Explosive and Vampiric Horde, and Seeing Stars) are the
+  strongest, so they're no longer rolled or offered in the vote before wave 7, and a wave gets one
+  of them at most (`8 - Curses / FirstHordeCurseWave`). `arena curse` still adds any.
+- Forge companions follow the biomes. Each animal is sold from two biomes before its home: wolves
+  from the Black Forest, asksvin from the Plains, moose from the Mistlands. Past its home (the
+  Mountains, the Ashlands, the Deep North) it has 50% more health and damage per biome,
+  compounding (`4 - Armory / CompanionGrowth`). The shop says when an animal goes on sale.
+- The late game is a steady climb. The Deep North's monsters cost a third more than the Ashlands'
+  (an Elaking 16, a charred warrior 12), so its waves are a step up like every other biome's, not
+  half as many monsters again. The star chance now stops at 60% (wave 15) instead of 75% (wave 19):
+  about a third of late monsters have two stars instead of half (`2 - Waves / MaxStarChance`).
+- Everyone needs 1.1.x.
+
 ## 1.0.0 (First full release)
 
 - The same game as 0.28.1, now 1.0. Everyone needs 1.0.x.

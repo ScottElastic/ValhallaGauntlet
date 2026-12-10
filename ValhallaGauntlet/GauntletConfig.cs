@@ -46,7 +46,7 @@ namespace ValhallaGauntlet
         public static ConfigEntry<float> BudgetGrowth;
         public static ConfigEntry<float> PerExtraPlayer;
         public static ConfigEntry<int> MaxStars;
-        public static ConfigEntry<float> StarChancePerWave;
+        public static ConfigEntry<float> StarChancePerWave, MaxStarChance;
         public static ConfigEntry<int> MaxSpawnsPerWave;
         public static ConfigEntry<Difficulty> DefaultDifficulty;
         public static ConfigEntry<float> HardWaveSize;
@@ -74,6 +74,7 @@ namespace ValhallaGauntlet
         public static ConfigEntry<int> BallistaCoins;
         public static ConfigEntry<int> WolfCoins, AsksvinCoins, MooseCoins;
         public static ConfigEntry<int> PersonalCompanions, TeamCompanions;
+        public static ConfigEntry<float> CompanionGrowth;
         public static ConfigEntry<bool> CreatureLoot;
 
         // 5 - Bots
@@ -96,6 +97,7 @@ namespace ValhallaGauntlet
         // 8 - Curses
         public static ConfigEntry<float> CurseChance;
         public static ConfigEntry<int> FirstCursedWave;
+        public static ConfigEntry<int> FirstHordeCurseWave;
         public static ConfigEntry<float> DoubleCurseChance;
         public static ConfigEntry<bool> CurseVote;
         public static ConfigEntry<int> CurseVoteFirstWave;
@@ -224,7 +226,10 @@ namespace ValhallaGauntlet
             MaxStars = Synced(cfg, waves, "MaxStars", 2, new AcceptableValueRange<int>(0, 5),
                 "Most stars a creature can have.");
             StarChancePerWave = Synced(cfg, waves, "StarChancePerWave", 0.04f, new AcceptableValueRange<float>(0f, 0.5f),
-                "Chance per wave number of each extra star (capped at 75%).");
+                "Chance per wave number of each extra star, up to MaxStarChance.");
+            MaxStarChance = Synced(cfg, waves, "MaxStarChance", 0.6f, new AcceptableValueRange<float>(0f, 0.95f),
+                "Where the star chance stops climbing (reached at wave 15 by default). At 0.6 about a third of late monsters " +
+                "have two stars; higher makes late waves fewer, tougher monsters that hit harder. Boss waves add 0.15.");
             MaxSpawnsPerWave = Synced(cfg, waves, "MaxSpawnsPerWave", 60, new AcceptableValueRange<int>(1, 200),
                 "Most creatures in one wave on Normal (Easy and Hard scale it by EasyWaveSize and HardWaveSize). Budget beyond that buys stars instead.");
             DefaultDifficulty = Synced(cfg, waves, "Difficulty", Difficulty.Normal, null,
@@ -290,6 +295,10 @@ namespace ValhallaGauntlet
                 new AcceptableValueRange<int>(1, 10), "Maximum living purchased companions per fighter, shared across all animal types.");
             TeamCompanions = Synced(cfg, armory, "TeamCompanions", Armory.ForgeCatalog.TeamCompanions,
                 new AcceptableValueRange<int>(1, 30), "Maximum living purchased companions for the whole team. Wolf Pack summons do not use these places.");
+            CompanionGrowth = Synced(cfg, armory, "CompanionGrowth", 0.5f, new AcceptableValueRange<float>(0f, 2f),
+                "Each animal is sold from two biomes before its home (wolves the Mountains, asksvin the Ashlands, moose the " +
+                "Deep North) and has its own strength up to its home. For each biome after that it has this much more health " +
+                "and damage, compounding: 0.5 is x1.5, then x2.25. 0: its own strength everywhere.");
             ConfigEntry<int> forgePrices = cfg.Bind(armory, "ForgePriceVersion", 0,
                 "Internal migration version for forge price defaults.");
             if (forgePrices.Value < 1)
@@ -352,6 +361,9 @@ namespace ValhallaGauntlet
                 "The first wave that can be cursed.");
             DoubleCurseChance = Synced(cfg, curses, "DoubleCurseChance", 0.33f, new AcceptableValueRange<float>(0f, 1f),
                 "Chance that a cursed wave gets a second curse on top of the first.");
+            FirstHordeCurseWave = Synced(cfg, curses, "FirstHordeCurseWave", 7, new AcceptableValueRange<int>(1, 100),
+                "The first wave the curses on the horde (Fast, Armored, Explosive and Vampiric Horde, Seeing Stars) can be rolled " +
+                "or offered in the vote. A wave gets one of them at most. 'arena curse' still adds any.");
             CurseVote = Synced(cfg, curses, "CurseVote", true, null,
                 "The curse challenge: between waves, one more curse is offered on top of the coming wave's own. The " +
                 "fighters vote at the rune stone; if more than half of the players alive at the arena vote for it before " +
@@ -528,6 +540,7 @@ namespace ValhallaGauntlet
                 MaxSpawnsPerWave = MaxSpawnsPerWave.Value,
                 SizeMultiplier = SizeFor(difficulty),
                 StarChancePerWave = StarChancePerWave.Value,
+                MaxStarChance = MaxStarChance.Value,
                 MaxLevel = MaxStars.Value + 1,
                 BossWaves = BossWaves.Value,
                 TwinBossChance = TwinBossChance.Value,

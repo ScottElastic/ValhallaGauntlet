@@ -5,7 +5,7 @@ after wave of monsters pours through the gates. Some waves chain you all togethe
 cursed: drunk, on ice, swapping places. Between waves, the armory restocks with better gear,
 three dining tables fill with food and meads, and the break room gets you Rested.
 
-**Status: 1.0.0.** You can build the arena and run the gauntlet, for up to
+**Status: 1.1.0.** You can build the arena and run the gauntlet, for up to
 ten players: waves, bosses, an armory that restocks gear, staves and food into each player's own
 wardrobe, an obliterator each for what you don't want, stations to repair
 your gear, a break room to rest in, a portal to it from wherever you like, bots to fill out your
@@ -31,7 +31,7 @@ Use a test world and test characters for your first session. Dedicated servers a
 3. The host finds open ground away from the world spawn and types `arena build` in F5.
    For an existing arena, use `arena rebuild` once between runs to add the three food tables
    and Buke Bucket sign, and the signs that explain the workbench, forge and black forge.
-   Everyone needs the same 1.0.x version.
+   Everyone needs the same 1.1.x version.
 4. Gather everyone in the arena or armory, then press E at the rune stone to start.
    Choose your path in the panel that opens (or press P), take your gear and food during the
    break, and ring the ready bell when you're ready.
@@ -160,6 +160,9 @@ trait on every non-boss monster in that wave. They can be rolled normally, offer
 curse challenge vote, or forced with `arena curse fast`, `armored`, `explosive`, or `leech`.
 The original `vampire`/`vampiric` command still means the player Vampire curse; use `leech`
 or `vampirichorde` for the monster curse. Horde curses earn the usual curse rewards.
+They're the strongest curses, so with **Seeing Stars** they can't be rolled or offered in the
+vote before wave 7, and a wave gets one of them at most (`8 - Curses / FirstHordeCurseWave`).
+`arena curse` still adds any of them.
 
 Traits from curses combine with the random ones (one, or two from wave 10); duplicates never stack.
 Bosses (including twins), summoned/adopted creatures, bots and the Golden Fuling never gain
@@ -452,10 +455,17 @@ a killed companion frees a place for another paid purchase. They remain fed, dro
 loot, cannot breed, and cannot damage players or other tame allies. The default limits
 are three living/reserved companions per player and twelve for the team.
 
+Each animal is sold from two biomes before its home: **wolves from the Black Forest** (home:
+the Mountains), **asksvin from the Plains** (the Ashlands) and **moose from the Mistlands**
+(the Deep North). Up to its home it has its own strength; for each biome after that it has
+**50% more health and damage**, compounding, so a wolf bought early still holds its own later
+(`4 - Armory / CompanionGrowth`; 0 turns the growth off). Ballistas are sold from the start,
+and their bolts already hit harder in each biome.
+
 There are four shared wall mounts; each ballista is unbreakable, has unlimited ammunition,
 and lasts until the run ends. It fires only at wave enemies, never players or allies.
 The host can change prices and companion limits under `4 - Armory`; a price of zero
-disables that offer. All players need 1.0.x.
+disables that offer. All players need 1.1.x.
 
 **Golden Fuling.** From wave 2 on, each wave has a 25% chance of a glowing gold Fuling appearing
 partway through. It runs away from fighters and never attacks. Kill it within 30 seconds and
@@ -602,7 +612,8 @@ chooses their own, and they are not synced from the host.
 | `2 - Waves / BudgetGrowth` | 1.15 | Each wave is this many times bigger than the last. |
 | `2 - Waves / PerExtraPlayer` | 0.5 | Extra wave size per player after the first. |
 | `2 - Waves / MaxStars` | 2 | Most stars a monster can have. |
-| `2 - Waves / StarChancePerWave` | 0.04 | Chance per wave number of each extra star (up to 75%). |
+| `2 - Waves / StarChancePerWave` | 0.04 | Chance per wave number of each extra star, up to `MaxStarChance`. |
+| `2 - Waves / MaxStarChance` | 0.6 | Where the star chance stops climbing (wave 15 by default): about a third of late monsters have two stars. Higher: fewer, tougher monsters that hit harder. Boss waves add 0.15. |
 | `2 - Waves / MaxSpawnsPerWave` | 60 | Most monsters in a wave (Easy and Hard scale it by `EasyWaveSize` and `HardWaveSize`); budget beyond that buys stars instead. |
 | `2 - Waves / Difficulty` | Normal | What a run starts on when `arena start` doesn't say. `arena difficulty` sets it in game. |
 | `2 - Waves / HardWaveSize` | 1.5 | How many times more monsters a Hard wave has. |
@@ -626,6 +637,7 @@ chooses their own, and they are not synced from the host.
 | `4 - Armory / BallistaCoins` | 30 | Run coins per wall ballista; four shared mounts. 0 disables buying. |
 | `4 - Armory / WolfCoins`, `AsksvinCoins`, `MooseCoins` | 15 / 25 / 40 | Run coins per tame companion; stays until killed or the run ends. 0 disables the offer. |
 | `4 - Armory / PersonalCompanions`, `TeamCompanions` | 3 / 12 | Living and reserved companions across all species, per player and for the team. |
+| `4 - Armory / CompanionGrowth` | 0.5 | Health and damage a bought companion gains for each biome past its home, compounding (wolves: the Mountains, asksvin: the Ashlands, moose: the Deep North). Each is sold from two biomes before its home. 0: its own strength everywhere. |
 | `4 - Armory / CreatureLoot` | false | Monsters drop their usual loot. |
 | `5 - Bots / BotDamageTaken` | 0.5 | Share of the damage bots take from monsters. Raise it to make them more fragile. |
 | `6 - Fighters / StartSkill` | 25 | Every fighter's skills are set to this for the first wave (whatever they were), and put back when the run ends. 0 leaves skills alone. |
@@ -641,6 +653,7 @@ chooses their own, and they are not synced from the host.
 | `8 - Curses / CurseChance` | 1 | Chance that a wave is cursed. 0 turns curses off, 1 curses every wave. |
 | `8 - Curses / FirstCursedWave` | 2 | The first wave that can be cursed. |
 | `8 - Curses / DoubleCurseChance` | 0.33 | Chance that a cursed wave gets a second curse. |
+| `8 - Curses / FirstHordeCurseWave` | 7 | First wave a curse on the horde (the four Horde curses and Seeing Stars) can be rolled or offered in the vote. A wave gets one of them at most; `arena curse` still adds any. |
 | `8 - Curses / CurseVote` | true | The curse challenge: an extra curse each break that the players can vote to take on for coins and perk picks. |
 | `8 - Curses / CurseVoteFirstWave` | 2 | The first wave the curse challenge is offered for. |
 | `8 - Curses / ChallengeCoins` | 10 | Coins each player gets for beating a wave with its curse challenge on, on top of its perk picks. |

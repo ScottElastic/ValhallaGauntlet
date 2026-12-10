@@ -143,20 +143,22 @@ namespace ValhallaGauntlet.Waves
 
             // Tier 7: Deep North. Left out on purpose: Moose (a tameable animal), Seals (passive),
             // and ShadowPerson (a talking story NPC). Shapeless Pulp splits into Tiny Pulps when
-            // it dies; those are ordinary creatures, not part of the wave.
-            new WaveCreature("BlobMorkMini", 7, 3f, 0.4f),
-            new WaveCreature("Greydwarf_Frozen", 7, 6f, 0.8f),
-            new WaveCreature("Skeleton_DeepNorth", 7, 6f, 0.8f),
-            new WaveCreature("Greydwarf_Shaman_Frozen", 7, 8f, 0.4f),
-            new WaveCreature("BlobMork", 7, 9f, 0.4f),
-            new WaveCreature("Elaking", 7, 12f, 1f),
-            new WaveCreature("ElakingLantern", 7, 13f, 0.4f),
-            new WaveCreature("JotunWitch", 7, 24f, 0.5f, elite: true),
-            new WaveCreature("JotunWarrior", 7, 34f, 0.6f, elite: true),
-            new WaveCreature("JotunWarriorDualWield", 7, 36f, 0.4f, elite: true),
-            new WaveCreature("ElakingMole", 7, 36f, 0.25f, elite: true),
-            new WaveCreature("Barka", 7, 55f, 0.15f, elite: true),
-            new WaveCreature("TrollFrost", 7, 70f, 0.12f, elite: true),
+            // it dies; those are ordinary creatures, not part of the wave. Priced a third above the
+            // Ashlands (Elaking 16 against a charred warrior's 12), so the last biome is a step up
+            // like the others rather than half as many monsters again.
+            new WaveCreature("BlobMorkMini", 7, 4f, 0.4f),
+            new WaveCreature("Greydwarf_Frozen", 7, 8f, 0.8f),
+            new WaveCreature("Skeleton_DeepNorth", 7, 8f, 0.8f),
+            new WaveCreature("Greydwarf_Shaman_Frozen", 7, 11f, 0.4f),
+            new WaveCreature("BlobMork", 7, 12f, 0.4f),
+            new WaveCreature("Elaking", 7, 16f, 1f),
+            new WaveCreature("ElakingLantern", 7, 17f, 0.4f),
+            new WaveCreature("JotunWitch", 7, 32f, 0.5f, elite: true),
+            new WaveCreature("JotunWarrior", 7, 45f, 0.6f, elite: true),
+            new WaveCreature("JotunWarriorDualWield", 7, 48f, 0.4f, elite: true),
+            new WaveCreature("ElakingMole", 7, 48f, 0.25f, elite: true),
+            new WaveCreature("Barka", 7, 73f, 0.15f, elite: true),
+            new WaveCreature("TrollFrost", 7, 93f, 0.12f, elite: true),
         };
 
         /// <summary>

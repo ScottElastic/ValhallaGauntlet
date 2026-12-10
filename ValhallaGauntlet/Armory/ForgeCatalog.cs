@@ -28,6 +28,47 @@ namespace ValhallaGauntlet.Armory
         };
         public static string Description(ForgeOffer offer) => offer == ForgeOffer.Ballista
             ? "Unbreakable wall defense. Unlimited ammo for this run."
-            : "Tamed ally. Joins each wave and stays until killed. No free respawns.";
+            : $"Tamed ally, sold from {FirstBiome(offer)} on. Joins each wave, stays until killed, grows stronger past {HomeBiome(offer)}.";
+
+        /// <summary>
+        /// The biome an animal comes from, where it has its own strength: wolves the Mountains,
+        /// asksvin the Ashlands, moose the Deep North.
+        /// </summary>
+        public static int HomeTier(ForgeOffer offer) => offer switch
+        {
+            ForgeOffer.Wolf => 3, ForgeOffer.Asksvin => 6, ForgeOffer.Moose => 7, _ => 0
+        };
+
+        /// <summary>
+        /// The first biome an offer is sold in: two before an animal's home, where it's a strong
+        /// ally rather than one that outclasses everything there. Ballistas are always sold.
+        /// </summary>
+        public static int FirstTier(ForgeOffer offer) => Companion(offer) ? Math.Max(0, HomeTier(offer) - 2) : 0;
+
+        public static bool OnSale(ForgeOffer offer, int tier) => tier >= FirstTier(offer);
+
+        /// <summary>
+        /// How many times its own health and damage a companion has in biome <paramref name="tier"/>:
+        /// 1 up to its home, then <c>1 + growth</c> more for each biome past it, compounding.
+        /// </summary>
+        public static float Strength(ForgeOffer offer, int tier, float growth) => !Companion(offer) ? 1f :
+            (float)Math.Pow(1f + Math.Max(0f, growth), Math.Max(0, tier - HomeTier(offer)));
+
+        /// <summary>The companion a prefab is, if it's one of the forge's animals.</summary>
+        public static ForgeOffer? OfferFor(string prefab)
+        {
+            foreach (ForgeOffer offer in Offers)
+                if (Companion(offer) && Prefab(offer) == prefab) return offer;
+            return null;
+        }
+
+        public static string FirstBiome(ForgeOffer offer) => Biome(FirstTier(offer));
+        public static string HomeBiome(ForgeOffer offer) => Biome(HomeTier(offer));
+
+        private static string Biome(int tier) => tier switch
+        {
+            0 => "the Meadows", 1 => "the Black Forest", 2 => "the Swamp", 3 => "the Mountains",
+            4 => "the Plains", 5 => "the Mistlands", 6 => "the Ashlands", _ => "the Deep North",
+        };
     }
 }

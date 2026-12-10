@@ -87,6 +87,9 @@ namespace ValhallaGauntlet.Run
             _ => 1,
         };
 
+        /// <summary>The curses on the horde itself (<see cref="Kind"/> 2): the strongest, so they start later and come one a wave.</summary>
+        public static bool OnHorde(Curse curse) => Kind(curse) == 2;
+
         /// <summary>Curses that take two fighters (bots count): someone to pick between, to swap with.</summary>
         public static bool NeedsTwo(Curse curse) => curse is Curse.Delicious or Curse.MusicalChairs;
 

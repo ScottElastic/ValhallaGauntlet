@@ -1532,8 +1532,9 @@ namespace ValhallaGauntlet.Run
 
         /// <summary>
         /// Whether a curse can go on the coming wave: turned on in the config (unless asked for),
-        /// two fighters for the curses that need them, and one weather at most (one asked for
-        /// replaces the other).
+        /// two fighters for the curses that need them, one weather at most (one asked for
+        /// replaces the other), and one curse on the horde at most, from <c>FirstHordeCurseWave</c>
+        /// (asked for, any).
         /// </summary>
         private bool CanCurse(Curse curse, out string why, bool forced = false)
         {
@@ -1544,6 +1545,10 @@ namespace ValhallaGauntlet.Run
                 why = $"{name} takes two fighters. Add a bot with 'arena bots 1' before the next run.";
             else if (!forced && GauntletCurses.IsWeather(curse) && nextCurses.Any(GauntletCurses.IsWeather))
                 why = "A wave has one weather at most.";
+            else if (!forced && GauntletCurses.OnHorde(curse) && Wave < GauntletConfig.FirstHordeCurseWave.Value)
+                why = $"Curses on the horde start at wave {GauntletConfig.FirstHordeCurseWave.Value}.";
+            else if (!forced && GauntletCurses.OnHorde(curse) && nextCurses.Any(GauntletCurses.OnHorde))
+                why = "A wave has one curse on the horde at most.";
             return why == null;
         }
 

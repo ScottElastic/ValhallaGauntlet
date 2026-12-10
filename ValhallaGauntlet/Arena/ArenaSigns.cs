@@ -66,6 +66,7 @@ namespace ValhallaGauntlet.Arena
             }
 
             if (lines.Count == 1) lines.Add(Small("None of these are on in this game's config."));
+            else if (kind == 2) lines.Insert(1, Small($"From wave {GauntletConfig.FirstHordeCurseWave.Value}, and one a wave at most."));
             return lines;
         }
 

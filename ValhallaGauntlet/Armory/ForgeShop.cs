@@ -51,7 +51,8 @@ namespace ValhallaGauntlet.Armory
             ForgeOffer.Moose => GauntletConfig.MooseCoins.Value, _ => 0
         };
         private static bool Available(ForgeOffer offer) => ForgeCatalog.Valid(offer) &&
-            (offer == ForgeOffer.Ballista ? ArenaBallistas.Available() : ForgeCompanions.Available(offer));
+            (offer == ForgeOffer.Ballista ? ArenaBallistas.Available() : ForgeCompanions.Available(offer)) &&
+            ForgeCatalog.OnSale(offer, ForgeCompanions.RunTier());
         internal static int Balance()
         {
             GameObject prefab = ObjectDB.instance ? ObjectDB.instance.GetItemPrefab(RunCoins.CoinPrefab) : null;
@@ -194,6 +195,8 @@ namespace ValhallaGauntlet.Armory
             {
                 if (!game.CanBuyForge(sender, run, forge, out string why))
                 { Reject(sender, run, request, offer, forge, why); return; }
+                if (ForgeCatalog.Valid(offer) && !ForgeCatalog.OnSale(offer, ForgeCompanions.RunTier()))
+                { Reject(sender, run, request, offer, forge, $"{ForgeCatalog.Name(offer)} companions are sold from {ForgeCatalog.FirstBiome(offer)} on. No coins spent."); return; }
                 if (!Available(offer))
                 { Reject(sender, run, request, offer, forge, $"{ForgeCatalog.Name(offer)} is unavailable in this game. No coins spent."); return; }
                 order = book.Reserve(sender, request, Price(offer), Time.unscaledTime, offer, game.ForgeOwner(sender),

@@ -65,7 +65,8 @@ namespace ValhallaGauntlet.Waves
         public float SizeMultiplier = 1f;
 
         public float StarChancePerWave = 0.04f;
-        public float MaxStarChance = 0.75f;
+        /// <summary>The star chance stops climbing here (0.6: 36% of monsters at two stars, before the budget).</summary>
+        public float MaxStarChance = 0.6f;
         public int MaxLevel = 3;
         public float LevelCostFactor = 0.75f;
 
