@@ -90,7 +90,8 @@ namespace ValhallaGauntlet.Run
             string name = FighterPaths.Name(path);
             if (chosen)
             {
-                Announce($"{f.Name} takes the {name} path! Their gear is waiting in their wardrobe in the armory.");
+                string food = path == FighterPath.Mage ? ", eitr food included" : "";
+                Announce($"{f.Name} takes the {name} path! Their gear is waiting in their wardrobe in the armory{food}.");
             }
             else
             {

@@ -5,7 +5,7 @@ after wave of monsters pours through the gates. Some waves chain you all togethe
 cursed: drunk, on ice, swapping places. Between waves, the armory restocks with better gear,
 three dining tables fill with food and meads, and the break room gets you Rested.
 
-**Status: 0.26.0, local ballista prototype.** You can build the arena and run the gauntlet, for up to
+**Status: 0.26.0, early development.** You can build the arena and run the gauntlet, for up to
 ten players: waves, bosses, an armory that restocks gear, staves and food into each player's own
 wardrobe, an obliterator each for what you don't want, stations to repair
 your gear, a break room to rest in, a portal to it from wherever you like, bots to fill out your
@@ -18,7 +18,7 @@ it decides your gear and leans your perks. Your own gear and skills are put asid
 every skill starts at 25 and grows with each wave, and you get it all back when it ends.
 
 **Early playtest release.** Intended for player-hosted co-op. A three-player session on 0.16.0
-went well; what's come since (0.17.0 to 0.25.0) still needs multiplayer testing, including
+went well; what's come since (0.17.0 to 0.25.2) still needs multiplayer testing, including
 reconnects and ownership changes.
 Use a test world and test characters for your first session. Dedicated servers are not supported yet.
 
@@ -30,7 +30,7 @@ Use a test world and test characters for your first session. Dedicated servers a
    checks **Start Server** and sets a password. Friends join the host's game.
 3. The host finds open ground away from the world spawn and types `arena build` in F5.
    For an existing arena, use `arena rebuild` once between runs to add the three food tables
-   and Buke Bucket sign. Everyone needs 0.26.x for this prototype.
+   and Buke Bucket sign. Everyone needs 0.26.x for the ballista feature.
 4. Gather everyone in the arena or armory, then press E at the rune stone to start.
    Choose your path in the panel that opens (or press P), take your gear and food during the
    break, and ring the ready bell when you're ready.

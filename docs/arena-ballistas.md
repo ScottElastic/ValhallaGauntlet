@@ -1,6 +1,6 @@
 # Arena ballista prototype (0.26.0)
 
-Local branch: feature/arena-ballistas, based on the 0.25.0 QA fixes. Not pushed or deployed.
+Developed on feature/arena-ballistas and integrated with the 0.25.2 mage-food and bot-scaling fixes. In-game testing remains outstanding; merging source does not deploy the build.
 
 ## Player flow
 

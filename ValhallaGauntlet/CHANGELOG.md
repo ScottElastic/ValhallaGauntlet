@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.26.0 (Local prototype: purchasable arena ballistas)
+## 0.26.0 (Purchasable arena ballistas)
 
 - Alternate-use the arena black forge between waves to buy a wall ballista for
   50 run coins. Normal use still opens crafting. Up to four shared mounts.
@@ -10,8 +10,18 @@
 - Initial tuning: one shot every 3 seconds, 25 piercing damage plus 15 per biome.
   BallistaCoins controls the price; zero disables purchases.
 - Requires matching 0.26.x builds. Existing 0.25 arenas need no additional rebuild.
-- Local prototype only; see docs/arena-ballistas.md for validation and in-game checks.
+- Ballistas still need in-game testing; see docs/arena-ballistas.md for validation and checks.
 
+## 0.25.2 (Magecap for mages)
+
+- In the Meadows and Black Forest, a mage's wardrobe gets a Magically Stuffed Shroom and a
+  Magecap, for eitr from the first wave. Works with 0.25.0 and 0.25.1.
+
+## 0.25.1 (Mage eitr food)
+
+- Mages get their full share of eitr food (`EitrFoodsPerPlayer`, 2) even in biomes with only one
+  kind: two Magically Stuffed Shrooms in the Meadows instead of one. The path announcement says
+  the eitr food is in the wardrobe. Works with 0.25.0.
 
 ## 0.25.0 (Path loadouts and armory QA)
 
@@ -26,6 +36,8 @@
 - Three food tables spread out each round's food and meads. The barrel of bukeperries has a
   **Buke Bucket** sign above it.
 - The ultimate indicator sits below stamina and uses a steady ready color instead of pulsing.
+- `arena plan` counts bots the way a run does, so with bots its boss health matches the wave's
+  announcement (it showed too little).
 - Existing arenas need **arena rebuild** between runs for the new layout. Everyone needs 0.25.x.
 - Release build and all nine automated test suites pass, including 149 new inventory and
   loadout checks. In-game host/guest validation of this patch remains to be done.
