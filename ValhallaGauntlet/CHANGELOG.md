@@ -14,8 +14,8 @@
 - Purchase retries cannot duplicate payment or spawning. Dead companions free a
   place without reopening their completed transaction. Reconnecting retains the
   player's companion limit.
-- Requires matching 0.28.x builds. No arena rebuild needed. New menu and companions
-  still need in-game QA; see docs/black-forge-shop.md.
+- Requires matching 0.28.x builds. No arena rebuild needed. The local in-game smoke
+  test passed; see docs/black-forge-shop.md for extended multiplayer QA.
 
 ## 0.27.0 (Seeing Stars)
 

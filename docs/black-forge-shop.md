@@ -1,7 +1,9 @@
-# Black forge shop (0.28.0, local prototype)
+# Black forge shop (0.28.0)
 
 Built on `feature/black-forge-companions` from main's 0.27.0 Seeing Stars update.
-This branch is not pushed or installed into the game.
+Installed locally and smoke-tested successfully by Scott before approval to merge
+to main. The extended multiplayer and lifecycle checklist below remains available
+for further QA.
 
 ## Player flow
 
@@ -68,7 +70,8 @@ rosters are in memory for the run; loaded leftovers after a restart are removed.
   personal/team limits, reconnects, death/replacement, duplicate messages, expiry,
   failed spawning and randomized multiplayer orderings.
 - Existing armory, perk-hit, perk-sheet, wave, curse, gallery, trait and trap suites.
-- Live gameplay is still unverified for the new menu and animals.
+- Scott reported the local build working in-game. Extended multiplayer and
+  lifecycle scenarios below have not all been independently verified.
 
 ## In-game QA
 
