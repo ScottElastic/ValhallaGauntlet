@@ -5,7 +5,7 @@ after wave of monsters pours through the gates. Some waves chain you all togethe
 cursed: drunk, on ice, swapping places. Between waves, the armory restocks with better gear,
 three dining tables fill with food and meads, and the break room gets you Rested.
 
-**Status: 0.27.0, early development.** You can build the arena and run the gauntlet, for up to
+**Status: 1.0.0.** You can build the arena and run the gauntlet, for up to
 ten players: waves, bosses, an armory that restocks gear, staves and food into each player's own
 wardrobe, an obliterator each for what you don't want, stations to repair
 your gear, a break room to rest in, a portal to it from wherever you like, bots to fill out your
@@ -31,7 +31,7 @@ Use a test world and test characters for your first session. Dedicated servers a
 3. The host finds open ground away from the world spawn and types `arena build` in F5.
    For an existing arena, use `arena rebuild` once between runs to add the three food tables
    and Buke Bucket sign, and the signs that explain the workbench, forge and black forge.
-   Everyone needs 0.28.x for the black forge shop.
+   Everyone needs the same 1.0.x version.
 4. Gather everyone in the arena or armory, then press E at the rune stone to start.
    Choose your path in the panel that opens (or press P), take your gear and food during the
    break, and ring the ready bell when you're ready.
@@ -455,7 +455,7 @@ are three living/reserved companions per player and twelve for the team.
 There are four shared wall mounts; each ballista is unbreakable, has unlimited ammunition,
 and lasts until the run ends. It fires only at wave enemies, never players or allies.
 The host can change prices and companion limits under `4 - Armory`; a price of zero
-disables that offer. All players need 0.28.x.
+disables that offer. All players need 1.0.x.
 
 **Golden Fuling.** From wave 2 on, each wave has a 25% chance of a glowing gold Fuling appearing
 partway through. It runs away from fighters and never attacks. Kill it within 30 seconds and

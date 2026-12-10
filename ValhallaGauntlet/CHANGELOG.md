@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.0 (First full release)
+
+- The same game as 0.28.1, now 1.0. Everyone needs 1.0.x.
+- New since the last Thunderstore release (0.26.1): boss health steps down per boss (Eikthyr
+  100%, each boss after him 10 points less, twins splitting it), the **Seeing Stars** curse,
+  the black forge shop (tame wolves, asksvin and moose, and wall ballistas for coins), and signs
+  in the armory that explain the workbench, forge and black forge. Details below.
+
 ## 0.28.1 (Station signs)
 
 - Signs in the armory explain the stations: over the workbench and the forge (repairs, and
