@@ -4,20 +4,21 @@ using ValhallaGauntlet.Armory;
 namespace ValhallaGauntlet.Arena
 {
     /// <summary>
-    /// The signs in the armory over the workbench and forge and beside the black forge, which say
+    /// The signs in the armory over the Galdr table, workbench and forge and beside the black forge, which say
     /// what each is for in a run. Like the curse signs (<see cref="ArenaSigns"/>), a board shows its
     /// title and looking at it shows the rest, from the config, so the prices are always right.
     /// </summary>
     internal static class StationSigns
     {
-        public const int Count = 3;
+        public const int Count = 4;
 
         /// <summary>What sign <paramref name="n"/>'s board says.</summary>
         public static string Title(int n) => n switch
         {
             0 => "WORKBENCH: repairs and upgrades",
             1 => "FORGE: repairs and upgrades",
-            _ => "BLACK FORGE: the arena shop",
+            2 => "BLACK FORGE: the arena shop",
+            _ => "GALDR TABLE: magic gear",
         };
 
         /// <summary>What looking at sign <paramref name="n"/> shows.</summary>
@@ -32,9 +33,17 @@ namespace ValhallaGauntlet.Arena
                 case 1:
                     lines.Add(Small("Repairs and upgrades metal gear: copper, bronze, iron and silver."));
                     break;
-                default:
+                case 2:
                     Shop(lines);
-                    lines.Add(Small($"{ArenaProps.Key(false)} as usual repairs and upgrades black metal, Mistlands and Ashlands gear."));
+                    lines.Add(Small($"{ArenaProps.Key(false)} as usual repairs and upgrades black metal and the later biomes' weapons " +
+                                    "and armor. Magic gear goes to the Galdr table."));
+                    break;
+                default:
+                    lines.Add(Small("Repairs and upgrades staves and eitr-weave: the arena's own staves and apprentice robes, " +
+                                    "and the Mistlands' and later biomes' magic gear."));
+                    string ahead = ArenaRecipes.StarsAhead == 1 ? "one star" : $"{ArenaRecipes.StarsAhead} stars";
+                    lines.Add(Small($"The arena's own staves and robes come a star higher each biome; upgrades take them up to {ahead} " +
+                                    "past the biome's."));
                     break;
             }
 
@@ -76,7 +85,8 @@ namespace ValhallaGauntlet.Arena
         /// <summary>What an upgrade costs in a run, and where the coins come from.</summary>
         private static void Upgrades(List<string> lines)
         {
-            lines.Add(Small("Repairs are free, with no roof or fire needed. Gear is repaired and upgraded at the station that makes it."));
+            lines.Add(Small("Repairs are free, with no roof, fire or extensions needed, and in a run every star is in reach. " +
+                            "Gear is repaired and upgraded at the station that makes it."));
             int coins = GauntletConfig.UpgradeCoins.Value;
             if (coins <= 0)
             {

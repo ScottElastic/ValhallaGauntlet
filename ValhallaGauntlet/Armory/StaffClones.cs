@@ -18,7 +18,7 @@ namespace ValhallaGauntlet.Armory
     /// Staff of Embers (fire) and Staff of Frost (frost, and poison with its damage turned to
     /// poison), much weaker at 1 star and stronger with each one. The armory hands them out at a
     /// star per biome, so a Mistlands one (6 stars) is about as strong as the real thing. They
-    /// don't wear out, as no station could mend them, and can't be crafted.
+    /// don't wear out and can't be crafted, but the Galdr table upgrades them (<see cref="ArenaRecipes"/>).
     /// </summary>
     internal static class StaffClones
     {
@@ -95,6 +95,7 @@ namespace ValhallaGauntlet.Armory
             if (shared.m_secondaryAttack != null) shared.m_secondaryAttack.m_attackEitr *= EitrShare;
 
             ItemManager.Instance.AddItem(new CustomItem(prefab, false));
+            ArenaRecipes.Add(prefab);
         }
     }
 }

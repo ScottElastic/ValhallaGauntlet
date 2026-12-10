@@ -54,6 +54,7 @@ namespace ValhallaGauntlet.Armory
             shared.m_equipStatusEffect = null;
             shared.m_useDurability = false;
             ItemManager.Instance.AddItem(new CustomItem(prefab, false));
+            ArenaRecipes.Add(prefab); // upgraded at the Galdr table, like real eitr-weave
         }
     }
 }

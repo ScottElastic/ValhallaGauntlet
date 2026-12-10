@@ -179,7 +179,7 @@ namespace ValhallaGauntlet.Armory
         /// <summary>
         /// The upgrade tab lists the run's gear even if this character has never learned how to
         /// make it: its recipe counts as known while the tab is open in a run, at the station it
-        /// needs.
+        /// needs. So do the upgrade-only recipes of the arena's own staves and robes (<see cref="ArenaRecipes"/>).
         /// </summary>
         [HarmonyPatch(typeof(Player), nameof(Player.GetAvailableRecipes))]
         private static class RunRecipes
@@ -192,7 +192,7 @@ namespace ValhallaGauntlet.Armory
                 {
                     if (item.m_quality >= item.m_shared.m_maxQuality) continue;
                     Recipe recipe = ObjectDB.instance.GetRecipe(item);
-                    if (!recipe || !recipe.m_enabled || __0.Contains(recipe)) continue;
+                    if (!recipe || !(recipe.m_enabled || ArenaRecipes.Is(recipe)) || __0.Contains(recipe)) continue;
                     if (!__instance.RequiredCraftingStation(recipe, 1, false)) continue;
                     __0.Add(recipe);
                 }

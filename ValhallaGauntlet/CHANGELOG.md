@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.1.1 (Obliterators and magic upgrades)
+
+- Every star is in reach at the armory's stations in a run: they count as level 8 there (4
+  outside a run, as before), so the black forge and Galdr table can take the Ashlands' and Deep
+  North's gear to 4 stars. Before, a star needed a level the stations didn't have.
+- The arena's own staves and apprentice robes can be upgraded at the Galdr table, for coins like
+  everything else, up to one star past what the armory hands out for the biome (they come a star
+  higher each biome anyway). They still can't be crafted.
+- A fourth sign, over the Galdr table, says what it's for. An arena gets it with `arena rebuild`.
+
+- Shift+E (alternate use) on a locker's obliterator destroys everything inside, the same as
+  pulling its lever, which can be hard to reach where the obliterator stands against the wall.
+  Its hover text says so.
+- Locker obliterators destroy outright, leaving no coal or ore behind to clear out mid-run.
+- Works with 1.1.0, but update everyone: the upgrades are worked out on each player's own game.
+
 ## 1.1.0 (Balance: curses and companions)
 
 - The curses on the horde (Fast, Armored, Explosive and Vampiric Horde, and Seeing Stars) are the

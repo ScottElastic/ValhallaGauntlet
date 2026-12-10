@@ -437,12 +437,13 @@ namespace ValhallaGauntlet.Arena
             Add(Sign, OnSide(0, 2.2f, 1.6f, 2.2f), 0f, RoleBukeSign);
             Add(BlackForge, OnSide(0, 5f, 1.6f, 0f), 0f);
 
-            // What the stations are for (StationSigns): on the gate wall over the workbench and the
-            // forge, under the upper floor, and at eye height right of the black forge. Not needed
-            // by a run, so an older arena gets them with 'arena rebuild' when its host likes.
+            // What the stations are for (StationSigns): on the gate wall over the workbench, the
+            // forge and the Galdr table, under the upper floor, and at eye height right of the black
+            // forge. Not needed by a run, so an older arena gets them with 'arena rebuild' when its host likes.
             Add(Sign, OnSide(0, -5.3f, 1.06f, 3.3f), 0f, $"{RoleStationSign}:0");
             Add(Sign, OnSide(0, -2.6f, 1.06f, 3.3f), 0f, $"{RoleStationSign}:1");
             Add(Sign, OnSide(0, 7.6f, 1.06f, 2.2f), 0f, $"{RoleStationSign}:2");
+            Add(Sign, OnSide(0, -8.7f, 1.06f, 3.3f), 0f, $"{RoleStationSign}:3"); // the table is 2.7 m tall
 
             for (int station = 0; station < Stations; station++)
             {

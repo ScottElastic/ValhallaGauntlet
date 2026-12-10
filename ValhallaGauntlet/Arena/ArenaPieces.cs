@@ -134,6 +134,13 @@ namespace ValhallaGauntlet.Arena
                 portal.m_allowAllItems = true;
             }
 
+            // A locker's obliterator destroys outright: no coal or ore is left in it mid-run.
+            foreach (Incinerator incinerator in piece.GetComponentsInChildren<Incinerator>())
+            {
+                incinerator.m_conversions?.Clear();
+                incinerator.m_defaultResult = null;
+            }
+
             string role = RoleOf(nview);
             SizeWardrobe(piece.GetComponentInChildren<Container>());
 
@@ -181,13 +188,33 @@ namespace ValhallaGauntlet.Arena
         /// </summary>
         public const int StationLevel = 4;
 
+        /// <summary>
+        /// An upgrade to N stars needs the station at the recipe's level plus N - 1, so in a run the
+        /// arena's stations count as level 8: every star of everything the armory hands out is in
+        /// reach (the Deep North's gear, made at level 4, needs 7 for its last; the arena's own
+        /// 8-star staves need 8).
+        /// </summary>
+        public const int RunStationLevel = 8;
+
+        /// <summary>While the game notes the station levels a player knows, which a run leaves as they were.</summary>
+        private static bool learning;
+
         [HarmonyPatch(typeof(CraftingStation), nameof(CraftingStation.GetLevel))]
         private static class StationAtFullLevel
         {
             private static void Postfix(CraftingStation __instance, ref int __result)
             {
-                if (__result < StationLevel && IsArena(__instance.m_nview)) __result = StationLevel;
+                int level = !learning && Run.RunSnapshot.ActiveRun != 0 ? RunStationLevel : StationLevel;
+                if (__result < level && IsArena(__instance.m_nview)) __result = level;
             }
+        }
+
+        [HarmonyPatch(typeof(Player), "AddKnownStation")]
+        private static class KnownLevelsUnchanged
+        {
+            private static void Prefix() => learning = true;
+
+            private static void Finalizer() => learning = false;
         }
 
         [HarmonyPatch(typeof(Piece), nameof(Piece.Awake))]
@@ -254,6 +281,35 @@ namespace ValhallaGauntlet.Arena
                 __instance.m_name = owner.Length > 0
                     ? $"{owner}'s {thing}"
                     : $"{char.ToUpperInvariant(thing[0])}{thing.Substring(1)} {station + 1}";
+            }
+        }
+
+        /// <summary>
+        /// Alternate use on a locker's obliterator pulls its lever for you, so it works however the
+        /// lever stands against the wall: everything inside is gone. The lever still works too.
+        /// </summary>
+        [HarmonyPatch(typeof(Container), nameof(Container.Interact))]
+        private static class ObliterateOnAltUse
+        {
+            // By position: the user, whether the key is held, and whether it's the alternate use.
+            private static bool Prefix(Container __instance, Humanoid __0, bool __1, bool __2, ref bool __result)
+            {
+                if (!__2 || __1 || !TryNumbered(RoleOf(__instance.m_nview), ArenaLayout.RoleObliterator, out _)) return true;
+                Incinerator incinerator = __instance.m_nview.GetComponentInChildren<Incinerator>(true);
+                if (!incinerator || !incinerator.m_incinerateSwitch) return true;
+                if (!__instance.m_nview.GetZDO().HasOwner()) __instance.m_nview.ClaimOwnership();
+                __result = incinerator.m_incinerateSwitch.Interact(__0, false, false);
+                return false;
+            }
+        }
+
+        [HarmonyPatch(typeof(Container), nameof(Container.GetHoverText))]
+        private static class ObliterateHint
+        {
+            private static void Postfix(Container __instance, ref string __result)
+            {
+                if (!TryNumbered(RoleOf(__instance.m_nview), ArenaLayout.RoleObliterator, out _)) return;
+                __result = ArenaProps.Localize($"{__result}\n{ArenaProps.Key(true)} Obliterate everything inside");
             }
         }
 

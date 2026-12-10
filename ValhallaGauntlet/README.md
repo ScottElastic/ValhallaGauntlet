@@ -5,7 +5,7 @@ after wave of monsters pours through the gates. Some waves chain you all togethe
 cursed: drunk, on ice, swapping places. Between waves, the armory restocks with better gear,
 three dining tables fill with food and meads, and the break room gets you Rested.
 
-**Status: 1.1.0.** You can build the arena and run the gauntlet, for up to
+**Status: 1.1.1.** You can build the arena and run the gauntlet, for up to
 ten players: waves, bosses, an armory that restocks gear, staves and food into each player's own
 wardrobe, an obliterator each for what you don't want, stations to repair
 your gear, a break room to rest in, a portal to it from wherever you like, bots to fill out your
@@ -93,7 +93,8 @@ in the arena or armory (up to one player per locker) is taken into the armory, w
 their own gear and skills put aside for the run (see below). Then, round after round:
 
 1. **Intermission.** The gate is open. Take your gear from your wardrobe (the one with your
-   name on it), and put what you don't want in your obliterator. Take food and meads from the
+   name on it), and put what you don't want in your obliterator (Shift+E on it, or its lever,
+   destroys everything inside). Take food and meads from the
    table. Eat, drink, get ready. The next wave starts after
    90 seconds. Ring the **ready bell** by the gate when you are ready: once every living
    player has rung it, the countdown shortens to five seconds. Bots are always ready.
@@ -520,8 +521,11 @@ round. Eat one to throw up your food, then eat something better from the table.
   for 3, 15 for 4. Coins come from the Golden Fuling (15 each) and beaten curse challenges (10
   each), go straight into your inventory (or come when you're back, if you're down), and keep
   until you spend them: upgrade now, or save them for the next biome's gear. They go with the
-  rest of the run's things when it ends. The arena's own staves can't be upgraded: they gain a
-  star each biome anyway.
+  rest of the run's things when it ends. In a run the stations count as level 8, so every star
+  is in reach, even for the Deep North's gear.
+- **Magic gear** is upgraded at the Galdr table: the Mistlands' and later staves and eitr-weave,
+  and the arena's own staves and apprentice robes too. Those come a star higher each biome
+  anyway, so upgrades take them at most one star past what the armory hands out for the biome.
 
 Arena monsters drop nothing, and beating an arena boss doesn't count as defeating it in your
 world.
