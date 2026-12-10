@@ -81,11 +81,12 @@ namespace ValhallaGauntlet.Waves
         public float BossBudgetShare = 0.4f;
         public float TwinBossChance = 0.25f;
         /// <summary>
-        /// A boss's health, as a share of the game's own (Eikthyr and the Elder, then the later
-        /// bosses), split between twins. It starts full, at this share of its usual maximum.
+        /// A boss's health, as a share of the game's own, split between twins: Eikthyr's, and
+        /// how much less each boss after him gets (1 and 0.1: Eikthyr 100%, the Elder 90%,
+        /// Bonemass 80% ...). It starts full, at this share of its usual maximum.
         /// </summary>
-        public float BossHealth = 1.5f;
-        public float LateBossHealth = 0.75f;
+        public float BossHealth = 1f;
+        public float BossHealthDropPerBoss = 0.1f;
 
         /// <summary>
         /// Bosses get this much more health, as a share of their own, for each of the
@@ -402,11 +403,12 @@ namespace ValhallaGauntlet.Waves
         public const float MaxBossHealth = 5f;
 
         /// <summary>
-        /// A boss's whole share, before dividing it between twins: the configured share, clamped,
+        /// A boss's whole share, before dividing it between twins: Eikthyr's share less the drop for
+        /// each boss before this one, clamped,
         /// then raised for the fighters the game doesn't count (<see cref="WaveSettings.UncountedFighters"/>).
         /// </summary>
         public static float BossHealthFor(int tier, WaveSettings settings) =>
-            Math.Max(0.05f, Math.Min(MaxBossHealth, tier >= 2 ? settings.LateBossHealth : settings.BossHealth)) *
+            Math.Max(0.05f, Math.Min(MaxBossHealth, settings.BossHealth - Math.Max(0f, settings.BossHealthDropPerBoss) * Math.Max(0, tier))) *
             (1f + Math.Max(0f, settings.BossHealthPerExtraFighter) * Math.Max(0, settings.UncountedFighters));
 
         public static string KindName(WaveKind kind) => kind == WaveKind.Ragnarok ? "Ragnarök" : kind.ToString();

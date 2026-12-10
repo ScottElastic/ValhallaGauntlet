@@ -40,7 +40,7 @@ namespace ValhallaGauntlet
         public static ConfigEntry<int> SecondMonsterTraitWave;
         public static ConfigEntry<float> SecondMonsterTraitChance;
         public static ConfigEntry<float> BossHealth;
-        public static ConfigEntry<float> LateBossHealth;
+        public static ConfigEntry<float> BossHealthDropPerBoss;
         public static ConfigEntry<float> BossHealthPerExtraFighter;
         public static ConfigEntry<float> BaseBudget;
         public static ConfigEntry<float> BudgetGrowth;
@@ -193,14 +193,22 @@ namespace ValhallaGauntlet
             RagnarokBiomes = Synced(cfg, waves, "RagnarokBiomes", 3, new AcceptableValueRange<int>(2, 8),
                 "Most biomes in a Ragnarok wave: the newest available biome plus random older ones. Each gets a creature " +
                 "before the remaining budget is balanced between them. Limited by affordable creatures and the spawn cap.");
-            BossHealth = Synced(cfg, waves, "BossHealth", 1.5f, new AcceptableValueRange<float>(0.05f, WavePlanner.MaxBossHealth),
-                "Health of Eikthyr and the Elder, as a share of the game's own, divided equally if twins are rolled. " +
-                "1.5 means one with 150% (Eikthyr 750, the Elder 3750) or two with 75% each. They start at full health. " +
-                "The bosses after them use LateBossHealth. The game adds its own on top for every extra player nearby.");
-            LateBossHealth = Synced(cfg, waves, "LateBossHealth", 0.75f, new AcceptableValueRange<float>(0.05f, WavePlanner.MaxBossHealth),
-                "Health of the bosses from Bonemass on (Bonemass, Moder, Yagluth, the Queen, Fader and Kall), as a share of " +
-                "the game's own, divided equally between twins. 0.75 means one with 75% (Bonemass 3750, Yagluth 7500) or two " +
-                "with 37.5% each. They start at full health.");
+            BossHealth = Synced(cfg, waves, "BossHealth", 1f, new AcceptableValueRange<float>(0.05f, WavePlanner.MaxBossHealth),
+                "Health of Eikthyr, as a share of the game's own, divided equally if twins are rolled. 1 means one with " +
+                "100% (500) or two with 50% each. Each boss after him has BossHealthDropPerBoss less. They start at full " +
+                "health. The game adds its own on top for every extra player nearby.");
+            BossHealthDropPerBoss = Synced(cfg, waves, "BossHealthDropPerBoss", 0.1f, new AcceptableValueRange<float>(0f, 0.5f),
+                "How much less health each boss has than the one before, as a share of the game's own. 0.1 with BossHealth 1: " +
+                "Eikthyr 100%, the Elder 90%, Bonemass 80%, Moder 70%, Yagluth 60%, the Queen 50%, Fader 40%, Kall 30% " +
+                "(never under 5%). Twins split it: two Bonemasses with 40% each.");
+            // Move the old 150% default to the new 100% once. A value set by hand stays.
+            ConfigEntry<int> bossBalance = cfg.Bind(waves, "BossBalanceVersion", 0,
+                "Internal migration version for boss health defaults. Leave this value alone.");
+            if (bossBalance.Value < 1)
+            {
+                if (System.Math.Abs(BossHealth.Value - 1.5f) < 0.001f) BossHealth.Value = 1f;
+                bossBalance.Value = 1;
+            }
             BossHealthPerExtraFighter = Synced(cfg, waves, "BossHealthPerExtraFighter", 0.25f, new AcceptableValueRange<float>(0f, 2f),
                 "The game makes monsters tougher for each extra player nearby, but it doesn't count bots, or players past 5. " +
                 "A boss gets this much more health (a share of its own) for each fighter the game leaves out: with ten players, " +
@@ -505,7 +513,7 @@ namespace ValhallaGauntlet
                 BossWaves = BossWaves.Value,
                 TwinBossChance = TwinBossChance.Value,
                 BossHealth = BossHealth.Value,
-                LateBossHealth = LateBossHealth.Value,
+                BossHealthDropPerBoss = BossHealthDropPerBoss.Value,
                 BossHealthPerExtraFighter = BossHealthPerExtraFighter.Value,
                 RagnarokEvery = RagnarokEvery.Value,
                 RagnarokBiomes = RagnarokBiomes.Value,

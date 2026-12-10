@@ -37,35 +37,40 @@ foreach (int seed in Enumerable.Range(0, 20))
     plans++;
 }
 
-Check(Bosses(Plan(3, new WaveSettings { TwinBossChance = 1 })).All(b => b.BossHealthFraction == 0.75f), "Two Eikthyrs at 75%");
-Check(Bosses(Plan(6, new WaveSettings { TwinBossChance = 1 })).All(b => b.BossHealthFraction == 0.75f), "Two Elders at 75%");
-Check(Bosses(Plan(9, new WaveSettings { TwinBossChance = 1 })).All(b => b.BossHealthFraction == 0.375f), "Two Bonemasses at 37.5%");
-Check(WavePlanner.Describe(Plan(9, new WaveSettings { TwinBossChance = 1 })).Contains("2x Bonemass (boss, 37.5% health)"), "Preview preserves fractional health and count");
-var strong = new WaveSettings { TwinBossChance = 0, BossHealth = 3f, LateBossHealth = 9f };
-Check(Bosses(Plan(3, strong)).Single().BossHealthFraction == 3f, "Boss health can go above the game's own");
-Check(Bosses(Plan(9, strong)).Single().BossHealthFraction == WavePlanner.MaxBossHealth, "Boss health is capped at MaxBossHealth");
+Check(Bosses(Plan(3, new WaveSettings { TwinBossChance = 1 })).All(b => Near(b.BossHealthFraction, 0.5f)), "Two Eikthyrs at 50%");
+Check(Bosses(Plan(6, new WaveSettings { TwinBossChance = 1 })).All(b => Near(b.BossHealthFraction, 0.45f)), "Two Elders at 45%");
+Check(Bosses(Plan(9, new WaveSettings { TwinBossChance = 1 })).All(b => Near(b.BossHealthFraction, 0.4f)), "Two Bonemasses at 40%");
+Check(Near(Bosses(Plan(3, new WaveSettings { TwinBossChance = 0 })).Single().BossHealthFraction, 1f), "Eikthyr at 100%");
+Check(Near(Bosses(Plan(6, new WaveSettings { TwinBossChance = 0 })).Single().BossHealthFraction, 0.9f), "The Elder at 90%");
+Check(Near(Bosses(Plan(9, new WaveSettings { TwinBossChance = 0 })).Single().BossHealthFraction, 0.8f), "Bonemass at 80%");
+Check(Near(WavePlanner.BossHealthFor(7, new WaveSettings()), 0.3f), "Kall at 30%");
+Check(Near(WavePlanner.BossHealthFor(7, new WaveSettings { BossHealthDropPerBoss = 0.5f }), 0.05f), "A big drop never goes under 5%");
+Check(WavePlanner.Describe(Plan(9, new WaveSettings { TwinBossChance = 1 })).Contains("2x Bonemass (boss, 40% health)"), "Preview preserves fractional health and count");
+Check(Near(Bosses(Plan(3, new WaveSettings { TwinBossChance = 0, BossHealth = 3f })).Single().BossHealthFraction, 3f), "Boss health can go above the game's own");
+Check(Bosses(Plan(9, new WaveSettings { TwinBossChance = 0, BossHealth = 9f, BossHealthDropPerBoss = 0f })).Single().BossHealthFraction == WavePlanner.MaxBossHealth, "Boss health is capped at MaxBossHealth");
 var crowd = new WaveSettings { TwinBossChance = 0, UncountedFighters = 5 };
-Check(Math.Abs(Bosses(Plan(3, crowd)).Single().BossHealthFraction - 1.5f * 2.25f) < 1e-5f, "Five fighters the game skips give a boss 2.25 times its share");
+Check(Near(Bosses(Plan(3, crowd)).Single().BossHealthFraction, 1f * 2.25f), "Five fighters the game skips give a boss 2.25 times its share");
 crowd.TwinBossChance = 1;
-Check(Bosses(Plan(9, crowd)).All(b => Math.Abs(b.BossHealthFraction - 0.75f * 2.25f / 2f) < 1e-5f), "Twins split the raised share");
-Check(Bosses(Plan(3, new WaveSettings { TwinBossChance = 0, UncountedFighters = 5, BossHealthPerExtraFighter = 0f })).Single().BossHealthFraction == 1.5f, "No raise when it's off");
-Check(Math.Abs(Bosses(Plan(9, new WaveSettings { TwinBossChance = 0, UncountedFighters = 2, LateBossHealth = 9f })).Single().BossHealthFraction - 5f * 1.5f) < 1e-4f, "The raise goes on top of the capped share");
-var lowHealth = new WaveSettings { TwinBossChance = 1, BossHealth = 0.05f, LateBossHealth = 0.05f };
-Check(Bosses(Plan(3, lowHealth)).All(b => b.BossHealthFraction == 0.025f), "Minimum configured share divides to 2.5%, not clamped back to 5%");
-var custom = new WaveSettings { TwinBossChance = 1, BossHealth = 0.8f, LateBossHealth = 0.4f };
+Check(Bosses(Plan(9, crowd)).All(b => Near(b.BossHealthFraction, 0.8f * 2.25f / 2f)), "Twins split the raised share");
+Check(Near(Bosses(Plan(3, new WaveSettings { TwinBossChance = 0, UncountedFighters = 5, BossHealthPerExtraFighter = 0f })).Single().BossHealthFraction, 1f), "No raise when it's off");
+Check(Math.Abs(Bosses(Plan(9, new WaveSettings { TwinBossChance = 0, UncountedFighters = 2, BossHealth = 9f, BossHealthDropPerBoss = 0f })).Single().BossHealthFraction - 5f * 1.5f) < 1e-4f, "The raise goes on top of the capped share");
+var lowHealth = new WaveSettings { TwinBossChance = 1, BossHealth = 0.05f, BossHealthDropPerBoss = 0f };
+Check(Bosses(Plan(3, lowHealth)).All(b => Near(b.BossHealthFraction, 0.025f)), "Minimum configured share divides to 2.5%, not clamped back to 5%");
+var custom = new WaveSettings { TwinBossChance = 1, BossHealth = 0.8f, BossHealthDropPerBoss = 0.2f };
 WavePlan frozen = Plan(9, custom);
-Check(Bosses(frozen).All(b => b.BossHealthFraction == 0.2f), "Custom late-boss health splits correctly");
-custom.LateBossHealth = 1f;
-Check(Bosses(frozen).All(b => b.BossHealthFraction == 0.2f), "Changing config mid-wave cannot change the second twin or a requeued twin");
-Check(Bosses(Plan(3, new WaveSettings { TwinBossChance = 0 })).Single().BossHealthFraction == 1.5f, "Disabled chance restores single boss health");
-Check(Bosses(Plan(3, new WaveSettings { TwinBossChance = 1, MaxSpawnsPerWave = 1 })).Single().BossHealthFraction == 1.5f, "Single-body cap uses one unsplit boss");
+Check(Bosses(frozen).All(b => Near(b.BossHealthFraction, 0.2f)), "Custom boss health splits correctly");
+custom.BossHealth = 2f;
+Check(Bosses(frozen).All(b => Near(b.BossHealthFraction, 0.2f)), "Changing config mid-wave cannot change the second twin or a requeued twin");
+Check(Near(Bosses(Plan(3, new WaveSettings { TwinBossChance = 0 })).Single().BossHealthFraction, 1f), "Disabled chance restores single boss health");
+Check(Near(Bosses(Plan(3, new WaveSettings { TwinBossChance = 1, MaxSpawnsPerWave = 1 })).Single().BossHealthFraction, 1f), "Single-body cap uses one unsplit boss");
+static bool Near(float a, float b) => Math.Abs(a - b) < 1e-5f;
 Check(Plan(3, new WaveSettings { TwinBossChance = 1, MaxSpawnsPerWave = 2 }).Orders.Count == 2, "Two-body cap can contain just twins");
 Check(Bosses(Plan(3, new WaveSettings { TwinBossChance = 1, MaxSpawnsPerWave = 2, SizeMultiplier = 0.2f })).Count == 1, "Difficulty-scaled cap limits twins");
 Check(Bosses(Plan(3, new WaveSettings { TwinBossChance = 1 }, roster: new List<WaveCreature>())).Count == 2, "Bosses can spawn without an escort roster");
 Check(Bosses(Plan(3, new WaveSettings { TwinBossChance = 1 }, bosses: new List<WaveBoss>())).Count == 0, "No boss roster cannot create twins");
 Check(Bosses(Plan(3, new WaveSettings { TwinBossChance = 1, BossWaves = false })).Count == 0, "Bosses disabled means no twins");
 var fallback = Plan(15, new WaveSettings { TwinBossChance = 1 }, bosses: new List<WaveBoss> { new("Eikthyr", 0, "test") });
-Check(Bosses(fallback).All(b => b.BossHealthFraction == 0.75f), "Fallback boss uses its own tier's health, not the wave tier");
+Check(Bosses(fallback).All(b => Near(b.BossHealthFraction, 0.5f)), "Fallback boss uses its own tier's health, not the wave tier");
 
 foreach (int wave in new[] { 1, 2, 4, 5, 7, 8, 10, 20, 25 })
     Check(Signature(Plan(wave, new WaveSettings { TwinBossChance = 0 })) == Signature(Plan(wave, new WaveSettings { TwinBossChance = 1 })),

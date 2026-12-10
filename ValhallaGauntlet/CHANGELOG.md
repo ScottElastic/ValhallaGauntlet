@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.26.2 (Bosses scale down)
+
+- Boss health now steps down from boss to boss: Eikthyr 100% of the game's own, then 10 points
+  less for each after him (the Elder 90%, Bonemass 80%, Moder 70%, Yagluth 60%, the Queen 50%,
+  Fader 40%, Kall 30%). It was 150% for Eikthyr and the Elder and 75% from Bonemass on.
+- Twins still split it: two Bonemasses with 40% each.
+- `2 - Waves / LateBossHealth` is replaced by `BossHealthDropPerBoss` (0.1). A saved `BossHealth`
+  of 1.5 (the old default) moves to 1 once; a value set by hand stays.
+- Works with 0.26.0 and 0.26.1: the host decides boss health, so the host needs 0.26.2.
+
 ## 0.26.1 (Stronger early staves)
 
 - The armory's staves (Cinders, Rime and Venom) hit harder early on: 30% of the real staff's

@@ -5,7 +5,7 @@ after wave of monsters pours through the gates. Some waves chain you all togethe
 cursed: drunk, on ice, swapping places. Between waves, the armory restocks with better gear,
 three dining tables fill with food and meads, and the break room gets you Rested.
 
-**Status: 0.26.1, early development.** You can build the arena and run the gauntlet, for up to
+**Status: 0.26.2, early development.** You can build the arena and run the gauntlet, for up to
 ten players: waves, bosses, an armory that restocks gear, staves and food into each player's own
 wardrobe, an obliterator each for what you don't want, stations to repair
 your gear, a break room to rest in, a portal to it from wherever you like, bots to fill out your
@@ -110,8 +110,8 @@ starting full. The game makes every monster tougher for each extra player nearby
 a wave is out at once with more fighters: 20 for one, 3 more for each after (47 for ten).
 
 **Twin bosses.** Each boss wave has a 25% chance to bring two copies of its boss, splitting
-the boss's health between them: two Eikthyrs or Elders with 75% each, or two Bonemasses
-(and later bosses) with 37.5% each. The pair shares the normal boss budget, and both count toward
+the boss's health between them: two Eikthyrs with 50% each, two Elders with 45%, two
+Bonemasses with 40%, and so on. The pair shares the normal boss budget, and both count toward
 the wave's spawn cap. A cap that fits only one boss keeps the single boss at its usual health.
 The wave's announcement and `arena plan 3` show the boss count and starting health.
 
@@ -119,7 +119,7 @@ Twins sit together in the mid-wave spawn queue, using separate pen mouths where 
 They follow the normal group and live-creature limits, so a small group or a full arena can
 stagger their arrivals. Both must die, along with the escort, before the wave ends. Set
 `2 - Waves / TwinBossChance` to 0 for single bosses or 1 to guarantee twins when two fit.
-Custom `BossHealth` and `LateBossHealth` values are divided in the same way, and can go up to
+Custom `BossHealth` and `BossHealthDropPerBoss` values are divided in the same way, and can go up to
 5 (five times the usual). A boss's most health is set to its share and it starts full; its
 damage and abilities keep the game's rules.
 
@@ -583,8 +583,8 @@ chooses their own, and they are not synced from the host.
 | `2 - Waves / TwinBossChance` | 0.25 | Chance of two copies of the boss sharing the usual starting health and boss budget. 0 disables; 1 guarantees twins when two fit. |
 | `2 - Waves / RagnarokEvery` | 5 | Every Nth wave mixes unlocked biomes once the Black Forest tier is available; boss waves take precedence. 0 disables it. |
 | `2 - Waves / RagnarokBiomes` | 3 | Maximum biomes in a Ragnarök wave (2–8), limited by unlocked creatures, budget and spawn cap. |
-| `2 - Waves / BossHealth` | 1.5 | Health of Eikthyr and the Elder as a share of the usual (up to 5), divided equally between twins. They start full. |
-| `2 - Waves / LateBossHealth` | 0.75 | Health of the bosses from Bonemass on as a share of the usual (up to 5), divided equally between twins. They start full. |
+| `2 - Waves / BossHealth` | 1 | Health of Eikthyr as a share of the usual (up to 5), divided equally between twins. Bosses start full. |
+| `2 - Waves / BossHealthDropPerBoss` | 0.1 | How much less each later boss has: the Elder 90%, Bonemass 80% ... Kall 30% (never under 5%). |
 | `2 - Waves / BossHealthPerExtraFighter` | 0.25 | More boss health (a share of its own) for each fighter the game leaves out of its own crowd toughness: bots, and players past 5. 0 turns it off. |
 | `2 - Waves / BaseBudget` | 20 | Size of wave 1 for one player (a Greyling costs 1, a Troll 18). |
 | `2 - Waves / BudgetGrowth` | 1.15 | Each wave is this many times bigger than the last. |
