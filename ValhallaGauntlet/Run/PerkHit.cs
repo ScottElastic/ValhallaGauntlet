@@ -4,13 +4,14 @@ namespace ValhallaGauntlet.Run
     /// They preserve attacker credit while distinguishing hit and kill proc eligibility.</summary>
     internal static class PerkHit
     {
+        public const HitData.HitType ArenaBallista = (HitData.HitType)249;
         public const HitData.HitType Secondary = (HitData.HitType)250;
         public const HitData.HitType ChainLightning = (HitData.HitType)251;
 
         public static void Mark(HitData hit, bool allowKillProcs = true) =>
             hit.m_hitType = allowKillProcs ? Secondary : ChainLightning;
 
-        public static bool CanProc(HitData hit) => hit != null && hit.m_hitType != Secondary && hit.m_hitType != ChainLightning &&
+        public static bool CanProc(HitData hit) => hit != null && hit.m_hitType != ArenaBallista && hit.m_hitType != Secondary && hit.m_hitType != ChainLightning &&
             hit.m_hitType != HitData.HitType.Burning && hit.m_hitType != HitData.HitType.Poisoned &&
             hit.m_hitType != HitData.HitType.Freezing;
 

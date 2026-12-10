@@ -15,7 +15,7 @@ namespace ValhallaGauntlet
     {
         public const string PluginGUID = "com.valhallagauntlet.valheim";
         public const string PluginName = "ValhallaGauntlet";
-        public const string PluginVersion = "0.25.0";
+        public const string PluginVersion = "0.26.0";
 
         private void Awake()
         {
@@ -29,6 +29,7 @@ namespace ValhallaGauntlet
             gameObject.AddComponent<PerkFx>();
             gameObject.AddComponent<UltimateEffects>();
             gameObject.AddComponent<TrapEffects>();
+            gameObject.AddComponent<Armory.BallistaShop>();
             gameObject.AddComponent<PerchGuard>();
             gameObject.AddComponent<Polymorph>();
             gameObject.AddComponent<MonsterTraitEffects>();

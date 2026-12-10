@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.26.0 (Local prototype: purchasable arena ballistas)
+
+- Alternate-use the arena black forge between waves to buy a wall ballista for
+  50 run coins. Normal use still opens crafting. Up to four shared mounts.
+- Purchased ballistas are unbreakable, have unlimited ammunition and last only
+  for the current run. They shoot current-wave enemies, never players or allies.
+- Arena bolts cannot trigger player perks, damage scenery or produce bolt loot.
+- Initial tuning: one shot every 3 seconds, 25 piercing damage plus 15 per biome.
+  BallistaCoins controls the price; zero disables purchases.
+- Requires matching 0.26.x builds. Existing 0.25 arenas need no additional rebuild.
+- Local prototype only; see docs/arena-ballistas.md for validation and in-game checks.
+
+
 ## 0.25.0 (Path loadouts and armory QA)
 
 - Wardrobe restocks pack armor, arrows and eitr food together with weapons in the first rows.

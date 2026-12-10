@@ -71,6 +71,7 @@ namespace ValhallaGauntlet
         public static ConfigEntry<int> Arrows;
         public static ConfigEntry<int> SpoilsPerPlayer;
         public static ConfigEntry<int> UpgradeCoins;
+        public static ConfigEntry<int> BallistaCoins;
         public static ConfigEntry<bool> CreatureLoot;
 
         // 5 - Bots
@@ -267,6 +268,9 @@ namespace ValhallaGauntlet
                 "During a run, upgrading gear at the armory's stations costs coins instead of materials: this many for " +
                 "2 stars, twice as many for 3, three times for 4. Coins come from the Golden Fuling and the curse " +
                 "challenge, and keep until spent. 0: upgrades cost the usual materials.");
+            BallistaCoins = Synced(cfg, armory, "BallistaCoins", 50, new AcceptableValueRange<int>(0, 1000),
+                "Coins for an unbreakable wall ballista at the black forge (alternate use), between waves. " +
+                "Four mounts, unlimited ammo, wave enemies only, current run only. Requires PutGearAside. 0 disables purchases.");
             SpoilsPerPlayer = Synced(cfg, armory, "SpoilsPerPlayer", 2, new AcceptableValueRange<int>(0, 10),
                 "Random extras in every player's wardrobe after every beaten wave, the same number each: the biome's other armor sets, " +
                 "odd weapons, bombs, arrows and meads, or a 2-3 star copy of the biome's gear.");

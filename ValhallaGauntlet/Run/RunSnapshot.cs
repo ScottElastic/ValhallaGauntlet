@@ -258,6 +258,7 @@ namespace ValhallaGauntlet.Run
                 GauntletRun.RegisterUltimateRpc();
                 GauntletRun.RegisterPathRpc();
                 RunCoins.RegisterRpc();
+                BallistaShop.RegisterRpc();
                 UltimateEffects.RegisterRpc();
                 PerkEffects.Reset();
                 FallenGallery.RegisterRpc();

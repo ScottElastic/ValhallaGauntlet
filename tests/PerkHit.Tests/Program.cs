@@ -32,4 +32,15 @@ var blastPackage = new ZPackage();
 blast.Serialize(ref blastPackage); blastPackage.SetPos(0);
 var remoteBlast = new HitData(); remoteBlast.Deserialize(ref blastPackage);
 Check(!PerkHit.CanProc(remoteBlast) && PerkHit.CanProcOnKill(remoteBlast), "Blast policy also survives network serialization");
+Check(!Enum.IsDefined(typeof(HitData.HitType), PerkHit.ArenaBallista), "Ballista marker must not collide with installed game hit types");
+var bolt = new HitData { m_hitType = PerkHit.ArenaBallista };
+bolt.m_damage.m_pierce = 70f;
+Check(!PerkHit.CanProc(bolt) && !PerkHit.CanProcOnKill(bolt), "Ballista hits and kills never proc player perks");
+var boltPackage = new ZPackage();
+bolt.Serialize(ref boltPackage); boltPackage.SetPos(0);
+var remoteBolt = new HitData(); remoteBolt.Deserialize(ref boltPackage);
+Check(remoteBolt.m_hitType == PerkHit.ArenaBallista && remoteBolt.GetTotalDamage() == 70f,
+    "Ballista friendly-fire marker and damage survive network serialization");
+Check(!PerkHit.CanProc(remoteBolt) && !PerkHit.CanProcOnKill(remoteBolt) &&
+    !PerkHit.CanProc(bolt.Clone()), "Remote owners and cloned hits retain ballista proc exclusion");
 System.Console.WriteLine($"PASS: {assertions} hit serialization assertions against installed game assemblies (no game launched)");
