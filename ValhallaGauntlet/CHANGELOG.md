@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.2.0 (Dedicated servers, sturdier companions)
+
+- Companions bought at the black forge are yours for the whole run. At each break they're back
+  to full health, and one that was killed comes back then, at no cost. Before, they kept their
+  wounds, and a killed one was gone. They still count toward the limits while they wait.
+
+- Runs work on dedicated servers. The server has no player, so it can't run the gauntlet itself:
+  whoever starts a run at the rune stone leads it, and their game runs it the way a host's does.
+  One run at a time; when it's over, anyone can start the next.
+- If the leader leaves mid-run, the run ends for everyone and everyone gets their own things
+  back. The players' games nearby clear away the monsters and bots it left.
+- On a dedicated server the rune stone changes the server's difficulty, and only admins can
+  start a run or use the testing commands from the console.
+- Player-hosted worlds work as before.
+- Everyone, and the server, needs 1.2.0.
+
 ## 1.1.1 (Obliterators and magic upgrades)
 
 - Every star is in reach at the armory's stations in a run: they count as level 8 there (4

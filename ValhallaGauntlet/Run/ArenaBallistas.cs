@@ -29,7 +29,7 @@ namespace ValhallaGauntlet.Run
 
         internal static bool Build(ArenaSite site, int run, int slot)
         {
-            if (site == null || !Available() || !ZNet.instance.IsServer()) return false;
+            if (site == null || !Available() || !RunHost.IsMe) return false;
             var made = new List<GameObject>();
             bool success = false;
             try
@@ -96,7 +96,7 @@ namespace ValhallaGauntlet.Run
         // Also catches saved remnants after a host crash as their sectors load.
         internal static void Sweep(int run)
         {
-            if (!ZNetScene.instance || !ZNet.instance || !ZNet.instance.IsServer()) return;
+            if (!ZNetScene.instance || !RunHost.IsMe) return;
             foreach (ZNetView view in ZNetScene.instance.m_instances.Values.ToList())
             {
                 int ownerRun = RunOf(view);
@@ -106,7 +106,7 @@ namespace ValhallaGauntlet.Run
             }
         }
 
-        private static bool Armed(Turret turret) => ZNet.instance && ZNet.instance.IsServer() &&
+        private static bool Armed(Turret turret) => RunHost.IsMe &&
             GauntletRun.Instance && GauntletRun.Instance.BallistasArmed &&
             RunOf(turret.m_nview) == GauntletRun.Instance.BallistaRun;
 

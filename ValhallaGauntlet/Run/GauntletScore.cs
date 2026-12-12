@@ -395,14 +395,14 @@ namespace ValhallaGauntlet.Run
         {
             ZRoutedRpc.instance.Register<ZPackage>(HitRpc, (sender, pkg) =>
             {
-                if (!ZNet.instance || !ZNet.instance.IsServer() || !GauntletRun.Instance) return;
+                if (!RunHost.IsMe || !GauntletRun.Instance) return;
                 GauntletRun.Instance.RecordHit(pkg.ReadZDOID(), pkg.ReadZDOID(), pkg.ReadInt(), pkg.ReadSingle(), pkg.ReadBool(),
                     pkg.ReadVector3(), pkg.ReadSingle(), pkg.ReadBool(), pkg.ReadSingle(), pkg.ReadBool());
             });
             ZRoutedRpc.instance.Register<ZPackage>(TreasureDeathRpc, (sender, pkg) =>
             {
                 ZNet net = ZNet.instance;
-                if (!net || !net.IsServer() || !GauntletRun.Instance || net.GetPeer(sender) == null) return;
+                if (!net || !RunHost.IsMe || !GauntletRun.Instance || !RunHost.Knows(sender)) return;
                 ZDOID victim = pkg.ReadZDOID();
                 int run = pkg.ReadInt();
                 if (victim.IsNone() || run == 0) return;
@@ -421,34 +421,34 @@ namespace ValhallaGauntlet.Run
         {
             ZNet net = ZNet.instance;
             if (!net || victim.IsNone() || run == 0) return;
-            if (net.IsServer())
+            if (RunHost.IsMe)
             {
                 if (GauntletRun.Instance) GauntletRun.Instance.RecordTreasureDeath(victim, run);
                 return;
             }
 
-            ZNetPeer server = net.GetServerPeer();
-            if (server == null || ZRoutedRpc.instance == null) return;
+            long host = RunHost.Address;
+            if (host == 0L || ZRoutedRpc.instance == null) return;
             var pkg = new ZPackage();
             pkg.Write(victim);
             pkg.Write(run);
-            ZRoutedRpc.instance.InvokeRoutedRPC(server.m_uid, TreasureDeathRpc, pkg);
+            ZRoutedRpc.instance.InvokeRoutedRPC(host, TreasureDeathRpc, pkg);
         }
 
-        /// <summary>A hit to the host: who, on what, how hard, whether it killed, and where and how big the creature was (for Corpse Blast).</summary>
+        /// <summary>A hit to the game that runs the run: who, on what, how hard, whether it killed, and where and how big the creature was (for Corpse Blast).</summary>
         private static void Report(ZDOID attacker, ZDOID victim, int run, float damage, bool kill, Vector3 at, float maxHealth,
             bool canProc, float remainingHealth, bool canProcOnKill)
         {
             ZNet net = ZNet.instance;
             if (!net) return;
-            if (net.IsServer())
+            if (RunHost.IsMe)
             {
                 if (GauntletRun.Instance) GauntletRun.Instance.RecordHit(attacker, victim, run, damage, kill, at, maxHealth, canProc, remainingHealth, canProcOnKill);
                 return;
             }
 
-            ZNetPeer server = net.GetServerPeer();
-            if (server == null || ZRoutedRpc.instance == null) return;
+            long host = RunHost.Address;
+            if (host == 0L || ZRoutedRpc.instance == null) return;
             var pkg = new ZPackage();
             pkg.Write(attacker);
             pkg.Write(victim);
@@ -460,7 +460,7 @@ namespace ValhallaGauntlet.Run
             pkg.Write(canProc);
             pkg.Write(remainingHealth);
             pkg.Write(canProcOnKill);
-            ZRoutedRpc.instance.InvokeRoutedRPC(server.m_uid, HitRpc, pkg);
+            ZRoutedRpc.instance.InvokeRoutedRPC(host, HitRpc, pkg);
         }
 
         private struct Before

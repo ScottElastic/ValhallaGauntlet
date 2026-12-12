@@ -71,7 +71,7 @@ namespace ValhallaGauntlet.Ui
         {
             ZRoutedRpc.instance.Register<int, int>(PerkRpc, (sender, offer, slot) =>
             {
-                if (ZNet.instance && ZNet.instance.IsServer() && GauntletRun.Instance) GauntletRun.Instance.OnPerkPick(sender, offer, slot);
+                if (RunHost.IsMe && GauntletRun.Instance) GauntletRun.Instance.OnPerkPick(sender, offer, slot);
             });
         }
 

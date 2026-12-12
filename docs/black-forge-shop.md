@@ -80,10 +80,10 @@ rosters are in memory for the run; loaded leftovers after a restart are removed.
 2. Buy each animal: pay 15/25/40 once, see a named tame ally inside the arena, and
    confirm it engages monsters during a wave. Verify the installed Moose prefab.
 3. Damage a companion and finish two waves: it should remain the same animal,
-   preserve health apart from normal recovery, wait safely between waves, and join
+   be back to full health at each break, wait safely between waves, and join
    the next fight. Verify asksvin jumps and moose movement stay inside the arena.
-4. Kill a companion: no loot and no next-wave respawn. Buy a replacement and verify
-   its cost and restored capacity. Wolf Pack summons should still expire normally.
+4. Kill a companion: no loot, and it comes back at the next break, at full health and
+   in its place, still counting toward the limits. Wolf Pack summons should still expire normally.
 5. With real clients, compete for the last companion place and ballista mount,
    mix animal species, reconnect a buyer, and repeat clicks during network delay.
    Counts, debits, refunds and spawning must agree on all peers.

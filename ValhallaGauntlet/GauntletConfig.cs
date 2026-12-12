@@ -286,15 +286,15 @@ namespace ValhallaGauntlet
             BallistaCoins = Synced(cfg, armory, "BallistaCoins", Armory.ForgeCatalog.DefaultPrice(Armory.ForgeOffer.Ballista),
                 new AcceptableValueRange<int>(0, 1000), "Coins for a run-only ballista in the black forge shop. Four shared mounts and unlimited ammo. 0 disables buying.");
             WolfCoins = Synced(cfg, armory, "WolfCoins", Armory.ForgeCatalog.DefaultPrice(Armory.ForgeOffer.Wolf),
-                new AcceptableValueRange<int>(0, 1000), "Coins for a tamed wolf. Stays across waves until killed or the run ends. 0 disables buying.");
+                new AcceptableValueRange<int>(0, 1000), "Coins for a tamed wolf. Stays for the run, back to full health each break; if killed, it comes back then. 0 disables buying.");
             AsksvinCoins = Synced(cfg, armory, "AsksvinCoins", Armory.ForgeCatalog.DefaultPrice(Armory.ForgeOffer.Asksvin),
-                new AcceptableValueRange<int>(0, 1000), "Coins for a tamed asksvin. Stays across waves until killed or the run ends. 0 disables buying.");
+                new AcceptableValueRange<int>(0, 1000), "Coins for a tamed asksvin. Stays for the run, back to full health each break; if killed, it comes back then. 0 disables buying.");
             MooseCoins = Synced(cfg, armory, "MooseCoins", Armory.ForgeCatalog.DefaultPrice(Armory.ForgeOffer.Moose),
-                new AcceptableValueRange<int>(0, 1000), "Coins for a tamed moose. Stays across waves until killed or the run ends. 0 disables buying.");
+                new AcceptableValueRange<int>(0, 1000), "Coins for a tamed moose. Stays for the run, back to full health each break; if killed, it comes back then. 0 disables buying.");
             PersonalCompanions = Synced(cfg, armory, "PersonalCompanions", Armory.ForgeCatalog.PersonalCompanions,
-                new AcceptableValueRange<int>(1, 10), "Maximum living purchased companions per fighter, shared across all animal types.");
+                new AcceptableValueRange<int>(1, 10), "Maximum purchased companions per fighter, shared across all animal types, counting killed ones waiting to come back.");
             TeamCompanions = Synced(cfg, armory, "TeamCompanions", Armory.ForgeCatalog.TeamCompanions,
-                new AcceptableValueRange<int>(1, 30), "Maximum living purchased companions for the whole team. Wolf Pack summons do not use these places.");
+                new AcceptableValueRange<int>(1, 30), "Maximum purchased companions for the whole team, counting killed ones waiting to come back. Wolf Pack summons do not use these places.");
             CompanionGrowth = Synced(cfg, armory, "CompanionGrowth", 0.5f, new AcceptableValueRange<float>(0f, 2f),
                 "Each animal is sold from two biomes before its home (wolves the Mountains, asksvin the Ashlands, moose the " +
                 "Deep North) and has its own strength up to its home. For each biome after that it has this much more health " +

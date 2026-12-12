@@ -29,11 +29,11 @@ namespace ValhallaGauntlet.Run
         {
             ZRoutedRpc.instance.Register<int, int>(UltimatePickRpc, (sender, offer, slot) =>
             {
-                if (ZNet.instance && ZNet.instance.IsServer() && Instance) Instance.OnUltimatePick(sender, offer, slot);
+                if (RunHost.IsMe && Instance) Instance.OnUltimatePick(sender, offer, slot);
             });
             ZRoutedRpc.instance.Register<int>(UltimateUseRpc, (sender, wave) =>
             {
-                if (ZNet.instance && ZNet.instance.IsServer() && Instance) Instance.OnUltimateUse(sender, wave);
+                if (RunHost.IsMe && Instance) Instance.OnUltimateUse(sender, wave);
             });
         }
 
@@ -99,7 +99,7 @@ namespace ValhallaGauntlet.Run
         /// <summary><c>arena ult give &lt;name&gt;</c>: the host takes an ultimate outright, ready to use at once, to try it.</summary>
         public string GiveUltimate(string name)
         {
-            if (!ZNet.instance || !ZNet.instance.IsServer()) return "Only the host can give ultimates.";
+            if (RunHost.CommandRefusal("give ultimates") is string no) return no;
             if (!IsActive) return "Start a run first (arena start).";
             if (string.IsNullOrWhiteSpace(name) || !GauntletUltimates.TryParse(name, out Ultimate ultimate))
                 return $"Give which ultimate? One of: {string.Join(", ", GauntletUltimates.All.Select(GauntletUltimates.Name).ToArray())}.";

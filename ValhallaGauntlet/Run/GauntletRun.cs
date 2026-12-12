@@ -300,8 +300,7 @@ namespace ValhallaGauntlet.Run
         public string StartRun(int startWave, Difficulty? difficulty = null, Vector3? near = null)
         {
             if (!ZNet.instance || !ZNetScene.instance) return "Load a world first.";
-            if (!ZNet.instance.IsServer()) return "Only the host can start a run.";
-            if (ZNet.instance.IsDedicated()) return "Runs on dedicated servers aren't supported yet. Host the world from your game.";
+            if (!RunHost.IsMe) return RunHost.OnDedicated ? "Start a run at the rune stone." : "Only the host can start a run.";
 
             Player player = Player.m_localPlayer;
             if (near == null)
@@ -419,7 +418,8 @@ namespace ValhallaGauntlet.Run
         /// Someone used the rune stone: begin a run there, on the difficulty it shows; change that
         /// difficulty (the config's, shown on every game's stone); or end the run.
         /// </summary>
-        public void OnRuneStone(long sender, ArenaProps.StoneAction action, Vector3 at)
+        /// <param name="difficulty">The difficulty a run starts on: on a dedicated server, the server's (null: this game's setting).</param>
+        public void OnRuneStone(long sender, ArenaProps.StoneAction action, Vector3 at, Difficulty? difficulty = null)
         {
             if (!TryPropAsker(sender, at, ArenaLayout.RoleRuneStone, out GauntletPlayer who)) return;
             switch (action)
@@ -431,23 +431,28 @@ namespace ValhallaGauntlet.Run
                         return;
                     }
 
-                    string result = StartRun(1, null, at);
+                    string result = StartRun(1, difficulty, at);
                     Jotunn.Logger.LogInfo($"{who.Name} began a run at the rune stone: {result}");
                     if (!IsActive) GauntletPlayers.Message(who, MessageHud.MessageType.Center, result);
                     return;
 
                 case ArenaProps.StoneAction.NextDifficulty:
                     if (IsActive) return;
-                    Difficulty next = (Difficulty)(((int)GauntletConfig.DefaultDifficulty.Value + 1) % 3);
-                    GauntletConfig.DefaultDifficulty.Value = next;
-                    GauntletPlayers.Message(who, MessageHud.MessageType.Center,
-                        $"The gauntlet will be {next.ToString().ToUpperInvariant()}. {ArenaCommand.DescribeDifficulty(next)}".TrimEnd());
+                    GauntletPlayers.Message(who, MessageHud.MessageType.Center, CycleDifficulty());
                     return;
 
                 case ArenaProps.StoneAction.End:
                     if (IsActive) End($"{who.Name} ended the gauntlet at the rune stone. You reached wave {Wave} with {Kills} kills.");
                     return;
             }
+        }
+
+        /// <summary>The rune stone's difficulty, one step on (and back round to Easy); says what it is now.</summary>
+        internal static string CycleDifficulty()
+        {
+            Difficulty next = (Difficulty)(((int)GauntletConfig.DefaultDifficulty.Value + 1) % 3);
+            GauntletConfig.DefaultDifficulty.Value = next;
+            return $"The gauntlet will be {next.ToString().ToUpperInvariant()}. {ArenaCommand.DescribeDifficulty(next)}".TrimEnd();
         }
 
         /// <summary>
@@ -566,7 +571,7 @@ namespace ValhallaGauntlet.Run
         {
             if (string.IsNullOrEmpty(arg)) return CurseStatus();
             if (GauntletCurses.MeansHarpoon(arg)) return HarpoonNextWave(null);
-            if (!ZNet.instance || !ZNet.instance.IsServer()) return "Only the host can curse a wave.";
+            if (RunHost.CommandRefusal("curse a wave") is string no) return no;
 
             string typed = arg.ToLowerInvariant();
             bool intermission = Phase == RunPhase.Intermission;
@@ -658,7 +663,7 @@ namespace ValhallaGauntlet.Run
         public string TrapNextWave(string arg)
         {
             if (string.IsNullOrEmpty(arg)) return TrapStatus();
-            if (!ZNet.instance || !ZNet.instance.IsServer()) return "Only the host can set the traps.";
+            if (RunHost.CommandRefusal("set the traps") is string no) return no;
 
             string typed = arg.Trim().ToLowerInvariant();
             bool intermission = Phase == RunPhase.Intermission;
@@ -841,10 +846,19 @@ namespace ValhallaGauntlet.Run
 
         private void Update()
         {
-            if (!ZNet.instance || !ZNetScene.instance || ZDOMan.instance == null || !ZNet.instance.IsServer())
+            RunHost.Update();
+            if (!ZNet.instance || !ZNetScene.instance || ZDOMan.instance == null || !RunHost.IsMe)
             {
-                // Logged out or unloading. Leftover creatures are swept up next time.
+                // Logged out or unloading, or this game doesn't run the run. Leftover creatures are
+                // swept up by the next run, or on a dedicated server where nobody leads, by the
+                // players' games that have them.
                 if (IsActive) ResetState();
+                if (RunHost.Leaderless && ZNetScene.instance && ZDOMan.instance != null && (sweepTimer -= Time.deltaTime) <= 0f)
+                {
+                    sweepTimer = SweepInterval;
+                    SweepOrphans();
+                }
+
                 return;
             }
 
@@ -1288,7 +1302,7 @@ namespace ValhallaGauntlet.Run
         /// </summary>
         public string GivePerk(string name)
         {
-            if (!ZNet.instance || !ZNet.instance.IsServer()) return "Only the host can give perks.";
+            if (RunHost.CommandRefusal("give perks") is string no) return no;
             if (!IsActive) return "Start a run first (arena start).";
             if (string.IsNullOrWhiteSpace(name) || !GauntletPerks.TryParse(name, out Perk perk))
                 return $"Give which perk? One of: {string.Join(", ", GauntletPerks.All.Select(GauntletPerks.Name).ToArray())}.";
@@ -1445,7 +1459,7 @@ namespace ValhallaGauntlet.Run
         /// </summary>
         public string HarpoonNextWave(string arg)
         {
-            if (!ZNet.instance || !ZNet.instance.IsServer()) return "Only the host can harpoon a wave.";
+            if (RunHost.CommandRefusal("harpoon a wave") is string no) return no;
             bool intermission = Phase == RunPhase.Intermission;
             string typed = (arg ?? "").Trim().ToLowerInvariant();
             if (typed == "none" || typed == "off" || typed == "clear")
@@ -2606,12 +2620,13 @@ namespace ValhallaGauntlet.Run
             var peers = new List<long>();
             if (!ZNet.instance) return peers;
             float reach = site != null ? site.Radius + 30f : 0f;
-            foreach (ZNetPeer peer in ZNet.instance.GetPeers())
+            var others = new List<RunHost.Peer>();
+            RunHost.Peers(others);
+            foreach (RunHost.Peer peer in others)
             {
-                if (!peer.IsReady()) continue;
-                bool fighter = fighters.Any(f => f.PeerId == peer.m_uid);
-                bool near = site != null && Vector3.Distance(peer.m_refPos, site.Center) <= reach;
-                if (fighter || near) peers.Add(peer.m_uid);
+                bool fighter = fighters.Any(f => f.PeerId == peer.Uid);
+                bool near = site != null && Vector3.Distance(peer.Position, site.Center) <= reach;
+                if (fighter || near) peers.Add(peer.Uid);
             }
 
             return peers;

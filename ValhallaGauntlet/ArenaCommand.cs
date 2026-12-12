@@ -69,13 +69,14 @@ namespace ValhallaGauntlet
                     ArenaBuilder.Info();
                     break;
                 case "start":
-                    Print(run.StartRun(ParseWave(args), ParseDifficulty(args)));
+                    Print(RunHost.OnDedicated && !RunHost.IsMe ? RunHost.AskToStart(ParseWave(args), ParseDifficulty(args)) :
+                        RunHost.CommandRefusal("start a run from the console") ?? run.StartRun(ParseWave(args), ParseDifficulty(args)));
                     break;
                 case "stop":
                     Print(run.StopRun());
                     break;
                 case "skip":
-                    Print(run.Skip());
+                    Print(RunHost.CommandRefusal("skip ahead") ?? run.Skip());
                     break;
                 case "status":
                     Print(run.Status());
@@ -165,6 +166,7 @@ namespace ValhallaGauntlet
                        $"Change it with: arena difficulty <easy|normal|hard>. {DescribeDifficulty(Difficulty.Easy)} {DescribeDifficulty(Difficulty.Hard)}";
             }
 
+            if (RunHost.OnDedicated) return "On a dedicated server, change the difficulty at the rune stone between runs, or in the server's config.";
             if (!ZNet.instance || !ZNet.instance.IsServer()) return "Only the host can set the difficulty.";
 
             GauntletConfig.DefaultDifficulty.Value = difficulty.Value;

@@ -213,15 +213,8 @@ namespace ValhallaGauntlet.Run
             }
         }
 
-        /// <summary>Only the host gives run orders.</summary>
-        internal static bool FromHost(long sender)
-        {
-            ZNet net = ZNet.instance;
-            if (!net) return false;
-            if (net.IsServer()) return ZRoutedRpc.instance != null && sender == ZRoutedRpc.instance.m_id;
-            ZNetPeer server = net.GetServerPeer();
-            return server != null && sender == server.m_uid;
-        }
+        /// <summary>Only the host, or on a dedicated server the run's leader, gives run orders.</summary>
+        internal static bool FromHost(long sender) => RunHost.FromHost(sender);
 
         // ---- Patches, on every game
 
@@ -243,6 +236,7 @@ namespace ValhallaGauntlet.Run
                 {
                     if (FromHost(sender)) Leave(run);
                 });
+                RunHost.RegisterRpc();
                 GauntletPlayers.RegisterRpc();
                 GauntletChains.RegisterRpc();
                 GauntletCurses.RegisterRpc();

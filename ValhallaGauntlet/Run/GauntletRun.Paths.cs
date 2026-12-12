@@ -21,7 +21,7 @@ namespace ValhallaGauntlet.Run
         {
             ZRoutedRpc.instance.Register<int>(PathRpc, (sender, path) =>
             {
-                if (ZNet.instance && ZNet.instance.IsServer() && Instance) Instance.OnPathPick(sender, path);
+                if (RunHost.IsMe && Instance) Instance.OnPathPick(sender, path);
             });
         }
 

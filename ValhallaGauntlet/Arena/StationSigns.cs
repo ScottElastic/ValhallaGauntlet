@@ -69,8 +69,8 @@ namespace ValhallaGauntlet.Arena
 
             if (companions)
             {
-                lines.Add(Small("Companions wait in the arena and join every wave. They keep their wounds and stay until killed " +
-                                "or the run ends: no free respawns."));
+                lines.Add(Small("Companions wait in the arena and join every wave. They're yours for the run: each break " +
+                                "they're back to full health, and one that was killed comes back."));
                 if (GauntletConfig.CompanionGrowth.Value > 0f)
                     lines.Add(Small($"Past its home biome a companion grows: {1f + GauntletConfig.CompanionGrowth.Value:0.##}x health and damage " +
                                     "for each biome after it."));

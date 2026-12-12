@@ -63,7 +63,7 @@ namespace ValhallaGauntlet.Run
             Clear();
             ZRoutedRpc.instance.Register<ZPackage>(DeathRpc, (sender, pkg) =>
             {
-                if (!ZNet.instance || !ZNet.instance.IsServer() || !GauntletRun.Instance) return;
+                if (!RunHost.IsMe || !GauntletRun.Instance) return;
                 GauntletRun.Instance.ReportMonsterBurst(sender, pkg.ReadZDOID(), pkg.ReadInt(), pkg.ReadVector3());
             });
             ZRoutedRpc.instance.Register<ZPackage>(BurstRpc, (sender, pkg) =>
@@ -132,7 +132,7 @@ namespace ValhallaGauntlet.Run
                 bool player = Owned(c) && c == Player.m_localPlayer && RunSnapshot.ActiveRun == burst.Run;
                 // The host sends a bot's hit once through vanilla Damage, even if another peer
                 // owns it. Ownership changing during the warning cannot duplicate bot hits.
-                bool bot = ZNet.instance && ZNet.instance.IsServer() && GauntletRun.Instance &&
+                bool bot = RunHost.IsMe && GauntletRun.Instance &&
                     GauntletRun.Instance.IsCurrentTraitWave(burst.Run, burst.Wave) && GauntletBot.IsBot(c);
                 if (!player && !bot) continue;
                 if (KnownArenas.InArmory(c.transform.position) || !KnownArenas.Near(c.transform.position, 0f)) continue;
@@ -332,19 +332,19 @@ namespace ValhallaGauntlet.Run
                 if (!net) return;
                 int run = GauntletSpawner.GetRunId(__instance);
                 Vector3 at = __instance.GetCenterPoint();
-                if (net.IsServer())
+                if (RunHost.IsMe)
                 {
                     if (GauntletRun.Instance) GauntletRun.Instance.ReportMonsterBurst(0, __instance.GetZDOID(), run, at);
                 }
                 else
                 {
-                    ZNetPeer server = net.GetServerPeer();
-                    if (server == null || ZRoutedRpc.instance == null) return;
+                    long host = RunHost.Address;
+                    if (host == 0L || ZRoutedRpc.instance == null) return;
                     var pkg = new ZPackage();
                     pkg.Write(__instance.GetZDOID());
                     pkg.Write(run);
                     pkg.Write(at);
-                    ZRoutedRpc.instance.InvokeRoutedRPC(server.m_uid, DeathRpc, pkg);
+                    ZRoutedRpc.instance.InvokeRoutedRPC(host, DeathRpc, pkg);
                 }
             }
         }

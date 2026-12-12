@@ -68,7 +68,7 @@ namespace ValhallaGauntlet.Armory
         internal static void Refresh(CraftingStation forge)
         {
             if (!IsForge(forge) || ZRoutedRpc.instance == null) return;
-            Send(ZRoutedRpc.instance.GetServerPeerID(), Op.StockQuery, RunSnapshot.ActiveRun, 0, 0,
+            Send(RunHost.Address, Op.StockQuery, RunSnapshot.ActiveRun, 0, 0,
                 ForgeOffer.Ballista, forge.m_nview.GetZDO().m_uid);
         }
 
@@ -92,7 +92,7 @@ namespace ValhallaGauntlet.Armory
         private static void SendRequest()
         {
             if (pending == null || ZRoutedRpc.instance == null) return;
-            Send(ZRoutedRpc.instance.GetServerPeerID(), pending.Answered ? Op.Paid : Op.Request,
+            Send(RunHost.Address, pending.Answered ? Op.Paid : Op.Request,
                 pending.Run, pending.Request, pending.Cost, pending.Offer, pendingForge, pending.Paid);
         }
 
@@ -124,7 +124,7 @@ namespace ValhallaGauntlet.Armory
                 bool allowed = pkg.ReadBool();
                 if (op == Op.StockQuery || op == Op.Request || op == Op.Paid)
                 {
-                    if (!ZNet.instance || !ZNet.instance.IsServer()) return;
+                    if (!RunHost.IsMe) return;
                     if (op == Op.StockQuery) { HostStock(sender, run, forge); return; }
                     if (request <= 0 || !ForgeCatalog.Valid(offer)) return;
                     HostRequest(sender, op, run, request, offer, forge, paid);
@@ -242,7 +242,7 @@ namespace ValhallaGauntlet.Armory
             if (pending != null && pending.Run != RunSnapshot.ActiveRun) pending = null;
             if (pending != null && Time.unscaledTime >= retryAt)
             { retryAt = Time.unscaledTime + 2f; SendRequest(); }
-            if (ZNet.instance.IsServer()) SyncRun();
+            if (RunHost.IsMe) SyncRun();
         }
 
         [HarmonyPatch(typeof(CraftingStation), nameof(CraftingStation.GetHoverText))]

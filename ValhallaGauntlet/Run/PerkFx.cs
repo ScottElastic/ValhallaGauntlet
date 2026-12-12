@@ -107,7 +107,10 @@ namespace ValhallaGauntlet.Run
 
         public static void RegisterRpc()
         {
-            ZRoutedRpc.instance.Register<int, Vector3, Vector3>(FxRpc, (sender, kind, a, b) => Show((PerkFxKind)kind, a, b));
+            ZRoutedRpc.instance.Register<int, Vector3, Vector3>(FxRpc, (sender, kind, a, b) =>
+            {
+                if (ZNet.instance && !ZNet.instance.IsDedicated()) Show((PerkFxKind)kind, a, b);
+            });
         }
 
         /// <summary>Shows it here and on every other game.</summary>

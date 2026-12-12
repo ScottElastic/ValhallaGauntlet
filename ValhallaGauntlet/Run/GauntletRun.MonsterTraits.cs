@@ -15,9 +15,9 @@ namespace ValhallaGauntlet.Run
 
         public void ReportMonsterBurst(long sender, ZDOID victim, int run, Vector3 position)
         {
-            if (!ZNet.instance || !ZNet.instance.IsServer() || !IsActive || site == null || run != runId ||
+            if (!ZNet.instance || !RunHost.IsMe || !IsActive || site == null || run != runId ||
                 (Phase != RunPhase.Spawning && Phase != RunPhase.Fighting)) return;
-            if (sender != 0 && ZNet.instance.GetPeer(sender) == null) return;
+            if (sender != 0 && !RunHost.Knows(sender)) return;
             if (!explosiveSources.TryGetValue(victim, out SpawnOrder order)) return;
             if (!Finite(position) || !site.Contains(position, LeashMargin)) return;
             ZDO zdo = ZDOMan.instance?.GetZDO(victim);

@@ -36,6 +36,8 @@ namespace ValhallaGauntlet.Run
         private const float StuckTeleportSeconds = 10f;
         private const float StuckDistantSeconds = 20f;
 
+        private static readonly List<RunHost.Peer> others = new List<RunHost.Peer>();
+
         public static void Collect(List<GauntletPlayer> into)
         {
             into.Clear();
@@ -68,19 +70,17 @@ namespace ValhallaGauntlet.Run
                 });
             }
 
-            foreach (ZNetPeer peer in net.GetPeers())
+            // Everyone else: a host's own connections, or the list a dedicated server sends its run's leader.
+            RunHost.Peers(others);
+            foreach (RunHost.Peer peer in others)
             {
-                if (!peer.IsReady()) continue;
-
-                // m_characterID is cleared while a player is dead or still loading in.
-                ZDO character = peer.m_characterID.IsNone() ? null : ZDOMan.instance.GetZDO(peer.m_characterID);
                 into.Add(new GauntletPlayer
                 {
-                    PeerId = peer.m_uid,
-                    Name = string.IsNullOrEmpty(peer.m_playerName) ? "A viking" : peer.m_playerName,
-                    Position = character != null ? character.GetPosition() : peer.m_refPos,
-                    Alive = character != null && !character.GetBool(ZDOVars.s_dead),
-                    Character = character != null ? peer.m_characterID : ZDOID.None,
+                    PeerId = peer.Uid,
+                    Name = string.IsNullOrEmpty(peer.Name) ? "A viking" : peer.Name,
+                    Position = peer.Position,
+                    Alive = peer.Alive,
+                    Character = peer.Character,
                 });
             }
         }

@@ -122,21 +122,31 @@ namespace ValhallaGauntlet.Arena
         {
             ZRoutedRpc.instance.Register<int, bool, Vector3>(VoteRpc, (sender, ballot, accept, at) =>
             {
-                if (ZNet.instance && ZNet.instance.IsServer() && GauntletRun.Instance)
-                    GauntletRun.Instance.OnCurseVote(sender, ballot, accept, at);
+                if (RunHost.IsMe && GauntletRun.Instance) GauntletRun.Instance.OnCurseVote(sender, ballot, accept, at);
             });
             ZRoutedRpc.instance.Register<int, Vector3>(StoneRpc, (sender, action, at) =>
             {
-                if (ZNet.instance && ZNet.instance.IsServer() && GauntletRun.Instance)
-                    GauntletRun.Instance.OnRuneStone(sender, (StoneAction)action, at);
+                if (RunHost.IsMe && GauntletRun.Instance) GauntletRun.Instance.OnRuneStone(sender, (StoneAction)action, at);
+                else RunHost.ServerStone(sender, (StoneAction)action, at);
             });
             ZRoutedRpc.instance.Register<Vector3>(BellRpc, (sender, at) =>
             {
-                if (ZNet.instance && ZNet.instance.IsServer() && GauntletRun.Instance) GauntletRun.Instance.OnBell(sender, at);
+                if (RunHost.IsMe && GauntletRun.Instance) GauntletRun.Instance.OnBell(sender, at);
             });
         }
 
-        public static void AskStone(StoneAction action, Vector3 at) => ToHost(StoneRpc, (int)action, at);
+        public static void AskStone(StoneAction action, Vector3 at)
+        {
+            // On a dedicated server the difficulty is the server's own setting, so it changes it.
+            if (action == StoneAction.NextDifficulty && RunHost.OnDedicated)
+            {
+                long server = RunHost.ServerUid;
+                if (server != 0L) ZRoutedRpc.instance.InvokeRoutedRPC(server, StoneRpc, (int)action, at);
+                return;
+            }
+
+            ToHost(StoneRpc, (int)action, at);
+        }
 
         public static void AskBell(Vector3 at) => ToHost(BellRpc, at);
 
@@ -146,7 +156,7 @@ namespace ValhallaGauntlet.Arena
         {
             ZNet net = ZNet.instance;
             if (!net || ZRoutedRpc.instance == null) return;
-            long host = net.IsServer() ? ZRoutedRpc.instance.m_id : net.GetServerPeer()?.m_uid ?? 0L;
+            long host = RunHost.Address;
             if (host == 0L) return;
             ZRoutedRpc.instance.InvokeRoutedRPC(host, rpc, args);
         }

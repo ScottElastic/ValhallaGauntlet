@@ -9,19 +9,30 @@ using ValhallaGauntlet.Waves;
 
 namespace ValhallaGauntlet.Run
 {
-    /// <summary>Purchased allies are separate from Wolf Pack's per-wave summons.</summary>
+    /// <summary>
+    /// Animals bought at the black forge, separate from Wolf Pack's per-wave summons. One is its
+    /// buyer's for the whole run: at each break it's back to full health, and one that was killed
+    /// comes back then, in its place, at no cost.
+    /// </summary>
     internal static class ForgeCompanions
     {
         internal static readonly int RunKey = "ValhallaGauntlet.ForgeCompanion".GetStableHashCode();
         private static readonly int OwnerKey = "ValhallaGauntlet.CompanionOwner".GetStableHashCode();
         private static readonly int SlotKey = "ValhallaGauntlet.CompanionSlot".GetStableHashCode();
         private static readonly Dictionary<int, ZDOID> live = new Dictionary<int, ZDOID>();
+
+        /// <summary>What each bought place holds, and for whom, so a killed companion can come back.</summary>
+        private static readonly Dictionary<int, (ForgeOffer Offer, int Owner)> bought = new Dictionary<int, (ForgeOffer, int)>();
+
+        /// <summary>Places whose companion was killed: it comes back at the next break.</summary>
+        private static readonly HashSet<int> fallen = new HashSet<int>();
+
         private static int currentRun;
         private static RunPhase previousPhase = RunPhase.Idle;
 
         internal static void Reset()
         {
-            live.Clear(); currentRun = 0; previousPhase = RunPhase.Idle;
+            live.Clear(); bought.Clear(); fallen.Clear(); currentRun = 0; previousPhase = RunPhase.Idle;
         }
 
         internal static int RunOf(Character character) => character && character.m_nview && character.m_nview.IsValid()
@@ -58,6 +69,8 @@ namespace ValhallaGauntlet.Run
                 creature.GetComponent<MonsterAI>().MakeTame();
                 ApplyRules(character);
                 live.Add(slot, zdo.m_uid);
+                bought[slot] = (offer, owner);
+                fallen.Remove(slot);
                 success = true;
                 return true;
             }
@@ -68,7 +81,7 @@ namespace ValhallaGauntlet.Run
         internal static int RunTier()
         {
             GauntletRun game = GauntletRun.Instance;
-            if (game && game.IsActive && ZNet.instance && ZNet.instance.IsServer())
+            if (game && game.IsActive && RunHost.IsMe)
                 return WavePlanner.TierFor(game.Wave, GauntletConfig.ToWaveSettings());
             return GauntletHud.Current?.Tier ?? 0;
         }
@@ -105,12 +118,14 @@ namespace ValhallaGauntlet.Run
         internal static List<int> Tick(GauntletRun game)
         {
             var dead = new List<int>();
-            if (!ZNet.instance || !ZNet.instance.IsServer() || !ZNetScene.instance || ZDOMan.instance == null) return dead;
+            if (!RunHost.IsMe || !ZNetScene.instance || ZDOMan.instance == null) return dead;
             int run = game ? game.BallistaRun : 0;
             if (run != currentRun)
             {
                 foreach (ZDOID id in live.Values) GauntletSpawner.Destroy(ZDOMan.instance.GetZDO(id));
                 live.Clear();
+                bought.Clear();
+                fallen.Clear();
                 currentRun = run;
                 previousPhase = RunPhase.Idle;
             }
@@ -127,20 +142,20 @@ namespace ValhallaGauntlet.Run
                 ZDO zdo = ZDOMan.instance.GetZDO(entry.Value);
                 if (zdo == null || zdo.GetBool(ZDOVars.s_dead))
                 {
-                    live.Remove(entry.Key); dead.Add(entry.Key); continue;
+                    live.Remove(entry.Key); fallen.Add(entry.Key); continue;
                 }
                 GameObject body = ZNetScene.instance.FindInstance(entry.Value);
                 Character character = body ? body.GetComponent<Character>() : null;
                 if (character && character.IsDead())
                 {
-                    live.Remove(entry.Key); dead.Add(entry.Key); continue;
+                    live.Remove(entry.Key); fallen.Add(entry.Key); continue;
                 }
                 if (!zdo.IsOwner()) zdo.SetOwner(ZDOMan.GetSessionID());
                 bool escaped = !game.BallistaSite.Contains(zdo.GetPosition(), 3f) ||
                     game.BallistaSite.InArmory(zdo.GetPosition()) ||
                     zdo.GetPosition().y < game.BallistaSite.Center.y - 2f;
-                if (enteredBreak || enteredWave || escaped)
-                    Move(character, zdo, Rally(game, entry.Key)); // No healing or respawn on a new wave.
+                if (enteredBreak || enteredWave || escaped) Move(character, zdo, Rally(game, entry.Key));
+                if (enteredBreak && character && !character.IsDead()) character.SetHealth(character.GetMaxHealth());
                 if (!character) continue; // Unloaded animals retain their slot until their saved object is gone.
                 ApplyRules(character);
                 MonsterAI ai = character.GetComponent<MonsterAI>();
@@ -154,6 +169,20 @@ namespace ValhallaGauntlet.Run
                     ai.StopMoving();
                 }
             }
+
+            // Between rounds the killed come back, fresh, in their places. A place whose animal
+            // can't be made any more is given up, so its buyer can spend it on something else.
+            if (game.Phase == RunPhase.Intermission)
+            {
+                foreach (int slot in fallen.ToList())
+                {
+                    fallen.Remove(slot);
+                    if (bought.TryGetValue(slot, out (ForgeOffer Offer, int Owner) what) && Build(game, what.Offer, slot, what.Owner)) continue;
+                    bought.Remove(slot);
+                    dead.Add(slot);
+                }
+            }
+
             previousPhase = game.Phase;
             return dead;
         }
@@ -192,7 +221,7 @@ namespace ValhallaGauntlet.Run
             {
                 Character character = __instance.GetComponent<Character>();
                 if (RunOf(character) == 0) return true;
-                if (ZNet.instance && ZNet.instance.IsServer() && GauntletRun.Instance &&
+                if (RunHost.IsMe && GauntletRun.Instance &&
                     GauntletRun.Instance.BallistaRun == RunOf(character) && GauntletRun.Instance.BallistasArmed) return true;
                 __instance.StopMoving();
                 __result = false;
