@@ -2,20 +2,28 @@ using System;
 
 namespace ValhallaGauntlet.Armory
 {
-    internal enum ForgeOffer { Ballista, Wolf, Asksvin, Moose }
+    /// <summary>What the black forge sells. A star isn't a companion: it's one more star for one you have.</summary>
+    internal enum ForgeOffer { Ballista, Wolf, Asksvin, Moose, Star }
 
     internal static class ForgeCatalog
     {
         public const int Mounts = 4;
         public const int TeamCompanions = 12;
         public const int PersonalCompanions = 3;
-        public static readonly ForgeOffer[] Offers = { ForgeOffer.Ballista, ForgeOffer.Wolf, ForgeOffer.Asksvin, ForgeOffer.Moose };
-        public static bool Valid(ForgeOffer offer) => offer >= ForgeOffer.Ballista && offer <= ForgeOffer.Moose;
-        public static bool Companion(ForgeOffer offer) => Valid(offer) && offer != ForgeOffer.Ballista;
+
+        /// <summary>The most stars a companion can have, as in the game (see <see cref="Description"/>).</summary>
+        public const int MaxStars = 2;
+
+        public static readonly ForgeOffer[] Offers = { ForgeOffer.Ballista, ForgeOffer.Wolf, ForgeOffer.Asksvin, ForgeOffer.Moose, ForgeOffer.Star };
+        public static bool Valid(ForgeOffer offer) => offer >= ForgeOffer.Ballista && offer <= ForgeOffer.Star;
+        public static bool Companion(ForgeOffer offer) => Valid(offer) && offer != ForgeOffer.Ballista && offer != ForgeOffer.Star;
+
+        /// <summary>An offer that improves a companion you have rather than taking a place.</summary>
+        public static bool Upgrade(ForgeOffer offer) => offer == ForgeOffer.Star;
         public static string Name(ForgeOffer offer) => offer switch
         {
             ForgeOffer.Ballista => "Ballista", ForgeOffer.Wolf => "Wolf",
-            ForgeOffer.Asksvin => "Asksvin", ForgeOffer.Moose => "Moose", _ => "Unknown"
+            ForgeOffer.Asksvin => "Asksvin", ForgeOffer.Moose => "Moose", ForgeOffer.Star => "Companion star", _ => "Unknown"
         };
         public static string Prefab(ForgeOffer offer) => offer switch
         {
@@ -24,11 +32,15 @@ namespace ValhallaGauntlet.Armory
         };
         public static int DefaultPrice(ForgeOffer offer) => offer switch
         {
-            ForgeOffer.Ballista => 30, ForgeOffer.Wolf => 15, ForgeOffer.Asksvin => 25, ForgeOffer.Moose => 40, _ => 0
+            ForgeOffer.Ballista => 30, ForgeOffer.Wolf => 15, ForgeOffer.Asksvin => 25, ForgeOffer.Moose => 40,
+            ForgeOffer.Star => 10, _ => 0
         };
-        public static string Description(ForgeOffer offer) => offer == ForgeOffer.Ballista
-            ? "Unbreakable wall defense. Unlimited ammo for this run."
-            : $"Tamed ally, sold from {FirstBiome(offer)} on. Joins each wave, stays until killed, grows stronger past {HomeBiome(offer)}.";
+        public static string Description(ForgeOffer offer) => offer switch
+        {
+            ForgeOffer.Ballista => "Unbreakable wall defense. Unlimited ammo for this run.",
+            ForgeOffer.Star => $"One more star for your companion with the fewest, up to {MaxStars}: each adds its own health again and half its damage.",
+            _ => $"Tamed ally, sold from {FirstBiome(offer)} on. Joins each wave, comes back each break if killed, grows stronger past {HomeBiome(offer)}.",
+        };
 
         /// <summary>
         /// The biome an animal comes from, where it has its own strength: wolves the Mountains,

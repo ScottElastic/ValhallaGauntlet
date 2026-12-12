@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using HarmonyLib;
 using UnityEngine;
+using ValhallaGauntlet.Arena;
 using ValhallaGauntlet.Armory;
 using ValhallaGauntlet.Bots;
 using ValhallaGauntlet.Ui;
@@ -12,17 +13,33 @@ namespace ValhallaGauntlet.Run
     /// <summary>
     /// Animals bought at the black forge, separate from Wolf Pack's per-wave summons. One is its
     /// buyer's for the whole run: at each break it's back to full health, and one that was killed
-    /// comes back then, in its place, at no cost.
+    /// comes back then, in its place, at no cost. Its buyer can let it go (Shift+E twice on it) to
+    /// free its place for another.
     /// </summary>
     internal static class ForgeCompanions
     {
         internal static readonly int RunKey = "ValhallaGauntlet.ForgeCompanion".GetStableHashCode();
         private static readonly int OwnerKey = "ValhallaGauntlet.CompanionOwner".GetStableHashCode();
         private static readonly int SlotKey = "ValhallaGauntlet.CompanionSlot".GetStableHashCode();
+
+        /// <summary>Its buyer's name, so each game can tell which companions are its player's.</summary>
+        private static readonly int OwnerNameKey = "ValhallaGauntlet.CompanionOwnerName".GetStableHashCode();
+
+        /// <summary>A player's game to the one that runs the run: let this companion of mine go.</summary>
+        private const string ReleaseRpc = "ValhallaGauntlet_ReleaseCompanion";
+
+        /// <summary>How long the second Shift+E that confirms a release may take.</summary>
+        private const float ConfirmSeconds = 5f;
+
+        private static ZDOID confirming = ZDOID.None;
+        private static float confirmUntil;
         private static readonly Dictionary<int, ZDOID> live = new Dictionary<int, ZDOID>();
 
-        /// <summary>What each bought place holds, and for whom, so a killed companion can come back.</summary>
-        private static readonly Dictionary<int, (ForgeOffer Offer, int Owner)> bought = new Dictionary<int, (ForgeOffer, int)>();
+        /// <summary>What each bought place holds, for whom and with how many stars (level), so a killed companion comes back the same.</summary>
+        private static readonly Dictionary<int, (ForgeOffer Offer, int Owner, int Level)> bought = new Dictionary<int, (ForgeOffer, int, int)>();
+
+        /// <summary>The animals whose own fighting settings have been logged, once each.</summary>
+        private static readonly HashSet<ForgeOffer> logged = new HashSet<ForgeOffer>();
 
         /// <summary>Places whose companion was killed: it comes back at the next break.</summary>
         private static readonly HashSet<int> fallen = new HashSet<int>();
@@ -33,6 +50,17 @@ namespace ValhallaGauntlet.Run
         internal static void Reset()
         {
             live.Clear(); bought.Clear(); fallen.Clear(); currentRun = 0; previousPhase = RunPhase.Idle;
+            confirming = ZDOID.None;
+        }
+
+        /// <summary>A new world session (from <see cref="ForgeShop"/>): nothing bought yet, and releases are listened for.</summary>
+        internal static void RegisterRpc()
+        {
+            Reset();
+            ZRoutedRpc.instance.Register<ZDOID>(ReleaseRpc, (sender, id) =>
+            {
+                if (RunHost.IsMe) ForgeShop.HostRelease(sender, id);
+            });
         }
 
         internal static int RunOf(Character character) => character && character.m_nview && character.m_nview.IsValid()
@@ -46,11 +74,14 @@ namespace ValhallaGauntlet.Run
                 prefab.GetComponent<Tameable>() && prefab.GetComponent<ZNetView>();
         }
 
-        internal static bool Build(GauntletRun game, ForgeOffer offer, int slot, int owner)
+        /// <param name="level">1 plus its stars.</param>
+        internal static bool Build(GauntletRun game, ForgeOffer offer, int slot, int owner, int level = 1)
         {
             if (!game || game.BallistaRun == 0 || !Available(offer) || live.ContainsKey(slot)) return false;
             GameObject creature = null;
             bool success = false;
+            level = Mathf.Clamp(level, 1, 1 + ForgeCatalog.MaxStars);
+            LogOwnRules(offer);
             try
             {
                 Vector3 at = Rally(game, slot);
@@ -63,18 +94,102 @@ namespace ValhallaGauntlet.Run
                 zdo.Set(RunKey, game.BallistaRun);
                 zdo.Set(OwnerKey, owner);
                 zdo.Set(SlotKey, slot);
+                zdo.Set(OwnerNameKey, game.ForgeOwnerName(owner));
                 GauntletRun.MarkForgeAlly(zdo, game.BallistaRun);
                 zdo.Set(ZDOVars.s_tamedName, $"{game.ForgeOwnerName(owner)}'s {ForgeCatalog.Name(offer)}");
-                character.SetLevel(1); // Native animal stats; no hidden stars or wave scaling.
+                character.SetLevel(level); // Its own stats and the stars bought for it; no wave scaling.
                 creature.GetComponent<MonsterAI>().MakeTame();
                 ApplyRules(character);
                 live.Add(slot, zdo.m_uid);
-                bought[slot] = (offer, owner);
+                bought[slot] = (offer, owner, level);
                 fallen.Remove(slot);
                 success = true;
                 return true;
             }
             finally { if (!success && creature) GauntletSpawner.Despawn(creature); }
+        }
+
+        /// <summary>
+        /// On the game that runs the run: <paramref name="sender"/> lets one of their companions go.
+        /// It leaves for good, and its place is free for another purchase (<paramref name="slot"/>; -1
+        /// if nothing was let go). Says what happened, for the player.
+        /// </summary>
+        internal static string Release(GauntletRun game, long sender, ZDOID id, out int slot)
+        {
+            slot = -1;
+            if (!game || game.BallistaRun == 0 || ZDOMan.instance == null) return "The run has ended.";
+            int found = -1;
+            foreach (var entry in live)
+            {
+                if (entry.Value == id) { found = entry.Key; break; }
+            }
+
+            ZDO zdo = ZDOMan.instance.GetZDO(id);
+            if (found < 0 || zdo == null || zdo.GetBool(ZDOVars.s_dead)) return "That companion can't be released now.";
+            int owner = zdo.GetInt(OwnerKey);
+            if (game.ForgeOwner(sender) != owner) return $"That's {game.ForgeOwnerName(owner)}'s companion: only they can release it.";
+            string name = bought.TryGetValue(found, out (ForgeOffer Offer, int Owner, int Level) what)
+                ? ForgeCatalog.Name(what.Offer).ToLowerInvariant() : "companion";
+            live.Remove(found);
+            bought.Remove(found);
+            fallen.Remove(found);
+            GameObject body = ZNetScene.instance ? ZNetScene.instance.FindInstance(id) : null;
+            if (body) GauntletSpawner.Despawn(body);
+            else GauntletSpawner.Destroy(zdo);
+            slot = found;
+            return $"Your {name} goes free. Its place is open for another companion.";
+        }
+
+        /// <summary>
+        /// The place of <paramref name="owner"/>'s companion that a star goes to: the one with the
+        /// fewest, alive or waiting to come back, if any has room for one (false: none has).
+        /// </summary>
+        internal static bool CanStar(int owner, out int slot)
+        {
+            slot = -1;
+            int fewest = int.MaxValue;
+            if (owner < 0) return false;
+            foreach (var entry in bought)
+            {
+                var what = entry.Value;
+                if (what.Owner != owner || what.Level >= 1 + ForgeCatalog.MaxStars) continue;
+                if (what.Level < fewest || (what.Level == fewest && entry.Key < slot))
+                {
+                    fewest = what.Level;
+                    slot = entry.Key;
+                }
+            }
+
+            return slot >= 0;
+        }
+
+        /// <summary>
+        /// On the game that runs the run: one more star for <paramref name="owner"/>'s companion with
+        /// the fewest (see <see cref="CanStar"/>). One that's alive gets it now, with its health
+        /// filled up; one that was killed comes back with it.
+        /// </summary>
+        internal static bool AddStar(int owner)
+        {
+            if (!CanStar(owner, out int slot)) return false;
+            var what = bought[slot];
+            int level = what.Level + 1;
+            if (live.TryGetValue(slot, out ZDOID id))
+            {
+                ZDO zdo = ZDOMan.instance?.GetZDO(id);
+                GameObject body = ZNetScene.instance ? ZNetScene.instance.FindInstance(id) : null;
+                Character character = body ? body.GetComponent<Character>() : null;
+                if (zdo == null || zdo.GetBool(ZDOVars.s_dead)) return false;
+                if (!zdo.IsOwner()) zdo.SetOwner(ZDOMan.GetSessionID());
+                if (character)
+                {
+                    character.SetLevel(level);
+                    character.SetHealth(character.GetMaxHealth());
+                }
+                else zdo.Set(ZDOVars.s_level, level);
+            }
+
+            bought[slot] = (what.Offer, what.Owner, level);
+            return true;
         }
 
         /// <summary>The run's biome on this machine: the host's own wave, or the HUD's.</summary>
@@ -177,7 +292,8 @@ namespace ValhallaGauntlet.Run
                 foreach (int slot in fallen.ToList())
                 {
                     fallen.Remove(slot);
-                    if (bought.TryGetValue(slot, out (ForgeOffer Offer, int Owner) what) && Build(game, what.Offer, slot, what.Owner)) continue;
+                    if (bought.TryGetValue(slot, out (ForgeOffer Offer, int Owner, int Level) what) &&
+                        Build(game, what.Offer, slot, what.Owner, what.Level)) continue;
                     bought.Remove(slot);
                     dead.Add(slot);
                 }
@@ -198,6 +314,18 @@ namespace ValhallaGauntlet.Run
             zdo.SetPosition(position);
         }
 
+        /// <summary>For bug reports: how the game itself sets up an animal to fight, once each.</summary>
+        private static void LogOwnRules(ForgeOffer offer)
+        {
+            if (!logged.Add(offer) || !ZNetScene.instance) return;
+            GameObject prefab = ZNetScene.instance.GetPrefab(ForgeCatalog.Prefab(offer));
+            MonsterAI ai = prefab ? prefab.GetComponent<MonsterAI>() : null;
+            if (!ai) return;
+            Jotunn.Logger.LogInfo($"{ForgeCatalog.Name(offer)} companions, as the game sets them up: flee if not alerted {ai.m_fleeIfNotAlerted}, " +
+                $"flee below {ai.m_fleeIfLowHealth:0.##} health, passive {ai.m_passiveAggresive}, aggravatable {ai.m_aggravatable}, " +
+                $"alert range {ai.m_alertRange:0.#}, view range {ai.m_viewRange:0.#}. Companions never flee.");
+        }
+
         private static void ApplyRules(Character character)
         {
             character.SetTamed(true);
@@ -206,6 +334,11 @@ namespace ValhallaGauntlet.Run
             ai.SetDespawnInDay(false);
             ai.SetEventCreature(false);
             ai.SetHuntPlayer(false);
+
+            // A companion fights: it never runs from what hasn't alarmed it (which the game allows
+            // animals that don't hunt players), or when it's hurt.
+            ai.m_fleeIfNotAlerted = false;
+            ai.m_fleeIfLowHealth = 0f;
             ai.m_fallAsleepDistance = 0f;
             ai.Wakeup();
             if (ai.m_consumeItems != null && ai.m_consumeItems.Count > 0) ai.m_consumeItems = new List<ItemDrop>();
@@ -227,6 +360,66 @@ namespace ValhallaGauntlet.Run
                 __result = false;
                 return false;
             }
+        }
+
+        /// <summary>Whether a companion is this game's player's (by name: only for what they're shown).</summary>
+        private static bool Mine(Character character) => Player.m_localPlayer && RunOf(character) != 0 &&
+            character.m_nview.GetZDO().GetString(OwnerNameKey) == Player.m_localPlayer.GetPlayerName();
+
+        /// <summary>A companion can't be renamed in a run; its buyer is offered to release it instead.</summary>
+        [HarmonyPatch(typeof(Tameable), nameof(Tameable.GetHoverText))]
+        private static class ReleaseHint
+        {
+            private static void Postfix(Tameable __instance, ref string __result)
+            {
+                Character character = __instance.GetComponent<Character>();
+                if (RunOf(character) == 0 || string.IsNullOrEmpty(__result)) return;
+                int cut = __result.LastIndexOf('\n');
+                if (cut >= 0 && __result.IndexOf(ArenaProps.Localize("$hud_rename"), cut, System.StringComparison.Ordinal) >= 0)
+                    __result = __result.Substring(0, cut);
+                if (Mine(character)) __result = ArenaProps.Localize($"{__result}\n{ArenaProps.Key(true)} Release (frees its place)");
+            }
+        }
+
+        /// <summary>
+        /// Shift+E on a companion, which would rename it, asks to release it; a second one within
+        /// <see cref="ConfirmSeconds"/> lets it go. E still pets it.
+        /// </summary>
+        [HarmonyPatch(typeof(Tameable), nameof(Tameable.Interact))]
+        private static class ReleaseOnAltUse
+        {
+            private static bool Prefix(Tameable __instance, Humanoid user, bool hold, bool alt, ref bool __result)
+            {
+                Character character = __instance.GetComponent<Character>();
+                if (!alt || RunOf(character) == 0) return true;
+                __result = true;
+                if (!hold && user && user == Player.m_localPlayer) AskRelease(__instance, character);
+                return false;
+            }
+        }
+
+        private static void AskRelease(Tameable tame, Character character)
+        {
+            Player player = Player.m_localPlayer;
+            string name = tame.GetHoverName();
+            if (!Mine(character))
+            {
+                player.Message(MessageHud.MessageType.Center, $"Only its buyer can release {name}.");
+                return;
+            }
+
+            ZDOID id = character.GetZDOID();
+            if (confirming != id || Time.time > confirmUntil)
+            {
+                confirming = id;
+                confirmUntil = Time.time + ConfirmSeconds;
+                player.Message(MessageHud.MessageType.Center, ArenaProps.Localize(
+                    $"{ArenaProps.Key(true)} again to release {name}. It leaves for good, with no coins back, and frees its place."));
+                return;
+            }
+
+            confirming = ZDOID.None;
+            ArenaProps.ToHost(ReleaseRpc, id);
         }
 
         [HarmonyPatch(typeof(Procreation), "Procreate")]

@@ -61,8 +61,11 @@ namespace ValhallaGauntlet.Arena
                 int price = ForgeShop.Price(offer);
                 if (price <= 0) continue;
                 companions |= ForgeCatalog.Companion(offer);
+                if (offer == ForgeOffer.Star && !companions) continue;
                 string what = offer == ForgeOffer.Ballista
                     ? $"a ballista on the arena wall ({ForgeCatalog.Mounts} mounts for the team). It never breaks or runs out of bolts."
+                    : offer == ForgeOffer.Star
+                    ? $"one more star for your companion with the fewest, up to {ForgeCatalog.MaxStars}. Each adds its own health again and half its damage."
                     : $"a tame {ForgeCatalog.Name(offer).ToLowerInvariant()} that fights beside you, sold from {ForgeCatalog.FirstBiome(offer)} on.";
                 lines.Add(Small($"<color=orange>{ForgeCatalog.Name(offer)}</color>, {price} coins: {what}"));
             }
@@ -71,6 +74,8 @@ namespace ValhallaGauntlet.Arena
             {
                 lines.Add(Small("Companions wait in the arena and join every wave. They're yours for the run: each break " +
                                 "they're back to full health, and one that was killed comes back."));
+                lines.Add(Small("To make room for another, press Shift+E twice on your own companion: it leaves for good, " +
+                                "with no coins back."));
                 if (GauntletConfig.CompanionGrowth.Value > 0f)
                     lines.Add(Small($"Past its home biome a companion grows: {1f + GauntletConfig.CompanionGrowth.Value:0.##}x health and damage " +
                                     "for each biome after it."));

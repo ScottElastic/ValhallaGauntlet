@@ -71,7 +71,7 @@ namespace ValhallaGauntlet
         public static ConfigEntry<int> Arrows;
         public static ConfigEntry<int> SpoilsPerPlayer;
         public static ConfigEntry<int> UpgradeCoins;
-        public static ConfigEntry<int> BallistaCoins;
+        public static ConfigEntry<int> BallistaCoins, StarCoins;
         public static ConfigEntry<int> WolfCoins, AsksvinCoins, MooseCoins;
         public static ConfigEntry<int> PersonalCompanions, TeamCompanions;
         public static ConfigEntry<float> CompanionGrowth;
@@ -291,6 +291,9 @@ namespace ValhallaGauntlet
                 new AcceptableValueRange<int>(0, 1000), "Coins for a tamed asksvin. Stays for the run, back to full health each break; if killed, it comes back then. 0 disables buying.");
             MooseCoins = Synced(cfg, armory, "MooseCoins", Armory.ForgeCatalog.DefaultPrice(Armory.ForgeOffer.Moose),
                 new AcceptableValueRange<int>(0, 1000), "Coins for a tamed moose. Stays for the run, back to full health each break; if killed, it comes back then. 0 disables buying.");
+            StarCoins = Synced(cfg, armory, "StarCoins", Armory.ForgeCatalog.DefaultPrice(Armory.ForgeOffer.Star),
+                new AcceptableValueRange<int>(0, 1000), "Coins for one more star on your companion with the fewest, up to 2: each adds its own " +
+                "health again and half its damage, and stays when it comes back. 0 disables buying.");
             PersonalCompanions = Synced(cfg, armory, "PersonalCompanions", Armory.ForgeCatalog.PersonalCompanions,
                 new AcceptableValueRange<int>(1, 10), "Maximum purchased companions per fighter, shared across all animal types, counting killed ones waiting to come back.");
             TeamCompanions = Synced(cfg, armory, "TeamCompanions", Armory.ForgeCatalog.TeamCompanions,

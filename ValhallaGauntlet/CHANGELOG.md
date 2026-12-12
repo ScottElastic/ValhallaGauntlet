@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.2.1 (Companion stars, releasing companions, fighting moose)
+
+- The black forge sells a companion star for 10 coins: one more star, up to two, for your
+  companion with the fewest. Each star adds its own health again and half its damage, as with
+  the game's own starred creatures, and a companion keeps its stars when it comes back.
+  `4 - Armory / StarCoins` sets the price; 0 turns it off.
+- Moose companions fight; in 1.2.0 they could hang back. No companion runs from a fight now,
+  whether from monsters that haven't alarmed it or when badly hurt, and the log records how the
+  game itself sets up each animal to fight, the first time one is bought.
+- You can let a companion go to make room for another: look at your own companion and press
+  Shift+E twice (it would otherwise rename it). It leaves for good, with no coins back, and its
+  place is free for another purchase, say a moose instead of a wolf. The black forge's sign and
+  the companion's hover text say so. Only its buyer can release it.
+- Works with 1.2.0, but update everyone: the game that runs the run does the releasing and
+  sells the stars.
+
 ## 1.2.0 (Dedicated servers, sturdier companions)
 
 - Companions bought at the black forge are yours for the whole run. At each break they're back

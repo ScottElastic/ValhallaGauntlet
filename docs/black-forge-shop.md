@@ -75,15 +75,21 @@ rosters are in memory for the run; loaded leftovers after a restart are removed.
 
 ## In-game QA
 
-1. Open with Shift+E; verify all four choices, balance/counts, low-coin/disabled
+1. Open with Shift+E; verify all five choices, balance/counts, low-coin/disabled
    buttons, Escape/Close, ordinary E crafting and no shop at a non-arena forge.
 2. Buy each animal: pay 15/25/40 once, see a named tame ally inside the arena, and
-   confirm it engages monsters during a wave. Verify the installed Moose prefab.
+   confirm it engages monsters during a wave. Verify the installed Moose prefab, and that
+   the moose charges monsters rather than backing away.
+   Buy a companion star: the companion with the fewest stars gains one (health filled),
+   keeps it when it dies and comes back, and the offer shows "No companion" once all
+   yours have two.
 3. Damage a companion and finish two waves: it should remain the same animal,
    be back to full health at each break, wait safely between waves, and join
    the next fight. Verify asksvin jumps and moose movement stay inside the arena.
 4. Kill a companion: no loot, and it comes back at the next break, at full health and
    in its place, still counting toward the limits. Wolf Pack summons should still expire normally.
+   Press Shift+E twice on your own companion: it goes, and its place is free to buy another.
+   Another player's companion shows no release, and can't be released.
 5. With real clients, compete for the last companion place and ballista mount,
    mix animal species, reconnect a buyer, and repeat clicks during network delay.
    Counts, debits, refunds and spawning must agree on all peers.

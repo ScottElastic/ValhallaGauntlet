@@ -5,7 +5,7 @@ after wave of monsters pours through the gates. Some waves chain you all togethe
 cursed: drunk, on ice, swapping places. Between waves, the armory restocks with better gear,
 three dining tables fill with food and meads, and the break room gets you Rested.
 
-**Status: 1.2.0.** You can build the arena and run the gauntlet, for up to
+**Status: 1.2.1.** You can build the arena and run the gauntlet, for up to
 ten players: waves, bosses, an armory that restocks gear, staves and food into each player's own
 wardrobe, an obliterator each for what you don't want, stations to repair
 your gear, a break room to rest in, a portal to it from wherever you like, bots to fill out your
@@ -465,11 +465,18 @@ default keyboard controls) to open a menu. Choose a tame wolf for **15 gold coin
 an asksvin for **25**, a moose for **40**, or a wall ballista for **30**. Normal use still
 opens crafting. Purchases require personal gear to be put aside.
 
+A **companion star** (**10 coins**) gives your companion with the fewest stars one more, up
+to two, as the game's own starred creatures have: each star adds its own health again and half
+its damage (one star: twice the health, 1.5x the damage; two: three times, twice). A companion
+that's out gets it at once, with its health filled; one that was killed comes back with it.
+
 Companions wait inside the arena and join each wave. A companion is **yours for the whole
 run**: at each break it's back to full health, and one that was killed comes back then, at no
 cost. They disappear when the run ends. They remain fed, drop no loot, cannot breed, and
 cannot damage players or other tame allies. The default limits are three companions per
-player and twelve for the team, counting killed ones waiting to come back.
+player and twelve for the team, counting killed ones waiting to come back. To make room
+for a different one, look at your own companion and press **Shift+E twice**: it leaves for
+good, with no coins back, and its place is free for another purchase.
 
 Each animal is sold from two biomes before its home: **wolves from the Black Forest** (home:
 the Mountains), **asksvin from the Plains** (the Ashlands) and **moose from the Mistlands**
@@ -655,6 +662,7 @@ chooses their own, and they are not synced from the host.
 | `4 - Armory / SpoilsPerPlayer` | 2 | Random extras in every player's wardrobe after every beaten wave, the same number each. |
 | `4 - Armory / UpgradeCoins` | 5 | Coins an upgrade costs at the armory's stations in a run: this for 2 stars, twice it for 3, three times for 4. 0: the usual materials. |
 | `4 - Armory / BallistaCoins` | 30 | Run coins per wall ballista; four shared mounts. 0 disables buying. |
+| `4 - Armory / StarCoins` | 10 | Run coins per companion star: one more star (up to two) for your companion with the fewest. 0 disables buying. |
 | `4 - Armory / WolfCoins`, `AsksvinCoins`, `MooseCoins` | 15 / 25 / 40 | Run coins per tame companion, which stays for the run and comes back at the next break if killed. 0 disables the offer. |
 | `4 - Armory / PersonalCompanions`, `TeamCompanions` | 3 / 12 | Companions across all species, per player and for the team, counting killed ones waiting to come back. |
 | `4 - Armory / CompanionGrowth` | 0.5 | Health and damage a bought companion gains for each biome past its home, compounding (wolves: the Mountains, asksvin: the Ashlands, moose: the Deep North). Each is sold from two biomes before its home. 0: its own strength everywhere. |

@@ -10,7 +10,7 @@ namespace ValhallaGauntlet.Ui
 {
     internal sealed class ForgeShopPanel : MonoBehaviour
     {
-        private const float Width = 720f, Height = 570f;
+        private const float Width = 720f, Height = 654f;
         private static ForgeShopPanel instance;
         private GameObject root;
         private CraftingStation forge;
@@ -81,9 +81,11 @@ namespace ValhallaGauntlet.Ui
                 int cost = ForgeShop.Price(offer);
                 bool available = fresh && (stock.Available & (1 << (int)offer)) != 0;
                 bool room = fresh && (offer == ForgeOffer.Ballista ? stock.Ballistas < ForgeCatalog.Mounts :
+                    ForgeCatalog.Upgrade(offer) ||
                     stock.Own < GauntletConfig.PersonalCompanions.Value && stock.Team < GauntletConfig.TeamCompanions.Value);
                 string action = cost <= 0 ? "Disabled" : !fresh ? "Checking..." : !stock.Allowed ? $"{cost} coins" :
-                    !available ? (ForgeCatalog.OnSale(offer, GauntletHud.Current?.Tier ?? 0) ? "Unavailable" :
+                    !available ? (offer == ForgeOffer.Star ? "No companion" :
+                        ForgeCatalog.OnSale(offer, GauntletHud.Current?.Tier ?? 0) ? "Unavailable" :
                         $"From {ForgeCatalog.FirstBiome(offer).Replace("the ", "")}") :
                     !room ? "At limit" : $"Buy · {cost} coins";
                 prices[offer].text = action;
@@ -111,7 +113,7 @@ namespace ValhallaGauntlet.Ui
             balance = Label(rect, font, 22, 66, 30, "", TextAnchor.MiddleCenter);
             counts = Label(rect, font, 16, 100, 28, "", TextAnchor.MiddleCenter);
 
-            // Four visible choices; opening the panel never spends coins.
+            // Five visible choices; opening the panel never spends coins.
             for (int i = 0; i < ForgeCatalog.Offers.Length; i++)
             {
                 ForgeOffer offer = ForgeCatalog.Offers[i];
@@ -131,10 +133,10 @@ namespace ValhallaGauntlet.Ui
                 buttons[offer] = click;
                 prices[offer] = button.GetComponentInChildren<Text>();
             }
-            status = Label(rect, font, 16, 482, 42, "", TextAnchor.UpperCenter);
+            status = Label(rect, font, 16, 566, 42, "", TextAnchor.UpperCenter);
             status.horizontalOverflow = HorizontalWrapMode.Wrap;
             GameObject close = GUIManager.Instance.CreateButton("Close [Esc]", rect,
-                new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0f, -542f), 180f, 34f);
+                new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0f, -626f), 180f, 34f);
             close.GetComponent<Button>().onClick.AddListener(CloseNow);
         }
 

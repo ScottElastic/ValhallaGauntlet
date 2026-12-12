@@ -36,7 +36,7 @@ namespace ValhallaGauntlet.Armory
         public static void RegisterRpc()
         {
             book.Clear(); hostRun = 0; pending = null; CurrentStock = null; LastMessage = "";
-            ForgeCompanions.Reset();
+            ForgeCompanions.RegisterRpc();
             ForgeShopPanel.CloseNow();
             ZRoutedRpc.instance.Register<ZPackage>(Rpc, Receive);
         }
@@ -48,10 +48,13 @@ namespace ValhallaGauntlet.Armory
             ForgeOffer.Ballista => GauntletConfig.BallistaCoins.Value,
             ForgeOffer.Wolf => GauntletConfig.WolfCoins.Value,
             ForgeOffer.Asksvin => GauntletConfig.AsksvinCoins.Value,
-            ForgeOffer.Moose => GauntletConfig.MooseCoins.Value, _ => 0
+            ForgeOffer.Moose => GauntletConfig.MooseCoins.Value,
+            ForgeOffer.Star => GauntletConfig.StarCoins.Value, _ => 0
         };
-        private static bool Available(ForgeOffer offer) => ForgeCatalog.Valid(offer) &&
-            (offer == ForgeOffer.Ballista ? ArenaBallistas.Available() : ForgeCompanions.Available(offer)) &&
+        /// <summary>Whether an offer can be had now, by <paramref name="owner"/>'s fighter: a star needs a companion of theirs with room for one.</summary>
+        private static bool Available(ForgeOffer offer, int owner) => ForgeCatalog.Valid(offer) &&
+            (offer == ForgeOffer.Ballista ? ArenaBallistas.Available() :
+                offer == ForgeOffer.Star ? ForgeCompanions.CanStar(owner, out _) : ForgeCompanions.Available(offer)) &&
             ForgeCatalog.OnSale(offer, ForgeCompanions.RunTier());
         internal static int Balance()
         {
@@ -160,7 +163,8 @@ namespace ValhallaGauntlet.Armory
                     });
                     pending = null;
                     Message(bought ? (offer == ForgeOffer.Ballista ? "Ballista purchased! Unlimited ammo for this run." :
-                        $"{ForgeCatalog.Name(offer)} purchased! Waiting in the arena; stays until killed.") : message);
+                        offer == ForgeOffer.Star ? "Star purchased! Your companion with the fewest stars has one more." :
+                        $"{ForgeCatalog.Name(offer)} purchased! Waiting in the arena; it's yours for the run.") : message);
                     GameObject forgeObject = ZNetScene.instance ? ZNetScene.instance.FindInstance(forge) : null;
                     if (forgeObject) Refresh(forgeObject.GetComponent<CraftingStation>());
                 }
@@ -177,7 +181,7 @@ namespace ValhallaGauntlet.Armory
             int owner = game ? game.ForgeOwner(sender) : -1;
             int available = 0;
             if (allowed) foreach (ForgeOffer offer in ForgeCatalog.Offers)
-                if (Available(offer)) available |= 1 << (int)offer;
+                if (Available(offer, owner)) available |= 1 << (int)offer;
             Send(sender, Op.StockReply, run, 0, 0, ForgeOffer.Ballista, forge,
                 message: why, own: owner >= 0 ? book.Companions(owner) : 0, team: book.Companions(),
                 ballistas: book.Ballistas, available: available, allowed: allowed);
@@ -197,7 +201,9 @@ namespace ValhallaGauntlet.Armory
                 { Reject(sender, run, request, offer, forge, why); return; }
                 if (ForgeCatalog.Valid(offer) && !ForgeCatalog.OnSale(offer, ForgeCompanions.RunTier()))
                 { Reject(sender, run, request, offer, forge, $"{ForgeCatalog.Name(offer)} companions are sold from {ForgeCatalog.FirstBiome(offer)} on. No coins spent."); return; }
-                if (!Available(offer))
+                if (offer == ForgeOffer.Star && !Available(offer, game.ForgeOwner(sender)))
+                { Reject(sender, run, request, offer, forge, $"None of your companions has room for another star (up to {ForgeCatalog.MaxStars}). No coins spent."); return; }
+                if (!Available(offer, game.ForgeOwner(sender)))
                 { Reject(sender, run, request, offer, forge, $"{ForgeCatalog.Name(offer)} is unavailable in this game. No coins spent."); return; }
                 order = book.Reserve(sender, request, Price(offer), Time.unscaledTime, offer, game.ForgeOwner(sender),
                     GauntletConfig.TeamCompanions.Value, GauntletConfig.PersonalCompanions.Value);
@@ -208,6 +214,7 @@ namespace ValhallaGauntlet.Armory
                 {
                     order = book.Complete(sender, request, paid && offer == order.Offer, Time.unscaledTime,
                         slot => order.Offer == ForgeOffer.Ballista ? ArenaBallistas.Build(game.BallistaSite, run, slot) :
+                            order.Offer == ForgeOffer.Star ? ForgeCompanions.AddStar((int)order.Owner) :
                             ForgeCompanions.Build(game, order.Offer, slot, (int)order.Owner));
                 }
                 catch (Exception e) { Jotunn.Logger.LogWarning($"Forge purchase spawn failed: {e.Message}"); }
@@ -223,6 +230,17 @@ namespace ValhallaGauntlet.Armory
 
         private static void Reject(long sender, int run, int request, ForgeOffer offer, ZDOID forge, string message) =>
             Send(sender, Op.Receipt, run, request, 0, offer, forge, status: ForgePurchases.Status.Rejected, message: message);
+
+        /// <summary>On the game that runs the run: a player lets one of their companions go (see <see cref="ForgeCompanions.Release"/>).</summary>
+        internal static void HostRelease(long sender, ZDOID id)
+        {
+            SyncRun();
+            string text = ForgeCompanions.Release(GauntletRun.Instance, sender, id, out int slot);
+            if (slot >= 0) book.RetireCompanion(slot);
+            Jotunn.Logger.LogInfo($"Companion release: {text}");
+            if (ZRoutedRpc.instance != null && sender == ZRoutedRpc.instance.m_id) GauntletPlayers.ShowLocal(MessageHud.MessageType.Center, text);
+            else GauntletPlayers.MessagePeer(sender, MessageHud.MessageType.Center, text);
+        }
 
         private static void SyncRun()
         {

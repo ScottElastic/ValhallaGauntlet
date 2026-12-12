@@ -45,11 +45,16 @@ namespace ValhallaGauntlet.Armory
             if (existing != null) return existing;
             if (request <= 0 || cost <= 0 || !ForgeCatalog.Valid(offer) || orders.Count >= 1024) return null;
             if (owner < 0) owner = buyer;
-            bool companion = ForgeCatalog.Companion(offer);
-            int capacity = companion ? Math.Max(0, teamLimit) : Mounts;
-            var busy = new HashSet<int>(orders.Values.Where(o => InUse(o) && ForgeCatalog.Companion(o.Offer) == companion).Select(o => o.Slot));
-            int slot = Enumerable.Range(0, capacity).Where(i => !busy.Contains(i)).DefaultIfEmpty(-1).First();
-            if (busy.Count >= capacity || (companion && Companions(owner) >= personalLimit)) slot = -1;
+            int slot = 0; // An upgrade (a companion's star) takes no place.
+            if (!ForgeCatalog.Upgrade(offer))
+            {
+                bool companion = ForgeCatalog.Companion(offer);
+                int capacity = companion ? Math.Max(0, teamLimit) : Mounts;
+                var busy = new HashSet<int>(orders.Values.Where(o => InUse(o) && !ForgeCatalog.Upgrade(o.Offer) &&
+                    ForgeCatalog.Companion(o.Offer) == companion).Select(o => o.Slot));
+                slot = Enumerable.Range(0, capacity).Where(i => !busy.Contains(i)).DefaultIfEmpty(-1).First();
+                if (busy.Count >= capacity || (companion && Companions(owner) >= personalLimit)) slot = -1;
+            }
             if (orders.Values.Any(o => o.Owner == owner && o.State == Status.Waiting)) slot = -1;
             var order = new Order
             {

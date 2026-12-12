@@ -4,7 +4,7 @@ An open-source Valheim mod: an arena survival mode. Players fight wave after wav
 in a walled octagon, sometimes chained together and sometimes under random curses (drunk, on
 ice...), restocking gear and food and getting Rested in the armory between waves.
 
-**Status: 1.2.0** (up to ten players, on a player-hosted world or a dedicated server, waves, bosses, warrior, archer and mage paths with their own gear and perks, bots, a wardrobe and obliterator for each player,
+**Status: 1.2.1** (up to ten players, on a player-hosted world or a dedicated server, waves, bosses, warrior, archer and mage paths with their own gear and perks, bots, a wardrobe and obliterator for each player,
 repair stations, gear and skills put aside for the run, death rules, harpooned waves whose chains
 knock monsters down, twenty-two wave curses, a break room to rest in, waves that come out in groups,
 Easy, Normal and Hard difficulty, an on-screen wave display and a score screen). A rune stone
@@ -44,7 +44,7 @@ ValhallaGauntlet/              the BepInEx plugin
     GauntletRun.Ultimates.cs   the host's side of ultimates: offers, picks, checks each use, then flings, freezes, strikes, marks and burns monsters, summons einherjar, brings back Hel's Bargain's fallen, lifts curses and traps, and rolls Loki's Dice
     ArenaSite.cs               a built arena found in the world: layout, transforms, gate, lockers and the layout's version
     ArenaGate.cs               opens, shuts and locks the armory gate (lock patch on Door.Interact)
-    ForgeCompanions.cs         run-only tame animals: persist between waves, heal and come back from death each break, clean up at run end
+    ForgeCompanions.cs         run-only tame animals: persist between waves, heal and come back from death each break, released by their buyer (Shift+E twice), clean up at run end
     GauntletSpawner.cs         spawns wave creatures in the pens and keeps them arena creatures
     RunHost.cs                 whose game runs the run: the host's, or on a dedicated server the leader's; the server's leader, roster and hand-off RPCs
     GauntletPlayers.cs         players as the host sees them; message, move and join/leave run RPCs; instant moves, stuck-teleport fix
