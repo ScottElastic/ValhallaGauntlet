@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using HarmonyLib;
+using ValhallaGauntlet.Arena;
 using UnityEngine;
 using ValhallaGauntlet.Waves;
 
@@ -188,6 +189,59 @@ namespace ValhallaGauntlet.Run
 
             if (!ai.m_huntPlayer) ai.SetHuntPlayer(true);
             if (!ai.IsAlerted()) ai.Alert();
+        }
+
+        private static readonly int DomeCenter = "ValhallaGauntlet.DomeCenter".GetStableHashCode();
+        private static readonly int DomeRadius = "ValhallaGauntlet.DomeApothem".GetStableHashCode();
+        private static readonly int DomeRim = "ValhallaGauntlet.DomeRim".GetStableHashCode();
+
+        // Each Moder keeps her own arena reference across reloads and changes of owner.
+        // Other bosses and wild dragons never get this marker.
+        internal static void BindModer(ZDO zdo, ArenaSite site)
+        {
+            zdo.Set(DomeCenter, site.Center);
+            zdo.Set(DomeRim, site.Layout.WallHeight);
+            zdo.Set(DomeRadius, site.Layout.Apothem);
+        }
+
+        // Only the simulating peer steers arena flyers. Slide along the curved surface
+        // instead of destroying and respawning an escaped boss with full health.
+        [HarmonyPatch(typeof(Character), nameof(Character.CustomFixedUpdate))]
+        private static class FlightDome
+        {
+            private static void Postfix(Character __instance)
+            {
+                Character c = __instance;
+                if ((!c.IsFlying() && !c.IsBoss()) || c.IsPlayer() || !c.m_body || GetRunId(c) == 0 ||
+                    !c.m_nview.IsOwner() || c.IsDead()) return;
+
+                Rigidbody body = c.m_body;
+                ZDO zdo = c.m_nview.GetZDO();
+                float apothem = zdo.GetFloat(DomeRadius);
+                Vector3 center;
+                float rim;
+                bool moder = apothem > 0f;
+                if (moder)
+                {
+                    center = zdo.GetVec3(DomeCenter, Vector3.zero);
+                    rim = zdo.GetFloat(DomeRim);
+                }
+                else
+                {
+                    if (!c.IsFlying()) return;
+                    ArenaSite site = KnownArenas.SiteAt(body.position, 12f);
+                    if (site == null) return;
+                    center = site.Center;
+                    rim = site.Layout.WallHeight;
+                    apothem = site.Layout.Apothem;
+                }
+
+                Vector3 p = body.position - center;
+                Vector3 v = body.linearVelocity;
+                if (!FlightBoundary.Constrain(apothem, rim, moder || c.IsBoss(), ref p, ref v)) return;
+                body.linearVelocity = v;
+                if (p != body.position - center) body.position = center + p;
+            }
         }
 
         public static void Despawn(GameObject go)

@@ -25,5 +25,6 @@ namespace ValhallaGauntlet.Run
         VampiricHorde,
         Polymorph,
         SeeingStars,
+        VomitingHorde,
     }
 }

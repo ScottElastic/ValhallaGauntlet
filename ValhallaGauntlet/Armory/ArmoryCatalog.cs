@@ -16,7 +16,7 @@ namespace ValhallaGauntlet.Armory
         /// <summary>
         /// Each path's gear for a tier (the same tiers as the waves), handed out all at once
         /// before the tier's first wave, on the fighter's own station. A warrior gets the biome's
-        /// heaviest armor, its melee weapons and shields; an archer its bow, a knife or spear and
+        /// heaviest armor, melee weapons, shields and a backup bow; an archer its bow, a knife and
         /// lighter armor (and arrows every wave); a mage robes and a knife, with the staves added
         /// by <see cref="Kit"/>. "Name*2" is the item at 2 stars.
         /// </summary>
@@ -24,28 +24,28 @@ namespace ValhallaGauntlet.Armory
         {
             // 0 Meadows
             new[] { "Club", "AxeFlint", "SpearFlint", "ShieldWood", "ShieldWoodTower",
-                    "ArmorLeatherChest", "ArmorLeatherLegs", "HelmetLeather", "CapeDeerHide" },
+                    "Bow", "ArmorLeatherChest", "ArmorLeatherLegs", "HelmetLeather", "CapeDeerHide" },
             // 1 Black Forest
             new[] { "SwordBronze", "MaceBronze", "AxeBronze", "AtgeirBronze", "FistBjornClaw", "ShieldBronzeBuckler", "ShieldBoneTower",
-                    "ArmorBronzeChest", "ArmorBronzeLegs", "HelmetBronze", "CapeTrollHide" },
+                    "Bow", "ArmorBronzeChest", "ArmorBronzeLegs", "HelmetBronze", "CapeTrollHide" },
             // 2 Swamp
             new[] { "SwordIron", "MaceIron", "AtgeirIron", "SledgeIron", "Battleaxe", "ShieldBanded", "ShieldIronTower",
-                    "ArmorIronChest", "ArmorIronLegs", "HelmetIron", "CapeTrollHide" },
+                    "BowFineWood", "ArmorIronChest", "ArmorIronLegs", "HelmetIron", "CapeTrollHide" },
             // 3 Mountains
             new[] { "SwordSilver", "MaceSilver", "BattleaxeCrystal", "SpearWolfFang", "FistFenrirClaw", "ShieldSilver", "ShieldSerpentscale",
-                    "ArmorWolfChest", "ArmorWolfLegs", "HelmetDrake", "CapeWolf" },
+                    "BowHuntsman", "ArmorWolfChest", "ArmorWolfLegs", "HelmetDrake", "CapeWolf" },
             // 4 Plains
             new[] { "SwordBlackmetal", "AxeBlackMetal", "AtgeirBlackmetal", "MaceNeedle", "BattleaxeBlackmetal", "ShieldBlackmetal",
-                    "ShieldBlackmetalTower", "ArmorPaddedCuirass", "ArmorPaddedGreaves", "HelmetPadded", "CapeLinen" },
+                    "BowDraugrFang", "ShieldBlackmetalTower", "ArmorPaddedCuirass", "ArmorPaddedGreaves", "HelmetPadded", "CapeLinen" },
             // 5 Mistlands
             new[] { "SwordMistwalker", "THSwordKrom", "AxeJotunBane", "AtgeirHimminAfl", "SledgeDemolisher", "ShieldCarapace",
-                    "ArmorCarapaceChest", "ArmorCarapaceLegs", "HelmetCarapace", "CapeFeather" },
+                    "BowDraugrFang*3", "ArmorCarapaceChest", "ArmorCarapaceLegs", "HelmetCarapace", "CapeFeather" },
             // 6 Ashlands
             new[] { "SwordNiedhogg", "THSwordSlayer", "AxeBerzerkr", "BattleaxeSkullSplittur", "MaceEldner", "ShieldFlametal",
-                    "ShieldFlametalTower", "ArmorFlametalChest", "ArmorFlametalLegs", "HelmetFlametal", "CapeAsh" },
+                    "BowSpineSnap", "ShieldFlametalTower", "ArmorFlametalChest", "ArmorFlametalLegs", "HelmetFlametal", "CapeAsh" },
             // 7 Deep North
             new[] { "SwordGold", "THSwordGold", "AxeGold", "AtgeirGold", "BattleaxeGold", "MaceGold", "ShieldGold",
-                    "ArmorDeepNorthHeavyChest", "ArmorDeepNorthHeavylegs", "HelmetDNHeavy", "CapeDeepNorth" },
+                    "BowAshlands", "ArmorDeepNorthHeavyChest", "ArmorDeepNorthHeavylegs", "HelmetDNHeavy", "CapeDeepNorth" },
         };
 
         public static readonly string[][] ArcherKit =
@@ -65,7 +65,7 @@ namespace ValhallaGauntlet.Armory
             new[] { "BowSpineSnap", "KnifeSkollAndHati", "SpearCarapace", "ArmorCarapaceChest", "ArmorCarapaceLegs", "HelmetCarapace",
                     "CapeFeather" },
             // 6 Ashlands
-            new[] { "BowAshlands", "SpearSplitner", "ArmorAshlandsMediumChest", "ArmorAshlandsMediumlegs", "HelmetAshlandsMediumHood",
+            new[] { "BowAshlands", "KnifeSkollAndHati*3", "SpearSplitner", "ArmorAshlandsMediumChest", "ArmorAshlandsMediumlegs", "HelmetAshlandsMediumHood",
                     "CapeAsksvin" },
             // 7 Deep North
             new[] { "BowGold", "SpearGold", "KnifeGold", "ArmorDeepNorthMediumChest", "ArmorDeepNorthMediumlegs", "HelmetDNMediumHood",
@@ -217,6 +217,13 @@ namespace ValhallaGauntlet.Armory
 
         /// <summary>Blackout: one for each fighter on the table.</summary>
         public const string Torch = "Torch";
+
+        public static int ArrowCount(FighterPath path, int supply) => path switch
+        {
+            FighterPath.Archer => supply,
+            FighterPath.Warrior => (supply + 1) / 2,
+            _ => 0,
+        };
 
         /// <summary>Arrows for the tier, handed out every wave once a bow has been.</summary>
         public static readonly string[] Arrows =

@@ -17,18 +17,19 @@ namespace ValhallaGauntlet.Waves
         Regenerating = 32,
         Fiery = 64,
         Unstoppable = 128,
+        Vomiting = 256,
     }
 
     /// <summary>Pure trait selection and tuning. Traits are fixed in spawn orders, never rerolled on clients.</summary>
     public static class MonsterTraits
     {
         public const MonsterTrait All = MonsterTrait.Fast | MonsterTrait.Armored | MonsterTrait.Explosive | MonsterTrait.Vampiric |
-                                        MonsterTrait.Giant | MonsterTrait.Regenerating | MonsterTrait.Fiery | MonsterTrait.Unstoppable;
+                                        MonsterTrait.Giant | MonsterTrait.Regenerating | MonsterTrait.Fiery | MonsterTrait.Unstoppable | MonsterTrait.Vomiting;
 
         public static readonly MonsterTrait[] Kinds =
         {
             MonsterTrait.Fast, MonsterTrait.Armored, MonsterTrait.Explosive, MonsterTrait.Vampiric,
-            MonsterTrait.Giant, MonsterTrait.Regenerating, MonsterTrait.Fiery, MonsterTrait.Unstoppable,
+            MonsterTrait.Giant, MonsterTrait.Regenerating, MonsterTrait.Fiery, MonsterTrait.Unstoppable, MonsterTrait.Vomiting,
         };
 
         public const float SpeedMultiplier = 1.3f;

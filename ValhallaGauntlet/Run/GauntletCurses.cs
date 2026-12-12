@@ -40,6 +40,7 @@ namespace ValhallaGauntlet.Run
             Curse.ArmoredHorde => "Armored Horde",
             Curse.ExplosiveHorde => "Explosive Horde",
             Curse.VampiricHorde => "Vampiric Horde",
+            Curse.VomitingHorde => "Vomiting Horde",
             Curse.SeeingStars => "Seeing Stars",
             _ => curse.ToString(),
         };
@@ -68,6 +69,7 @@ namespace ValhallaGauntlet.Run
             Curse.FastHorde => "wave monsters move 30% faster; bosses and summons are exempt",
             Curse.ArmoredHorde => "wave monsters take 30% less damage; bosses and summons are exempt",
             Curse.ExplosiveHorde => "wave monsters leave a warning ring when killed, then blast nearby fighters; bosses and summons are exempt",
+            Curse.VomitingHorde => "wave monsters spit bursts of slowing tar at fighters. Bosses and summons are exempt",
             Curse.VampiricHorde => "wave monsters heal for a quarter of direct health damage dealt to fighters; bosses and summons are exempt",
             Curse.Polymorph => $"every {CurseEffects.PolymorphEvery:0} seconds every fighter turns into a neck, a chicken or a boar for " +
                                $"{CurseEffects.PolymorphLength:0} seconds, and can't attack or block",
@@ -83,7 +85,7 @@ namespace ValhallaGauntlet.Run
         {
             Curse.Blizzard or Curse.Rain or Curse.Blackout or Curse.Gale or Curse.MoonGravity or Curse.IceRink or
                 Curse.FloorIsLava or Curse.Mirror => 0,
-            Curse.FastHorde or Curse.ArmoredHorde or Curse.ExplosiveHorde or Curse.VampiricHorde or Curse.SeeingStars => 2,
+            Curse.FastHorde or Curse.ArmoredHorde or Curse.ExplosiveHorde or Curse.VampiricHorde or Curse.VomitingHorde or Curse.SeeingStars => 2,
             _ => 1,
         };
 
@@ -123,6 +125,8 @@ namespace ValhallaGauntlet.Run
             ["armored"] = Curse.ArmoredHorde,
             ["armoured"] = Curse.ArmoredHorde,
             ["explosive"] = Curse.ExplosiveHorde,
+            ["vomiting"] = Curse.VomitingHorde,
+            ["tar"] = Curse.VomitingHorde,
             ["leech"] = Curse.VampiricHorde,
             ["morph"] = Curse.Polymorph,
             ["chicken"] = Curse.Polymorph,

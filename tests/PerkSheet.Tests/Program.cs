@@ -83,7 +83,22 @@ foreach (PerkTier t in Enum.GetValues<PerkTier>())
 {
     Check(GauntletPerks.All.Any(p => GauntletPerks.Tier(p) == t), $"{t} has perks");
 }
-Check(GauntletPerks.Count == 41, "The 0.15.0 perks, nine path perks, five new Commons and legendary Polymorph");
+Check(GauntletPerks.Count == 42 && (int)Perk.SplitCast == 41, "Split Cast appends to the network perk list");
+Check(GauntletPerks.Cap(Perk.SplitCast) == 2 && GauntletPerks.Tier(Perk.SplitCast) == PerkTier.Epic &&
+      GauntletPerks.Effect(Perk.SplitCast, 1).Contains("2 at 75%") &&
+      GauntletPerks.Effect(Perk.SplitCast, 2).Contains("3 at 75%"), "Two levels of Split Cast");
+Check(Enumerable.Range(0, 2).Select(i => GauntletPerks.CastAngle(1, i)).SequenceEqual(new[] { -3f, 3f }), "Rank I fans equally");
+Check(Enumerable.Range(0, 3).Select(i => GauntletPerks.CastAngle(2, i)).SequenceEqual(new[] { -6f, 0f, 6f }), "Rank II retains a central shot");
+foreach (var path in FighterPaths.All)
+    Check(GauntletPerks.OfferedTo(Perk.SplitCast, Meadows, (int)path) == (path == FighterPath.Mage), "Only mages get Split Cast");
+Check(GauntletUltimates.All.Length == 17, "All ultimates available");
+foreach (var ult in GauntletUltimates.All)
+{
+    Check(GauntletUltimates.TryParse(GauntletUltimates.Name(ult), out var chosen) && chosen == ult, "Ultimate names round trip");
+    Check(GauntletUltimates.Effect(ult).Length > 0, "Ultimate has a description");
+}
+Check(GauntletUltimates.FlingMarkSeconds < GauntletUltimates.MarkSeconds, "Dedicated mark lasts longer than displacement marks");
+Check(GauntletUltimates.BindSeconds > GauntletUltimates.FreezeSeconds, "Single-target binding outlasts mass freeze");
 Check(Enumerable.Range(0, 10).All(i => GauntletPerks.Tier((Perk)i) == PerkTier.Common), "The first ten (by network number) are the Commons");
 Check(GauntletPerks.Tier(Perk.Frostbite) == PerkTier.Rare && GauntletPerks.Tier(Perk.ChainLightning) == PerkTier.Epic &&
       GauntletPerks.Tier(Perk.Undying) == PerkTier.Legendary, "Tiers as planned");
@@ -207,8 +222,8 @@ Check(new[] { Perk.Polymorph, Perk.Lucky, Perk.AllRounder, Perk.SpellSaver, Perk
     "The playtest perks are offered on every path");
 Check(GauntletPerks.PathOnly(Perk.ArcaneFlow) && GauntletPerks.PathOf(Perk.ArcaneFlow) == FighterPath.Mage,
     "Arcane Flow stays the mage's own");
-Check(GauntletPerks.LokiChance == 0.02f && GauntletPerks.ControlCooldown == 30f,
-    "Loki is 2% per stack with a 30-second cooldown");
+Check(GauntletPerks.LokiChance == 0.05f && GauntletPerks.PolymorphChance == 0.05f && GauntletPerks.ControlCooldown == 30f,
+    "Both legendary control perks are 5% per stack with a 30-second cooldown");
 Check(GauntletPerks.PolymorphSeconds == 10f && GauntletPerks.Tier(Perk.Polymorph) == PerkTier.Legendary,
     "Polymorph is a 10-second legendary");
 foreach (Perk mage in new[] { Perk.EitrWell, Perk.SpellSaver, Perk.ArcaneReserve })

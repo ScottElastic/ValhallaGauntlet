@@ -4,16 +4,16 @@ An open-source Valheim mod: an arena survival mode. Players fight wave after wav
 in a walled octagon, sometimes chained together and sometimes under random curses (drunk, on
 ice...), restocking gear and food and getting Rested in the armory between waves.
 
-**Status: 1.2.1** (up to ten players, on a player-hosted world or a dedicated server, waves, bosses, warrior, archer and mage paths with their own gear and perks, bots, a wardrobe and obliterator for each player,
+**Status: 1.3.1** (up to ten players, on a player-hosted world or a dedicated server, waves, bosses, warrior, archer and mage paths with their own gear and perks, bots, a wardrobe and obliterator for each player,
 repair stations, gear and skills put aside for the run, death rules, harpooned waves whose chains
-knock monsters down, twenty-two wave curses, a break room to rest in, waves that come out in groups,
+knock monsters down, twenty-three wave curses, a break room to rest in, waves that come out in groups,
 Easy, Normal and Hard difficulty, an on-screen wave display and a score screen). A rune stone
 starts runs without the console, a ready bell shortens breaks, horns and biome music follow the
 action, a fleeing Golden Fuling pays coins for gear upgrades, tame companions and wall ballistas, each break the players can vote to take
 on an extra curse for more coins, and every beaten wave earns a pick of tiered perks. Traps, the
-fallen fighters' gallery, Ragnarök waves, twin bosses, the arena portal and eight monster traits
-(Fast, Armored, Explosive, Vampiric, Giant, Regenerating, Fiery and Unstoppable, with a Horde
-curse for the first four) round it out.
+fallen fighters' gallery, Ragnarök waves, twin bosses, the arena portal and nine monster traits
+(Fast, Armored, Explosive, Vampiric, Giant, Regenerating, Fiery, Unstoppable and Vomiting, with a Horde
+curse for the first four and Vomiting) round it out.
 Everyone who plays needs the mod. The player-facing
 description lives in [ValhallaGauntlet/README.md](ValhallaGauntlet/README.md) (it doubles as
 the Thunderstore page).
@@ -46,6 +46,7 @@ ValhallaGauntlet/              the BepInEx plugin
     ArenaGate.cs               opens, shuts and locks the armory gate (lock patch on Door.Interact)
     ForgeCompanions.cs         run-only tame animals: persist between waves, heal and come back from death each break, released by their buyer (Shift+E twice), clean up at run end
     GauntletSpawner.cs         spawns wave creatures in the pens and keeps them arena creatures
+    FlightBoundary.cs          the curved boundary that keeps wave flyers in the arena
     RunHost.cs                 whose game runs the run: the host's, or on a dedicated server the leader's; the server's leader, roster and hand-off RPCs
     GauntletPlayers.cs         players as the host sees them; message, move and join/leave run RPCs; instant moves, stuck-teleport fix
     RunSnapshot.cs             every player's side of a run: puts gear and skills aside, gives them back, raises skills each wave, tags tombstones and drops

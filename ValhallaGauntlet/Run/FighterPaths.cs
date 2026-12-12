@@ -36,9 +36,9 @@ namespace ValhallaGauntlet.Run
         /// <summary>What the path brings, for its card.</summary>
         public static string Blurb(FighterPath path) => path switch
         {
-            FighterPath.Warrior => "Steel and shields: each biome's heaviest armor, its melee weapons and a shield or two. " +
+            FighterPath.Warrior => "Steel and shields: heavy armor, melee weapons, shields and a backup bow with half the arrows. " +
                                    "Perks of blade and brawn come up more often.",
-            FighterPath.Archer => "Each biome's bow, a knife or spear, lighter armor, and arrows in your wardrobe every wave. " +
+            FighterPath.Archer => "Each biome's bow, a knife, lighter armor, and arrows in your wardrobe every wave. " +
                                   "Perks of the hunt come up more often.",
             FighterPath.Mage => "A staff from the first wave (fire, frost or poison, a new one each biome), robes, and eitr " +
                                 "food in your wardrobe every wave. Magic perks come up more often.",

@@ -64,6 +64,7 @@ namespace ValhallaGauntlet.Run
         SpellSaver,
         IronHide,
         ArcaneReserve,
+        SplitCast,
     }
 
     /// <summary>How rare a perk is. The rarer ones are offered less often, and change how you fight.</summary>
@@ -170,6 +171,11 @@ namespace ValhallaGauntlet.Run
         /// <summary>Splitting Shot: extra arrows per step, one either side.</summary>
         public const int SplitArrows = 2;
 
+        /// <summary>Split Cast: aim halfway between two shots at rank I, down the middle at rank II.</summary>
+        public const float SplitCastDamage = 0.75f;
+        public const float SplitAngle = 6f;
+        public static float CastAngle(int rank, int index) => (index - rank * 0.5f) * SplitAngle;
+
         /// <summary>Jotunn's Blood: how much bigger, the health and reach that come with it, and how much slower.</summary>
         public const float GiantScale = 0.30f;
         public const float GiantHealth = 50f;
@@ -177,10 +183,10 @@ namespace ValhallaGauntlet.Run
         public const float GiantSlow = 0.08f;
 
         /// <summary>Loki's Trick: the chance a hit turns a monster, and for how long.</summary>
-        public const float LokiChance = 0.02f;
+        public const float LokiChance = 0.05f;
         public const float LokiSeconds = 10f;
         public const float ControlCooldown = 30f;
-        public const float PolymorphChance = 0.02f;
+        public const float PolymorphChance = 0.05f;
         public const float PolymorphSeconds = 10f;
         public const float LuckWeight = 0.10f;
         public const int AllSkills = 10;
@@ -226,6 +232,7 @@ namespace ValhallaGauntlet.Run
             Perk.ValkyrieWings => "Valkyrie Wings",
             Perk.CorpseBlast => "Corpse Blast",
             Perk.SplittingShot => "Splitting Shot",
+            Perk.SplitCast => "Split Cast",
             Perk.JotunnsBlood => "Jotunn's Blood",
             Perk.WolfPack => "Wolf Pack",
             Perk.LokisTrick => "Loki's Trick",
@@ -253,7 +260,7 @@ namespace ValhallaGauntlet.Run
             Perk.Frostbite or Perk.Venom or Perk.Firebrand or Perk.Thorns or Perk.Executioner or Perk.ShieldSlam or Perk.BattleCry
                 or Perk.Juggernaut or Perk.Quickdraw or Perk.ArcaneFlow
                 => PerkTier.Rare,
-            Perk.ChainLightning or Perk.Yeeter or Perk.ValkyrieWings or Perk.CorpseBlast or Perk.SplittingShot or Perk.JotunnsBlood or Perk.WolfPack
+            Perk.ChainLightning or Perk.Yeeter or Perk.ValkyrieWings or Perk.CorpseBlast or Perk.SplittingShot or Perk.SplitCast or Perk.JotunnsBlood or Perk.WolfPack
                 or Perk.Cleave or Perk.PinningShot or Perk.SoulSiphon
                 => PerkTier.Epic,
             Perk.LokisTrick or Perk.Undying or Perk.Polymorph => PerkTier.Legendary,
@@ -279,7 +286,7 @@ namespace ValhallaGauntlet.Run
             Perk.SpellSaver or Perk.ArcaneReserve => 4,
             Perk.IronHide => 4,
             Perk.ValkyrieWings => 2,
-            Perk.SplittingShot => 2,
+            Perk.SplittingShot or Perk.SplitCast => 2,
             Perk.JotunnsBlood => 1,
             Perk.WolfPack => 2,
             Perk.Undying => 2,
@@ -307,13 +314,13 @@ namespace ValhallaGauntlet.Run
             Perk.Featherweight or Perk.FleetFooted or Perk.Venom or Perk.ValkyrieWings or Perk.SplittingShot or
                 Perk.Deadeye or Perk.Quickdraw or Perk.PinningShot => FighterPath.Archer,
             Perk.EitrWell or Perk.Frostbite or Perk.Firebrand or Perk.ChainLightning or Perk.CorpseBlast or Perk.LokisTrick or
-                Perk.Spellweaver or Perk.ArcaneFlow or Perk.SoulSiphon or
+                Perk.Spellweaver or Perk.ArcaneFlow or Perk.SoulSiphon or Perk.SplitCast or
                 Perk.Polymorph or Perk.SpellSaver or Perk.ArcaneReserve => FighterPath.Mage,
             _ => null,
         };
 
         /// <summary>A path's very own perk, no use to anyone else: offered only on that path (or to someone with none yet).</summary>
-        public static bool PathOnly(Perk perk) => perk >= Perk.Bulwark && perk <= Perk.SoulSiphon;
+        public static bool PathOnly(Perk perk) => perk == Perk.SplitCast || (perk >= Perk.Bulwark && perk <= Perk.SoulSiphon);
 
         /// <summary>Whether the perk can be offered in <paramref name="tier"/> to a fighter on <paramref name="path"/>.</summary>
         public static bool OfferedTo(Perk perk, int tier, int path) =>
@@ -355,6 +362,7 @@ namespace ValhallaGauntlet.Run
             Perk.ValkyrieWings => steps == 1 ? "jump once more in the air" : $"jump {steps} more times in the air",
             Perk.CorpseBlast => $"monsters you kill explode, dealing {Percent(CorpseBlastShare * steps)} of their health " +
                                 $"to monsters within {CorpseBlastRadius:0} m",
+            Perk.SplitCast => $"elemental staff shots split into {1 + steps} at {Percent(SplitCastDamage)} damage each",
             Perk.SplittingShot => $"your arrows and bolts split into {1 + SplitArrows * steps}",
             Perk.JotunnsBlood => $"grow {Percent(GiantScale * steps)} bigger: +{GiantHealth * steps:0} health and " +
                                  $"{Percent(GiantReach * steps)} more reach, but {Percent(GiantSlow * steps)} slower",

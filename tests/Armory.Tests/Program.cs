@@ -1,4 +1,6 @@
 using System.Reflection;
+using ValhallaGauntlet.Run;
+using Vector3 = UnityEngine.Vector3;
 using System.Runtime.Loader;
 using ValhallaGauntlet.Armory;
 
@@ -58,6 +60,8 @@ foreach (string pathName in new[] { "WarriorKit", "ArcherKit", "MageKit" })
     for (int tier = 0; tier < kits.Length; tier++)
     {
         string[] names = kits[tier].Select(s => s.Split('*')[0]).ToArray();
+        if (pathName == "WarriorKit") Check(names.Any(n => n.StartsWith("Bow")), "Warrior backup bow at tier " + tier);
+        if (pathName == "ArcherKit") Check(names.Any(n => n.StartsWith("Knife")), "Archer knife at tier " + tier);
         Check(names.Count(n => n.StartsWith("Armor") || n.StartsWith("Helmet") || robeNames.Contains(n)) >= 3,
             pathName + " has chest, legs and head gear at tier " + tier);
     }
@@ -68,6 +72,10 @@ for (int tier = 0; tier < 5; tier++)
     Check(eitr[tier].Length > 0, "Mage eitr food exists before Mistlands");
 }
 Check(mage[5].Contains("ArmorMageChest") && !mage[5].Any(n => n.StartsWith("VG_")), "Mistlands uses real robes");
+int Supply(string path, int amount) => (int)catalog.GetMethod("ArrowCount")!.Invoke(null,
+    new object[] { Enum.Parse(Catalog("Run.FighterPath"), path), amount })!;
+Check(Supply("Warrior", 40) == 20 && Supply("Archer", 40) == 40 && Supply("Mage", 40) == 0, "Arrows per path");
+Check(Supply("Warrior", 0) == 0 && Supply("Warrior", 1) == 1 && Supply("Warrior", 41) == 21, "Disabled and odd arrow supplies");
 string[] arrows = (string[])Field(catalog, "Arrows");
 Check(arrows.Length == 8 && arrows.All(n => !string.IsNullOrWhiteSpace(n)), "Archer ammo covers every biome");
 Type planner = Catalog("Waves.WavePlanner");
@@ -77,4 +85,36 @@ Check(wave10 == 3 && eitr[wave10].Length >= 2, "Wave 10 provides two different m
 Check(robeNames.All(n => mage[wave10].Contains(n + "*4")), "Wave 10 provides four-star apprentice robes");
 Check((float)Field(robe, "BaseArmor") + 4 * (float)Field(robe, "ArmorPerQuality") == 10f, "Plains robes have 10 armor per piece");
 Check(Math.Abs(3 * (float)Field(robe, "EitrRegen") - 0.15f) < 0.001f, "Full apprentice set has 15% eitr regen");
+// Test the same boundary calculations used by the local physics owner without starting the game.
+foreach (bool boss in new[] { false, true })
+{
+    float radius = boss ? 22f : 27.5f;
+    var pos = new Vector3(0, 30, 0);
+    var vel = new Vector3(2, 1, 0);
+    Check(!FlightBoundary.Constrain(29, 12, boss, ref pos, ref vel), "Room to fly below the crown");
+    pos.y = 37;
+    Check(FlightBoundary.Constrain(29, 12, boss, ref pos, ref vel) && pos.y == 32 && vel.y < 0 && vel.x == 2,
+        "Ceiling redirects upward motion and preserves sideways travel");
+    pos = new Vector3(35, 7, 0);
+    vel = new Vector3(4, -1, 3);
+    Check(FlightBoundary.Constrain(29, 12, boss, ref pos, ref vel) && Math.Abs(pos.x - radius) < 0.001f &&
+        pos.y == 7 && vel.x < 0 && vel.y == -1 && vel.z == 3, "Wall handles flyers and leaves room for bosses");
+    pos = new Vector3(21, 30, 16);
+    vel = pos;
+    Check(FlightBoundary.Constrain(29, 12, boss, ref pos, ref vel) &&
+        (pos.x * pos.x + pos.z * pos.z) / (radius * radius) + MathF.Pow((pos.y - 12) / 20, 2) <= 1.00001f,
+        "Diagonal escape projects back onto the dome");
+}
+// Opposite sides, one past the old 12 m lookup margin and one finishing a landing.
+foreach (float side in new[] { -1f, 1f })
+{
+    var p = new Vector3(side * (side < 0 ? 52 : 31), side < 0 ? 20 : 0.5f, 0);
+    var v = new Vector3(side * 10, -1, 0);
+    Check(FlightBoundary.Escaped(29, 12, p), "Host recognizes escape on either side");
+    Check(FlightBoundary.Constrain(29, 12, true, ref p, ref v) && side * p.x > 0 &&
+        Math.Abs(p.x) <= 22.001f && side * v.x < 0, "Each Moder returns on her own side");
+    Check(!FlightBoundary.Escaped(29, 12, p), "Corrected twin needs no host rescue");
+}
+Check(FlightBoundary.Escaped(29, 12, new Vector3(0, 35, 0)), "Vertical escape needs rescue");
+Check(!FlightBoundary.Escaped(29, 12, new Vector3(0, 32, 0)), "Crown remains reachable");
 System.Console.WriteLine($"PASS: {checks} armory checks (real inventory packing, all path catalogs and wave 10).");

@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.3.1 (Moder and longer breaks)
+
+- Each Moder stays bound to the arena through takeoff and landing, with more room between her
+  and the walls. If one gets out, the run leader brings that same dragon back with her health intact.
+- Opening preparation and breaks between waves default to 120 seconds. The ready bell still
+  shortens the countdown to five seconds. Existing configurations keep their saved timings.
+
+## 1.3.0 (Arena playtest)
+
+- Warriors get a backup bow and half the archer's arrows each wave. Archers get a knife in every biome.
+- Split Cast is a mage-only Epic. Elemental shots split into two, then three at 75% damage each.
+- Loki's Trick and Polymorph now roll 5% per rank on eligible hits, up to 15%.
+- Vomiting monsters spit Growth tar. Use `arena curse vomiting` to try Vomiting Horde.
+- An invisible dome keeps flying monsters inside existing arenas. The perching warning is gone
+  and the penalty skips Valkyrie flight.
+- Berserk Shout and Ginnungagap mark enemies for five seconds. Berserker, Skjaldborg,
+  Gjallarhorn, Gleipnir, Mana Hoarder, Surtr's Ring and Rune of Unbinding last longer.
+  Skjaldborg and Surtr's Ring reach farther. Call of the Einherjar brings four allies for
+  25 seconds. Hel's Bargain costs 30% health and grants eight seconds of protection.
+  Loki's Dice backfires one time in ten for six seconds.
+- The new perk and curse require 1.3.x on all peers, including dedicated servers.
+
 ## 1.2.1 (Companion stars, releasing companions, fighting moose)
 
 - The black forge sells a companion star for 10 coins: one more star, up to two, for your

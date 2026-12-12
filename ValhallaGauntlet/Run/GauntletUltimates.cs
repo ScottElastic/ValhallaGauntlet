@@ -41,12 +41,13 @@ namespace ValhallaGauntlet.Run
         public const int None = -1;
 
         /// <summary>Berserker: how long, and the share of the fighter's most health that comes back every second.</summary>
-        public const float BerserkerSeconds = 10f;
+        public const float BerserkerSeconds = 14f;
         public const float BerserkerRegen = 0.05f;
 
         /// <summary>Berserk Shout: how far short of the wall the monsters land, and how high they fly.</summary>
         public const float ShoutWallGap = 2.5f;
         public const float ShoutLift = 7f;
+        public const float FlingMarkSeconds = 5f;
 
         /// <summary>Berserk Shout: how hard a boss is shoved instead (bosses don't fly).</summary>
         public const float ShoutBossPush = 120f;
@@ -56,13 +57,13 @@ namespace ValhallaGauntlet.Run
         public const float BossFreezeSeconds = 2.5f;
 
         /// <summary>Skjaldborg: who's inside the shield wall, how much less damage they take, and for how long.</summary>
-        public const float ShieldRange = 10f;
+        public const float ShieldRange = 15f;
         public const float ShieldBlock = 0.75f;
-        public const float ShieldSeconds = 8f;
+        public const float ShieldSeconds = 12f;
 
         /// <summary>Hel's Bargain: the share of their health it costs the one who strikes it, and how long the one brought back can't be hurt.</summary>
-        public const float HelPrice = 0.5f;
-        public const float HelGraceSeconds = 5f;
+        public const float HelPrice = 0.30f;
+        public const float HelGraceSeconds = 8f;
 
         /// <summary>Thor's Wrath: strikes on every monster, a second apart, each a share of its most health as lightning (less on bosses).</summary>
         public const int ThorStrikes = 3;
@@ -75,7 +76,7 @@ namespace ValhallaGauntlet.Run
         public const float VoidScatter = 1.5f;
 
         /// <summary>Gleipnir: how long the biggest monster is bound.</summary>
-        public const float BindSeconds = 8f;
+        public const float BindSeconds = 12f;
 
         /// <summary>Huginn's Mark: how many monsters, for how long, and how much more damage they take (bosses less).</summary>
         public const int MarkCount = 3;
@@ -84,11 +85,11 @@ namespace ValhallaGauntlet.Run
         public const float MarkBossDamage = 0.5f;
 
         /// <summary>Gjallarhorn: how long every fighter goes berserk.</summary>
-        public const float HornSeconds = 6f;
+        public const float HornSeconds = 9f;
 
         /// <summary>Call of the Einherjar: how many come, and for how long.</summary>
-        public const int EinherjarCount = 3;
-        public const float EinherjarSeconds = 20f;
+        public const int EinherjarCount = 4;
+        public const float EinherjarSeconds = 25f;
 
         /// <summary>TrollHeim: how long, how big, how much harder the fighter hits, and the shockwave round each hit.</summary>
         public const float TrollSeconds = 10f;
@@ -97,24 +98,24 @@ namespace ValhallaGauntlet.Run
         public const float TrollQuakeRadius = 3f;
 
         /// <summary>Mana Hoarder: how long eitr is endless.</summary>
-        public const float ManaSeconds = 10f;
+        public const float ManaSeconds = 16f;
 
         /// <summary>Valkyrie: how long the flight lasts, and how high over the arena floor it goes.</summary>
         public const float ValkyrieSeconds = 20f;
         public const float ValkyrieCeiling = 12f;
 
         /// <summary>Surtr's Ring: how long, how far round the fighter, and each second's fire, as a share of a monster's most health (less on bosses).</summary>
-        public const float SurtrSeconds = 10f;
-        public const float SurtrRadius = 8f;
+        public const float SurtrSeconds = 12f;
+        public const float SurtrRadius = 10f;
         public const float SurtrShare = 0.04f;
         public const float SurtrBossShare = 0.01f;
 
         /// <summary>Rune of Unbinding: how long the curses and traps are lifted.</summary>
-        public const float UnbindSeconds = 20f;
+        public const float UnbindSeconds = 30f;
 
         /// <summary>Loki's Dice: one roll in this many turns on the fighter, with a curse on them alone for a while.</summary>
-        public const int DiceBackfire = 6;
-        public const float HexSeconds = 10f;
+        public const int DiceBackfire = 10;
+        public const float HexSeconds = 6f;
 
         public static readonly Ultimate[] All = (Ultimate[])Enum.GetValues(typeof(Ultimate));
 
@@ -149,7 +150,7 @@ namespace ValhallaGauntlet.Run
         {
             Ultimate.Berserker => $"for {BerserkerSeconds:0} s your stamina never runs out and you heal " +
                                   $"{Percent(BerserkerRegen)} of your health every second",
-            Ultimate.BerserkShout => "a roar that flings every monster in the arena to its walls (bosses are shoved back)",
+            Ultimate.BerserkShout => $"fling monsters to the walls (shove bosses) and mark them for {FlingMarkSeconds:0} s of extra damage",
             Ultimate.Fimbulwinter => $"every monster in the arena freezes solid for {FreezeSeconds:0} s (bosses for {BossFreezeSeconds:0.#} s)",
             Ultimate.Skjaldborg => $"a shield wall: you and every fighter within {ShieldRange:0} m take {Percent(ShieldBlock)} less damage " +
                                    $"for {ShieldSeconds:0} s",
@@ -157,7 +158,7 @@ namespace ValhallaGauntlet.Run
                                     $"to grab their gear. Hel takes {Percent(HelPrice)} of your health for it",
             Ultimate.ThorsWrath => $"lightning strikes every monster in the arena {ThorStrikes} times, each for {Percent(ThorShare)} " +
                                    $"of its health ({Percent(ThorBossShare)} on bosses)",
-            Ultimate.Ginnungagap => "the void pulls every monster in the arena into a heap in front of you (bosses are dragged closer)",
+            Ultimate.Ginnungagap => $"pull monsters into a heap (drag bosses closer) and mark them for {FlingMarkSeconds:0} s of extra damage",
             Ultimate.Gleipnir => $"the biggest monster in the arena, boss or not, is bound in chains for {BindSeconds:0} s: " +
                                  "it can't move or attack",
             Ultimate.HuginnsMark => $"Odin's ravens mark the {MarkCount} toughest monsters: they take {Percent(MarkDamage)} more damage " +

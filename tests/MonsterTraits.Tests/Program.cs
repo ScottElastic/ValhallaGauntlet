@@ -17,8 +17,10 @@ Check((int)Curse.FloorIsLava == 15 && (int)Curse.FastHorde == 16 && (int)Curse.V
     "Existing curse network numbers stay fixed, four Horde curses and Polymorph append");
 Check((int)MonsterTrait.Fast == 1 && (int)MonsterTrait.Vampiric == 8 && (int)MonsterTrait.Giant == 16 &&
       (int)MonsterTrait.Regenerating == 32 && (int)MonsterTrait.Fiery == 64 && (int)MonsterTrait.Unstoppable == 128 &&
-      (int)MonsterTraits.All == 255 && MonsterTraits.Kinds.Length == 8, "Trait bits are fixed; new traits append");
+      (int)MonsterTrait.Vomiting == 256 && (int)MonsterTraits.All == 511 && MonsterTraits.Kinds.Length == 9, "Trait bits are fixed; new traits append");
 const MonsterTrait HordeTraits = MonsterTrait.Fast | MonsterTrait.Armored | MonsterTrait.Explosive | MonsterTrait.Vampiric;
+Check((int)Curse.SeeingStars == 21 && (int)Curse.VomitingHorde == 22 &&
+    CurseTraits.From(new[] { Curse.VomitingHorde }) == MonsterTrait.Vomiting, "Vomiting Horde appends and forces tar");
 var horde = new[] { Curse.FastHorde, Curse.ArmoredHorde, Curse.ExplosiveHorde, Curse.VampiricHorde };
 for (int i = 0; i < horde.Length; i++)
     Check(CurseTraits.From(new[] { horde[i] }) == MonsterTraits.Kinds[i], "Each Horde curse guarantees its corresponding trait");
@@ -26,7 +28,7 @@ Check(CurseTraits.From(horde.Concat(horde)) == HordeTraits, "Repeated curse mapp
 Check(CurseTraits.From(new[] { Curse.Vampire, Curse.GlassCannon, Curse.FloorIsLava }) == MonsterTrait.None,
     "Existing player Vampire and other curses do not grant monster traits");
 
-foreach (int forcedBits in Enumerable.Range(0, 16).Concat(new[] { 48, 127, 192, 255 }))
+foreach (int forcedBits in Enumerable.Range(0, 16).Concat(new[] { 48, 127, 192, 255, 256, 511 }))
 foreach (float chance in new[] { 0f, 0.2f, 1f })
 foreach (int wave in new[] { 1, 3, 4, 30 })
 foreach (int seed in Enumerable.Range(0, 100))
@@ -36,9 +38,9 @@ foreach (int seed in Enumerable.Range(0, 100))
     MonsterTrait result = MonsterTraits.Roll(wave, false, s, new Random(seed));
     Check((result & forced) == forced, "Curse guarantees survive random selection and first-wave gates");
     Check((result & ~MonsterTraits.All) == 0, "No unknown trait bits");
-    Check(Bits(result) >= Bits(forced) && Bits(result) <= Math.Min(8, Bits(forced) + 1), "At most one random extra, no stacking duplicate");
+    Check(Bits(result) >= Bits(forced) && Bits(result) <= Math.Min(MonsterTraits.Kinds.Length, Bits(forced) + 1), "At most one random extra, no stacking duplicate");
     if (wave < 4 || chance == 0) Check(result == forced, "Disabled/early random traits still allow curses only");
-    if (wave >= 4 && chance == 1) Check(Bits(result) == Math.Min(8, Bits(forced) + 1), "Guaranteed random draw adds a distinct available trait");
+    if (wave >= 4 && chance == 1) Check(Bits(result) == Math.Min(MonsterTraits.Kinds.Length, Bits(forced) + 1), "Guaranteed random draw adds a distinct available trait");
     Check(MonsterTraits.Roll(wave, true, s, new Random(seed)) == MonsterTrait.None, "Bosses including twins are always exempt");
 }
 
@@ -109,5 +111,5 @@ for (int seed = 0; seed < 5000; seed++)
     distribution[trait]++;
     rolled++;
 }
-Check(rolled > 850 && rolled < 1150 && distribution.Values.All(n => n > 70 && n < 190), "Default 20% odds on the first trait wave, and all eight traits occur");
+Check(rolled > 850 && rolled < 1150 && distribution.Values.All(n => n > 70 && n < 190), "Default 20% odds on the first trait wave, and all nine traits occur");
 Console.WriteLine($"Monster traits: {checks} assertions passed across {plans} wave-plan comparisons; {rolled}/5000 random rolls gained a trait.");

@@ -170,9 +170,11 @@ namespace ValhallaGauntlet.Run
             /// goes with it, but the wave doesn't wait for it and its death isn't a kill.
             /// </summary>
             public bool Joined => Order == null;
+            public bool Moder => Order != null && Order.Boss && Order.Creature.Prefab == "Dragon";
 
             public float OwnerlessSeconds;
             public float OutsideSeconds;
+            public float NextSpit;
         }
 
         private readonly List<Fighter> fighters = new List<Fighter>();
@@ -1857,7 +1859,9 @@ namespace ValhallaGauntlet.Run
                 Character character = GauntletSpawner.Spawn(order, position, runId);
                 if (!character) continue;
 
-                mobs.Add(new Mob { Id = character.m_nview.GetZDO().m_uid, Order = order });
+                var mob = new Mob { Id = character.m_nview.GetZDO().m_uid, Order = order };
+                if (mob.Moder) GauntletSpawner.BindModer(character.m_nview.GetZDO(), site);
+                mobs.Add(mob);
                 if ((order.Traits & MonsterTrait.Explosive) != 0)
                     explosiveSources[character.GetZDOID()] = order;
                 if (order.Boss && announcedBosses.Add(order.BossIndex))
@@ -1952,7 +1956,7 @@ namespace ValhallaGauntlet.Run
             {
                 Station = f.Station,
                 Gear = gear,
-                Arrows = path == FighterPath.Archer,
+                Arrows = ArmoryCatalog.ArrowCount(path, GauntletConfig.Arrows.Value),
                 EitrFood = path == FighterPath.Mage,
             };
         }
@@ -2152,6 +2156,30 @@ namespace ValhallaGauntlet.Run
             Announce($"Nobody's in the arena! {names}, get back in: the gauntlet ends in {Mathf.CeilToInt(left)} seconds.");
         }
 
+        // Last resort after two consecutive out-of-bounds reports. Move the same boss,
+        // preserving both her health and her identity in a twin wave.
+        private void RecoverModer(Mob mob, ZDO zdo)
+        {
+            Vector3 start = zdo.GetPosition();
+            Vector3 offset = start - site.Center;
+            offset.y = 0f;
+            Vector3 direction = offset.sqrMagnitude > 0.01f ? offset.normalized :
+                (mob.Order.BossIndex == 0 ? Vector3.right : Vector3.left);
+            Vector3 safe = site.Center + direction * (FlightBoundary.Radius(site.Layout.Apothem, true) * 0.8f);
+            safe.y += Mathf.Clamp(start.y - site.Center.y, 0.5f, site.Layout.WallHeight);
+            ZNetView view = ZNetScene.instance.FindInstance(zdo);
+            if (view && view.IsValid())
+            {
+                if (!view.IsOwner()) view.ClaimOwnership();
+                view.transform.position = safe;
+                Rigidbody body = view.GetComponent<Rigidbody>();
+                if (body) { body.position = safe; body.linearVelocity = Vector3.zero; }
+            }
+            else zdo.SetOwner(ZDOMan.GetSessionID());
+            zdo.SetPosition(safe);
+            Jotunn.Logger.LogInfo($"Wave {Wave}: returned Moder {mob.Order.BossIndex + 1} of {mob.Order.BossCount} from {start} to {safe}.");
+        }
+
         /// <summary>
         /// Counts kills, sends runaways and frozen creatures back to the pens, and keeps the rest
         /// hunting. Only the wave's own creatures count as kills: the Elder's roots die on their own.
@@ -2170,7 +2198,17 @@ namespace ValhallaGauntlet.Run
                     continue;
                 }
 
-                mob.OutsideSeconds = site.Contains(zdo.GetPosition(), LeashMargin) ? 0f : mob.OutsideSeconds + MaintenanceInterval;
+                bool outside = mob.Moder
+                    ? FlightBoundary.Escaped(site.Layout.Apothem, site.Layout.WallHeight, zdo.GetPosition() - site.Center)
+                    : !site.Contains(zdo.GetPosition(), LeashMargin);
+                mob.OutsideSeconds = outside ? mob.OutsideSeconds + MaintenanceInterval : 0f;
+                if (mob.Moder && mob.OutsideSeconds >= 2f && !zdo.GetBool(ZDOVars.s_dead) &&
+                    zdo.GetFloat(ZDOVars.s_health, 1f) > 0f)
+                {
+                    RecoverModer(mob, zdo);
+                    mob.OutsideSeconds = mob.OwnerlessSeconds = 0f;
+                    continue;
+                }
                 mob.OwnerlessSeconds = zdo.HasOwner() ? 0f : mob.OwnerlessSeconds + MaintenanceInterval;
                 if (mob.OutsideSeconds >= OutsideSeconds || mob.OwnerlessSeconds >= StuckSeconds)
                 {
@@ -2182,7 +2220,10 @@ namespace ValhallaGauntlet.Run
                 }
 
                 ZNetView view = ZNetScene.instance.FindInstance(zdo);
-                if (view && view.IsValid() && view.IsOwner()) GauntletSpawner.MakeHostile(view.GetComponent<Character>());
+                if (!view || !view.IsValid()) continue;
+                Character creature = view.GetComponent<Character>();
+                if (view.IsOwner()) GauntletSpawner.MakeHostile(creature);
+                if (!mob.Joined && (mob.Order.Traits & MonsterTrait.Vomiting) != 0) TrySpit(mob, creature);
             }
 
             if (Phase == RunPhase.Spawning || Phase == RunPhase.Fighting) AdoptStrays();

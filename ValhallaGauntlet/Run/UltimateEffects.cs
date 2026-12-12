@@ -17,7 +17,7 @@ namespace ValhallaGauntlet.Run
         /// <summary>Skjaldborg: much less damage for a while.</summary>
         Shield,
 
-        /// <summary>Hel's Bargain, for the one who struck it: half their health.</summary>
+        /// <summary>Hel's Bargain, for the one who struck it: a share of their health.</summary>
         HelsPrice,
 
         /// <summary>Hel's Bargain, for the one brought back: untouchable for a moment once they're back in the arena.</summary>
@@ -318,7 +318,7 @@ namespace ValhallaGauntlet.Run
                 case UltimateCall.HelsPrice:
                     if (player.IsDead()) return;
                     player.SetHealth(Mathf.Max(1f, player.GetHealth() * (1f - GauntletUltimates.HelPrice)));
-                    player.Message(MessageHud.MessageType.TopLeft, $"Hel takes her price for {from}: half your health.");
+                    player.Message(MessageHud.MessageType.TopLeft, $"Hel takes her price for {from}: {GauntletUltimates.HelPrice:P0} of your health.");
                     break;
 
                 case UltimateCall.HelsGift:

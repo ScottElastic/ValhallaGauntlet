@@ -60,7 +60,7 @@ namespace ValhallaGauntlet.Armory
         {
             public int Station;
             public List<string> Gear = new List<string>();
-            public bool Arrows;
+            public int Arrows;
             public bool EitrFood;
         }
 
@@ -104,9 +104,9 @@ namespace ValhallaGauntlet.Armory
                 if (order.Station < 0 || order.Station >= site.Layout.Stations) continue;
                 List<ItemDrop.ItemData> items = order.Gear.Select(MakeKitItem).Where(i => i != null).ToList();
 
-                if (order.Arrows && GauntletConfig.Arrows.Value > 0)
+                if (order.Arrows > 0)
                 {
-                    items.Add(MakeItem(ArmoryCatalog.Arrows[Mathf.Min(tier, ArmoryCatalog.Arrows.Length - 1)], GauntletConfig.Arrows.Value));
+                    items.Add(MakeItem(ArmoryCatalog.Arrows[Mathf.Min(tier, ArmoryCatalog.Arrows.Length - 1)], order.Arrows));
                 }
 
                 if (order.EitrFood)

@@ -15,6 +15,7 @@ namespace ValhallaGauntlet.Run
                     Curse.ArmoredHorde => MonsterTrait.Armored,
                     Curse.ExplosiveHorde => MonsterTrait.Explosive,
                     Curse.VampiricHorde => MonsterTrait.Vampiric,
+                    Curse.VomitingHorde => MonsterTrait.Vomiting,
                     _ => MonsterTrait.None,
                 };
             return result;

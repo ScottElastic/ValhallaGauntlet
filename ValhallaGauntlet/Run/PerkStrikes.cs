@@ -21,9 +21,6 @@ namespace ValhallaGauntlet.Run
         /// <summary>Asks the game that runs a creature to launch it: the hit's direction.</summary>
         public const string LaunchRpc = "ValhallaGauntlet_Launch";
 
-        /// <summary>Splitting Shot: degrees between arrows.</summary>
-        private const float SplitAngle = 6f;
-
         /// <summary>Yeeter: how fast a launched monster goes up and away, and the shove that comes with it.</summary>
         private const float LaunchUp = 9f;
         private const float LaunchAway = 5f;
@@ -225,20 +222,41 @@ namespace ValhallaGauntlet.Run
 
         // ---- Splitting Shot
 
-        /// <summary>An arrow or bolt this player shoots comes with more, fanned out either side.</summary>
+        /// <summary>Fan out local arrows, bolts and Split Cast projectiles once per shot.</summary>
         [HarmonyPatch(typeof(Projectile), nameof(Projectile.Setup))]
-        private static class SplitArrows
+        private static class SplitShots
         {
             private static bool splitting;
 
-            private static void Postfix(Projectile __instance, Character owner, Vector3 velocity, float hitNoise, HitData hitData,
+            // Only staff projectiles, never their fragments. Leave shared attack data alone.
+            private static void Prefix(Projectile __instance, Character owner, ref Vector3 velocity, ref HitData hitData,
+                ItemDrop.ItemData item, out int __state)
+            {
+                __state = 0;
+                if (splitting || !owner || owner != Player.m_localPlayer || item?.m_shared == null ||
+                    item.m_shared.m_skillType != Skills.SkillType.ElementalMagic || hitData == null ||
+                    velocity.sqrMagnitude < 0.001f || !ZNetScene.instance) return;
+                int steps = Steps(Perk.SplitCast);
+                if (steps <= 0) return;
+                GameObject prefab = ZNetScene.instance.GetPrefab(Utils.GetPrefabName(__instance.gameObject));
+                if (!prefab || (prefab != item.m_shared.m_attack?.m_attackProjectile &&
+                    prefab != item.m_shared.m_secondaryAttack?.m_attackProjectile)) return;
+
+                __state = steps;
+                hitData = hitData.Clone();
+                hitData.m_damage.Modify(GauntletPerks.SplitCastDamage);
+                velocity = Quaternion.AngleAxis(GauntletPerks.CastAngle(steps, 0), Vector3.up) * velocity;
+            }
+
+            private static void Postfix(Projectile __instance, Character owner, Vector3 velocity, float hitNoise, HitData hitData, int __state,
                 ItemDrop.ItemData item, ItemDrop.ItemData ammo)
             {
                 if (splitting || !owner || owner != Player.m_localPlayer || item == null || !ZNetScene.instance) return;
                 Skills.SkillType skill = item.m_shared.m_skillType;
-                if (skill != Skills.SkillType.Bows && skill != Skills.SkillType.Crossbows) return;
-                int steps = Steps(Perk.SplittingShot);
-                if (steps <= 0) return;
+                bool magic = __state > 0;
+                if (!magic && skill != Skills.SkillType.Bows && skill != Skills.SkillType.Crossbows) return;
+                int extras = magic ? __state : Steps(Perk.SplittingShot) * GauntletPerks.SplitArrows;
+                if (extras <= 0) return;
 
                 GameObject prefab = ZNetScene.instance.GetPrefab(Utils.GetPrefabName(__instance.gameObject));
                 if (!prefab) return;
@@ -246,21 +264,21 @@ namespace ValhallaGauntlet.Run
                 splitting = true;
                 try
                 {
-                    for (int k = 1; k <= steps * GauntletPerks.SplitArrows / 2; k++)
+                    for (int i = 1; i <= extras; i++)
                     {
-                        for (int side = -1; side <= 1; side += 2)
+                        // Staff shots fan from left to right. Arrows retain their central shot and paired sides.
+                        float angle = magic
+                            ? GauntletPerks.CastAngle(__state, i) - GauntletPerks.CastAngle(__state, 0)
+                            : ((i + 1) / 2) * (i % 2 == 1 ? -1 : 1) * GauntletPerks.SplitAngle;
+                        Vector3 v = Quaternion.AngleAxis(angle, Vector3.up) * velocity;
+                        GameObject go = Object.Instantiate(prefab, __instance.transform.position, Quaternion.LookRotation(v));
+                        IProjectile projectile = go.GetComponent<IProjectile>();
+                        if (projectile == null)
                         {
-                            Vector3 v = Quaternion.AngleAxis(side * SplitAngle * k, Vector3.up) * velocity;
-                            GameObject go = Object.Instantiate(prefab, __instance.transform.position, Quaternion.LookRotation(v));
-                            IProjectile projectile = go.GetComponent<IProjectile>();
-                            if (projectile == null)
-                            {
-                                ZNetScene.instance.Destroy(go);
-                                continue;
-                            }
-
-                            projectile.Setup(owner, v, hitNoise, hitData?.Clone(), item, ammo);
+                            ZNetScene.instance.Destroy(go);
+                            continue;
                         }
+                        projectile.Setup(owner, v, hitNoise, hitData?.Clone(), item, ammo);
                     }
                 }
                 finally

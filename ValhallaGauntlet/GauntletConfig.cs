@@ -171,7 +171,7 @@ namespace ValhallaGauntlet
             const string traits = "14 - Monster traits";
             MonsterTraitChance = Synced(cfg, traits, "Chance", 0.2f, new AcceptableValueRange<float>(0f, 1f),
                 "Chance per non-boss wave monster of a random trait on FirstWave: Fast, Armored, Explosive, Vampiric, Giant, " +
-                "Regenerating, Fiery or Unstoppable. It climbs by ChancePerWave each wave after, up to MaxChance. " +
+                "Regenerating, Fiery, Unstoppable or Vomiting. It climbs by ChancePerWave each wave after, up to MaxChance. " +
                 "0 disables random traits; Horde curses can still guarantee traits. Summons and the Golden Fuling are exempt.");
             FirstMonsterTraitWave = Synced(cfg, traits, "FirstWave", 4, new AcceptableValueRange<int>(1, 100),
                 "First wave with random monster traits. Horde curses can grant traits earlier.");
@@ -242,9 +242,9 @@ namespace ValhallaGauntlet
                 "Share of a Normal wave's creatures that an Easy wave has. It comes in as many groups, so they're smaller.");
 
             const string timing = "3 - Timing";
-            FirstIntermission = Synced(cfg, timing, "FirstIntermission", 90f, new AcceptableValueRange<float>(5f, 600f),
+            FirstIntermission = Synced(cfg, timing, "FirstIntermission", 120f, new AcceptableValueRange<float>(5f, 600f),
                 "Seconds in the armory before wave 1.");
-            Intermission = Synced(cfg, timing, "Intermission", 90f, new AcceptableValueRange<float>(5f, 600f),
+            Intermission = Synced(cfg, timing, "Intermission", 120f, new AcceptableValueRange<float>(5f, 600f),
                 "Seconds between a cleared wave and the next.");
             GroupsPerWave = Synced(cfg, timing, "GroupsPerWave", 4, new AcceptableValueRange<int>(1, 20),
                 "A wave comes out of the pens in this many groups, one after another, rather than all at once. Bigger waves " +
@@ -278,7 +278,7 @@ namespace ValhallaGauntlet
                 "Resistance for Bonemass, Fire Resistance barley wine for Yagluth and Fader. It's always there before the " +
                 "boss's own wave. This is the chance of it before each of the two waves leading up to it.");
             Arrows = Synced(cfg, armory, "Arrows", 40, new AcceptableValueRange<int>(0, 100),
-                "Arrows in each archer's wardrobe every intermission, once the armory has handed out a bow.");
+                "Arrows in each archer's wardrobe every intermission. Warriors get half as many.");
             UpgradeCoins = Synced(cfg, armory, "UpgradeCoins", 5, new AcceptableValueRange<int>(0, 100),
                 "During a run, upgrading gear at the armory's stations costs coins instead of materials: this many for " +
                 "2 stars, twice as many for 3, three times for 4. Coins come from the Golden Fuling and the curse " +
@@ -365,7 +365,7 @@ namespace ValhallaGauntlet
             DoubleCurseChance = Synced(cfg, curses, "DoubleCurseChance", 0.33f, new AcceptableValueRange<float>(0f, 1f),
                 "Chance that a cursed wave gets a second curse on top of the first.");
             FirstHordeCurseWave = Synced(cfg, curses, "FirstHordeCurseWave", 7, new AcceptableValueRange<int>(1, 100),
-                "The first wave the curses on the horde (Fast, Armored, Explosive and Vampiric Horde, Seeing Stars) can be rolled " +
+                "The first wave the curses on the horde (Fast, Armored, Explosive, Vampiric and Vomiting Horde, Seeing Stars) can be rolled " +
                 "or offered in the vote. A wave gets one of them at most. 'arena curse' still adds any.");
             CurseVote = Synced(cfg, curses, "CurseVote", true, null,
                 "The curse challenge: between waves, one more curse is offered on top of the coming wave's own. The " +
@@ -441,7 +441,7 @@ namespace ValhallaGauntlet
             PathPerkWeight = Synced(cfg, perks, "PathPerkWeight", Run.GauntletPerks.DefaultPathWeight,
                 new AcceptableValueRange<float>(1f, 10f),
                 "How many times likelier a perk of your own path (warrior, archer or mage) is to come up than any " +
-                "other of its tier. Each path also has three perks of its own, offered only on that path. 1: no lean.");
+                "other of its tier. Each path also has perks of its own, offered only on that path. 1: no lean.");
             // Migrate original and first-playtest default odds once. Custom odds are retained.
             ConfigEntry<int> balance = cfg.Bind(perks, "RarityBalanceVersion", 0,
                 "Internal migration version for perk rarity defaults. Leave this value alone.");
@@ -529,7 +529,7 @@ namespace ValhallaGauntlet
             Curse.Polymorph => "every PolymorphEvery seconds, every fighter (bots too) turns into a neck, a chicken or a boar for " +
                                "PolymorphLength seconds. They can still run, but can't attack or block. The HUD counts down to it.",
             Curse.SeeingStars => "every wave monster has one more star than it would (a 2-star one has 3, past MaxStars). Bosses are exempt.",
-            Curse.FastHorde or Curse.ArmoredHorde or Curse.ExplosiveHorde or Curse.VampiricHorde => GauntletCurses.Blurb(curse) + ".",
+            Curse.FastHorde or Curse.ArmoredHorde or Curse.ExplosiveHorde or Curse.VampiricHorde or Curse.VomitingHorde => GauntletCurses.Blurb(curse) + ".",
             _ => "",
         };
 

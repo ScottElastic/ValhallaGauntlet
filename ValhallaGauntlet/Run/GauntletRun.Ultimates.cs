@@ -423,6 +423,7 @@ namespace ValhallaGauntlet.Run
                 if (away.sqrMagnitude < 0.01f) away = Vector3.forward;
                 Vector3 land = site.WallPoint(at, away.normalized, GauntletUltimates.ShoutWallGap);
                 ZRoutedRpc.instance.InvokeRoutedRPC(zdo.GetOwner(), zdo.m_uid, UltimateEffects.FlingRpc, land);
+                ZRoutedRpc.instance.InvokeRoutedRPC(zdo.GetOwner(), zdo.m_uid, UltimateEffects.MarkRpc, GauntletUltimates.FlingMarkSeconds);
                 n++;
             }
 
@@ -461,7 +462,7 @@ namespace ValhallaGauntlet.Run
         /// <summary>
         /// The player who fell first this wave, and is still watching from the gallery, is let go:
         /// their game respawns them, and <see cref="Revive"/> puts them back where they fell. It
-        /// costs the one who struck the bargain half their health. With nobody to bring back, it
+        /// costs the one who struck the bargain a share of their health. With nobody to bring back, it
         /// isn't spent.
         /// </summary>
         private bool HelsBargain(Fighter f, out string refused)
@@ -586,6 +587,7 @@ namespace ValhallaGauntlet.Run
                 Vector2 scatter = Random.insideUnitCircle * GauntletUltimates.VoidScatter;
                 Vector3 land = heap + new Vector3(scatter.x, 0f, scatter.y);
                 ZRoutedRpc.instance.InvokeRoutedRPC(zdo.GetOwner(), zdo.m_uid, UltimateEffects.FlingRpc, land);
+                ZRoutedRpc.instance.InvokeRoutedRPC(zdo.GetOwner(), zdo.m_uid, UltimateEffects.MarkRpc, GauntletUltimates.FlingMarkSeconds);
                 n++;
             }
 
@@ -884,7 +886,7 @@ namespace ValhallaGauntlet.Run
         private bool rolling;
 
         /// <summary>
-        /// Loki's Dice: one roll in six turns on the fighter (a curse on them alone). Otherwise
+        /// Loki's Dice: one roll in ten turns on the fighter (a curse on them alone). Otherwise
         /// every other ultimate that fits the run, in a random order, until one does something.
         /// </summary>
         private bool RollDice(Fighter f, out string refused)

@@ -25,11 +25,9 @@ namespace ValhallaGauntlet.Run
 
         private const float MinDamage = 5f;
         private const float Push = 40f;
-        private const float MessageEvery = 4f;
 
         private float perchedSince = -1f;
         private float nextPrick;
-        private float nextMessage;
         private float nextCheck;
 
         private void Update()
@@ -51,12 +49,6 @@ namespace ValhallaGauntlet.Run
                 nextPrick = Time.time + Grace;
             }
 
-            if (Time.time >= nextMessage)
-            {
-                nextMessage = Time.time + MessageEvery;
-                player.Message(MessageHud.MessageType.Center, "No perching during a wave! Get down and fight.");
-            }
-
             if (Time.time < nextPrick) return;
             nextPrick = Time.time + Interval;
             Prick(player, site);
@@ -65,7 +57,7 @@ namespace ValhallaGauntlet.Run
         /// <summary>The arena the player is perched up high in, during a wave, or null.</summary>
         private static ArenaSite Perched(Player player)
         {
-            if (!player || player.IsDead() || player.IsTeleporting() || player.IsAttached() || !player.IsOnGround()) return null;
+            if (!player || player.IsDead() || player.IsTeleporting() || player.IsAttached() || player.IsDebugFlying() || !player.IsOnGround()) return null;
 
             HudState hud = Ui.GauntletHud.Current;
             if (hud == null || (hud.Phase != RunPhase.Spawning && hud.Phase != RunPhase.Fighting) || hud.Paused) return null;

@@ -8,6 +8,7 @@
     <GameManaged>$(VALHEIM_INSTALL)/valheim_Data/Managed</GameManaged>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../ValhallaGauntlet/Run/FlightBoundary.cs" Link="FlightBoundary.cs" />
     <Compile Include="../../ValhallaGauntlet/Armory/WardrobePacking.cs" Link="WardrobePacking.cs" />
     <Reference Include="assembly_valheim"><HintPath>$(GameManaged)/assembly_valheim.dll</HintPath></Reference>
     <Reference Include="assembly_utils"><HintPath>$(GameManaged)/assembly_utils.dll</HintPath></Reference>
