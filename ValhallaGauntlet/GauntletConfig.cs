@@ -461,7 +461,7 @@ namespace ValhallaGauntlet
                 "to use once a wave in the fight with UltimateKey. Bots don't get one.");
             FirstUltimateWave = Synced(cfg, ultimates, "FirstWave", 10, new AcceptableValueRange<int>(1, 100),
                 "The first wave ultimates can be used in. They're chosen in the break before it; a run started at or past it " +
-                "chooses them at once.");
+                "chooses them at once. Every WavesPerTier waves after this, all ultimates gain a rank, up to rank 6.");
             UltimateKey = cfg.Bind(ultimates, "UltimateKey", new KeyboardShortcut(UnityEngine.KeyCode.R),
                 "Unleashes your ultimate, once a wave, in the fight. In the arena it takes the key over from the game " +
                 "(R normally puts your weapons away); anywhere else the key works as usual. Only your own game.");

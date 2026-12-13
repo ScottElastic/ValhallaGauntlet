@@ -22,6 +22,7 @@ namespace ValhallaGauntlet.Run
 
         // This game's model (TrapModels).
         public GameObject Model;
+        public LavaSurface Lava;
         public Transform Beam;
         public GameObject Fire;
         public Vector3 FireScale = Vector3.one;

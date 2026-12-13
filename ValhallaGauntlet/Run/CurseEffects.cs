@@ -143,6 +143,8 @@ namespace ValhallaGauntlet.Run
         private static Vector3 center;
         private static float heardAt = float.NegativeInfinity;
         private static ArenaSite site;
+        internal static ArenaSite LavaSite => site;
+        internal static Vector3 LavaCenter => center;
         private static float siteRetry;
 
         /// <summary>The weather this game forced, so only ours is undone.</summary>

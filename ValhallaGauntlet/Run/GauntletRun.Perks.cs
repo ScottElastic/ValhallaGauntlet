@@ -147,6 +147,7 @@ namespace ValhallaGauntlet.Run
             charmCooldown.TryStart(mob.Order, Time.time, GauntletPerks.ControlCooldown);
             charmed[id] = Time.time + GauntletPerks.LokiSeconds;
             SetTamed(zdo, true);
+            GauntletArt.Signal(id, GauntletArt.Cue.Charm, zdo.GetPosition());
             PerkFx.Broadcast(PerkFxKind.Charm, zdo.GetPosition() + Vector3.up);
             GameObject prefab = ZNetScene.instance ? ZNetScene.instance.GetPrefab(zdo.GetPrefab()) : null;
             Character c = prefab ? prefab.GetComponent<Character>() : null;

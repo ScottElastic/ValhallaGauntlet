@@ -38,6 +38,8 @@ namespace ValhallaGauntlet.Run
         private static int undyingWave;
         private static int undyingUsed;
         private static float untouchableUntil;
+        internal static int Charges => ArtState.Remaining(Steps(Perk.Undying), undyingUsed, undyingWave, wave);
+        internal static bool Saved => Time.time < untouchableUntil;
 
         private static int airJumps;
 

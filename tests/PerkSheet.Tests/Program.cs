@@ -95,13 +95,44 @@ Check(GauntletUltimates.All.Length == 17, "All ultimates available");
 foreach (var ult in GauntletUltimates.All)
 {
     Check(GauntletUltimates.TryParse(GauntletUltimates.Name(ult), out var chosen) && chosen == ult, "Ultimate names round trip");
-    Check(GauntletUltimates.Effect(ult).Length > 0, "Ultimate has a description");
+    Check(GauntletUltimates.Effect(ult, default).Length > 0, "Ultimate has a description");
 }
 Check(GauntletUltimates.FlingMarkSeconds < GauntletUltimates.MarkSeconds, "Dedicated mark lasts longer than displacement marks");
 Check(GauntletUltimates.BindSeconds > GauntletUltimates.FreezeSeconds, "Single-target binding outlasts mass freeze");
 Check(Enumerable.Range(0, 10).All(i => GauntletPerks.Tier((Perk)i) == PerkTier.Common), "The first ten (by network number) are the Commons");
 Check(GauntletPerks.Tier(Perk.Frostbite) == PerkTier.Rare && GauntletPerks.Tier(Perk.ChainLightning) == PerkTier.Epic &&
       GauntletPerks.Tier(Perk.Undying) == PerkTier.Legendary, "Tiers as planned");
+
+// Ranks follow the wave, including late starts, early test grants and custom pacing.
+UltimatePower Power(int wave) => new(wave, 10, 3);
+Check(Power(1).Rank == 1 && Power(9).Rank == 1, "No negative rank before the unlock");
+Check(new UltimatePower(8, 5, 4).Rank == 1 && new UltimatePower(9, 5, 4).Rank == 2, "Custom unlock and wave interval");
+Check(new UltimatePower(6, 1, 1).Rank == 6, "One wave per tier");
+Check(Power(int.MaxValue).Rank == UltimatePower.MaxRank, "Endless waves cap the upgrades");
+
+for (int rank = 1; rank <= UltimatePower.MaxRank; rank++)
+{
+    int wave = 10 + 3 * (rank - 1);
+    UltimatePower now = Power(wave);
+    Check(now.Rank == rank && Power(wave + 2).Rank == rank, $"Rank {rank} lasts three waves");
+    Check(now.EinherjarLevel == (rank == 1 ? 2 : 3), "Draugr stop at two stars");
+    Check(now.BossFreezeSeconds * 2 == now.FreezeSeconds && now.FreezeSeconds < GauntletUltimates.BindSeconds,
+        "Boss thaw and separation of chains and ice");
+    Check(now.FlingMarkSeconds < GauntletUltimates.MarkSeconds, "Ravens always outlast displacement marks");
+    if (rank == 1) continue;
+    UltimatePower before = Power(wave - 1);
+    foreach (var ult in GauntletUltimates.All)
+        Check(GauntletUltimates.Effect(ult, now) != GauntletUltimates.Effect(ult, before), $"{ult} shows its upgrade at rank {rank}");
+    Check(now.EinherjarHealth > before.EinherjarHealth && now.EinherjarDamage > before.EinherjarDamage,
+        "Draugr keep growing beyond the star cap");
+    Check(now.ThorShare > before.ThorShare && now.ThorBossShare > before.ThorBossShare && now.ThorShare > now.ThorBossShare,
+        "Lightning improves against both kinds of target");
+}
+var peak = Power(25);
+Check(peak.EinherjarHealth == 1900 && peak.EinherjarDamage == 3.75f && GauntletUltimates.EinherjarCount == 4, "Capped summons");
+Check(peak.DiceBackfire == 20 && peak.MarkCount == 8 && peak.SurtrRadius == 12f, "Utility caps");
+Check(peak.TrollSeconds == 12.5f && peak.HelGraceSeconds == 13f && peak.UnbindSeconds == 45f, "Protection caps");
+Check(peak.ThorBossShare * GauntletUltimates.ThorStrikes <= .15001f, "At most 15% raw boss lightning across three strikes");
 
 // Odds move from the first to the late ones by wave 20, and stay.
 float[] at1 = GauntletPerks.OddsFor(1, GauntletPerks.DefaultOdds, GauntletPerks.DefaultLateOdds);
@@ -262,5 +293,38 @@ Check(normalSheet.Steps(Perk.Lucky) == 0, "Luck is not shared with other players
 Check(baseOdds.SequenceEqual(GauntletPerks.DefaultOdds), "Rolling either player's offers preserves shared dice");
 luckSheet.Clear();
 Check(luckSheet.Steps(Perk.Lucky) == 0 && luckSheet.Steps(Perk.AllRounder) == 0, "Run end removes new perks");
+
+Check(ArtState.FriendlyBody(true, false, false, true, false), "Forge companion or Wolf Pack wolf");
+Check(ArtState.FriendlyBody(true, false, false, false, false), "Ally tag can arrive before the tame update");
+Check(!ArtState.FriendlyBody(false, false, false, true, false), "Leave ordinary pets alone");
+Check(!ArtState.FriendlyBody(false, true, true, true, false), "Leave unrelated creatures joining the wave alone");
+Check(!ArtState.FriendlyBody(true, false, false, true, true), "Keep Einherjar spectral");
+Check(ArtState.FriendlyBody(false, true, false, true, false) &&
+      !ArtState.FriendlyBody(false, true, false, false, false), "Loki's tint ends when the monster becomes hostile");
+
+// Run the same compact appearance encoding used by both ends of a multiplayer session.
+for (int bits = 0; bits < 64; bits++)
+foreach (float flight in new[] { -1f, 0, .1f, 2, 2.01f, 20 })
+foreach (int charges in new[] { 0, 1, 2 })
+{
+    bool Flag(int bit) => (bits & bit) != 0;
+    int look = ArtState.Pack(Flag(1),Flag(2),Flag(4),flight,Flag(8),Flag(16),charges);
+    Check(ArtState.Charges(look) == charges, "Each spare Undying rune survives concurrent buffs");
+    Check((look & 7) == (bits & 7), "Rage, shield and mana stack independently");
+    Check(((look & ArtState.Flight)!=0) == (flight>0), "Flight visibility");
+    Check(((look & ArtState.Shedding)!=0) == (flight>0 && flight<=2), "Feathers only during final two seconds");
+    Check(((look & ArtState.Horn)!=0) == (Flag(8)&&Flag(1)), "No horn after rage ends");
+    Check(((look & ArtState.Saved)!=0) == Flag(16), "Grace colour never consumes a charge");
+}
+Check(ArtState.Remaining(2,1,4,4)==1 && ArtState.Remaining(2,2,4,4)==0 &&
+      ArtState.Remaining(2,2,4,5)==2, "Wave changes restore both Undying runes");
+Check(ArtState.Strokes.Length == GauntletUltimates.All.Length, "Every roll and hex has a face");
+var faces = new HashSet<string>();
+foreach (string glyph in ArtState.Strokes)
+{
+    Check(glyph.Length % 2 == 0 && glyph.All(v=>v>='0' && v<='8'), "Valid rune endpoints");
+    string shape = string.Join(",",glyph.Chunk(2).Select(pair=>new string(pair.Order().ToArray())).Order());
+    Check(faces.Add(shape),"Dice results must have different shapes");
+}
 
 Console.WriteLine($"PASS: {assertions} perk sheet assertions; ordinary rare+ cards {ordinaryRare}/30000, max-luck {luckyRare}/30000");

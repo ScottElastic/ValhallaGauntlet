@@ -6,8 +6,10 @@
     <UseAppHost>false</UseAppHost>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../ValhallaGauntlet/Run/Art/ArtState.cs" Link="ArtState.cs" />
     <Compile Include="../../ValhallaGauntlet/Run/GauntletPerks.cs" Link="GauntletPerks.cs" />
     <Compile Include="../../ValhallaGauntlet/Run/FighterPaths.cs" Link="FighterPaths.cs" />
+    <Compile Include="../../ValhallaGauntlet/Run/UltimatePower.cs" Link="UltimatePower.cs" />
     <Compile Include="../../ValhallaGauntlet/Run/GauntletUltimates.cs" Link="GauntletUltimates.cs" />
     <Compile Include="../../ValhallaGauntlet/Run/PerkCooldown.cs" Link="PerkCooldown.cs" />
   </ItemGroup>

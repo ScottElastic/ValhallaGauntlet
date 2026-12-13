@@ -49,6 +49,11 @@ namespace ValhallaGauntlet.Run
     /// </summary>
     internal class UltimateEffects : MonoBehaviour
     {
+        internal static UltimatePower PowerAt(int wave) =>
+            new UltimatePower(wave, GauntletConfig.FirstUltimateWave.Value, GauntletConfig.WavesPerTier.Value);
+
+        internal static readonly int EinherjarDamageKey = "ValhallaGauntlet.EinherjarDamage".GetStableHashCode();
+
         /// <summary>The host tells a player what an ultimate does to them: what, and whose it was.</summary>
         public const string CallRpc = "ValhallaGauntlet_UltimateCall";
 
@@ -106,10 +111,15 @@ namespace ValhallaGauntlet.Run
         /// <summary>How often this game looks for monsters to freeze or thaw.</summary>
         private const float FrozenScan = 0.2f;
 
+        private static float hornUntil;
+        internal static int Appearance => ArtState.Pack(Raging, Shielded, Hoarding, flyUntil-Time.time,
+            Time.time < hornUntil, PerkEffects.Saved, PerkEffects.Charges);
+
         private static float rageUntil;
         private static float shieldUntil;
         private static float graceUntil;
         private static float giftUntil;
+        private static float giftGrace;
         private static float pendingUntil;
         private float regenAt;
         private float scanAt;
@@ -136,7 +146,7 @@ namespace ValhallaGauntlet.Run
         /// <summary>A new world session: nothing going on.</summary>
         public static void Reset()
         {
-            rageUntil = shieldUntil = graceUntil = giftUntil = pendingUntil = 0f;
+            hornUntil = rageUntil = shieldUntil = graceUntil = giftUntil = pendingUntil = 0f;
             trollUntil = manaUntil = flyUntil = softUntil = quakeAt = 0f;
             flySite = null;
             stilled.Clear();
@@ -188,6 +198,7 @@ namespace ValhallaGauntlet.Run
                 return why == null ? $"Unleashing {GauntletUltimates.NameOf(hud.Ultimate)}..." : why.Length > 0 ? why : "Not right now.";
             }
 
+            UltimatePower power = PowerAt(hud.Wave);
             var offer = hud.UltimateOffer.Where(GauntletUltimates.Valid).Select(u => (Ultimate)u).ToList();
             if (text.Length == 0)
             {
@@ -195,7 +206,7 @@ namespace ValhallaGauntlet.Run
                 {
                     var mine = (Ultimate)hud.Ultimate;
                     string state = hud.UltimateUsed ? "Used this wave: it's back next wave." : "Ready.";
-                    return $"Your ultimate: {GauntletUltimates.Name(mine)}: {GauntletUltimates.Effect(mine)}. {state} " +
+                    return $"{GauntletUltimates.Name(mine)} (rank {power.Rank}): {GauntletUltimates.Effect(mine, power)}. {state} " +
                            $"Press [{KeyName}] in the fight, once a wave.";
                 }
 
@@ -206,7 +217,7 @@ namespace ValhallaGauntlet.Run
                         : "Ultimates are off ('15 - Ultimates' in the config).";
                 }
 
-                IEnumerable<string> choices = offer.Select((u, i) => $"{i + 1}) {GauntletUltimates.Name(u)}: {GauntletUltimates.Effect(u)}");
+                IEnumerable<string> choices = offer.Select((u, i) => $"{i + 1}) {GauntletUltimates.Name(u)}: {GauntletUltimates.Effect(u, power)}");
                 return $"Choose your ultimate: {string.Join("; ", choices.ToArray())}. Pick with 'arena ult <1-{offer.Count}>' or the perk panel " +
                        $"([{PerkPanel.KeyName}]) between waves.";
             }
@@ -262,7 +273,7 @@ namespace ValhallaGauntlet.Run
             {
                 // Not in a run (any more): nothing carries on past it. A long loading screen on
                 // the way back from Hel can lose the HUD for a while, so that isn't the test.
-                rageUntil = shieldUntil = giftUntil = graceUntil = manaUntil = 0f;
+                hornUntil = rageUntil = shieldUntil = giftUntil = graceUntil = manaUntil = 0f;
                 if (trollUntil > 0f) EndTroll(player);
                 if (Flying) EndFlight(player, false);
             }
@@ -301,6 +312,7 @@ namespace ValhallaGauntlet.Run
                 case UltimateCall.Horn:
                     if (player.IsDead()) return;
                     if (seconds <= 0f) seconds = GauntletUltimates.BerserkerSeconds;
+                    if (call == UltimateCall.Horn) hornUntil = Time.time + seconds;
                     rageUntil = Mathf.Max(rageUntil, Time.time + seconds);
                     player.AddStamina(player.GetMaxStamina());
                     string cry = call == UltimateCall.Horn ? $"GJALLARHORN{whose}!" : "BERSERKER!";
@@ -322,6 +334,7 @@ namespace ValhallaGauntlet.Run
                     break;
 
                 case UltimateCall.HelsGift:
+                    giftGrace = seconds > 0f ? seconds : GauntletUltimates.HelGraceSeconds;
                     giftUntil = Time.time + GiftWaitSeconds;
                     break;
 
@@ -331,7 +344,7 @@ namespace ValhallaGauntlet.Run
                     trollUntil = Mathf.Max(trollUntil, Time.time + seconds);
                     SetTrollMark(player, seconds);
                     player.Message(MessageHud.MessageType.Center,
-                        $"TROLLHEIM! You're a troll for {seconds:0} seconds: nothing hurts you, and every hit knocks them flat.");
+                        $"TROLLHEIM! You're a troll for {seconds:0.#} seconds: nothing hurts you, and every hit knocks them flat.");
                     break;
 
                 case UltimateCall.Mana:
@@ -556,7 +569,7 @@ namespace ValhallaGauntlet.Run
             Vector3 at = player.transform.position;
             if (!KnownArenas.Near(at, 0f) || KnownArenas.InArmory(at)) return;
             giftUntil = 0f;
-            graceUntil = Time.time + GauntletUltimates.HelGraceSeconds;
+            graceUntil = Time.time + giftGrace;
             PerkFx.Broadcast(PerkFxKind.Undying, at);
         }
 
@@ -591,7 +604,11 @@ namespace ValhallaGauntlet.Run
             {
                 if (hit == null || !IsLocal(__instance) || __instance.IsDead()) return;
                 if (InGrace || Trolling) hit.m_damage.Modify(0f);
-                else if (Shielded) hit.m_damage.Modify(1f - GauntletUltimates.ShieldBlock);
+                else if (Shielded)
+                {
+                    GauntletArt.ShieldHit(__instance);
+                    hit.m_damage.Modify(1f - GauntletUltimates.ShieldBlock);
+                }
             }
         }
 
@@ -666,6 +683,7 @@ namespace ValhallaGauntlet.Run
             if (!Owned(c) || c.IsDead() || !ZNet.instance || seconds <= 0f) return;
             long until = Now() + (long)(seconds * 1000f);
             ZDO zdo = c.m_nview.GetZDO();
+            GauntletArt.Stamp(zdo, seconds >= GauntletUltimates.BindSeconds ? GauntletArt.ChainKey : GauntletArt.IceKey, seconds);
             if (zdo.GetLong(FrozenKey, 0L) < until) zdo.Set(FrozenKey, until);
             if (c.GetBaseAI() is BaseAI ai) ai.StopMoving();
         }
@@ -687,6 +705,23 @@ namespace ValhallaGauntlet.Run
             if (!c || c.IsPlayer() || !c.m_nview || !c.m_nview.IsValid() || !ZNet.instance) return false;
             long until = c.m_nview.GetZDO().GetLong(MarkedKey, 0L);
             return until > 0L && until > Now();
+        }
+
+        /// <summary>Apply the summon bonus once where the hit lands. Only the four summoned
+        /// draugr carry this value, and only monsters from their own run qualify.</summary>
+        [HarmonyPatch(typeof(Character), nameof(Character.RPC_Damage))]
+        private static class EinherjarStrike
+        {
+            private static void Prefix(Character __instance, HitData hit)
+            {
+                if (hit == null) return;
+                int run = GauntletSpawner.GetRunId(__instance);
+                if (run == 0) return;
+                Character attacker = hit.GetAttacker();
+                if (GauntletRun.AllyOf(attacker) != run) return;
+                float damage = attacker.m_nview.GetZDO().GetFloat(EinherjarDamageKey, 1f);
+                if (damage > 1f) hit.ApplyModifier(damage);
+            }
         }
 
         /// <summary>A marked monster takes more from every hit (on the game that runs it, where the hit lands).</summary>

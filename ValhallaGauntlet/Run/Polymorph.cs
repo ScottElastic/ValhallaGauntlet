@@ -293,7 +293,7 @@ namespace ValhallaGauntlet.Run
         /// Takes out everything but the looks and the animator: the creature's behaviour (its AI,
         /// its character), its physics, then its network parts, in that order, as each may need the next.
         /// </summary>
-        private static void Strip(GameObject root)
+        internal static void Strip(GameObject root)
         {
             DestroyAll(root, c => c is MonoBehaviour && !Network(c));
             DestroyAll(root, c => c is Joint);

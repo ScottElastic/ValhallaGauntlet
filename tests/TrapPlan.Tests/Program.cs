@@ -199,4 +199,57 @@ string said = TrapPlan.Announcement(7, described);
 Check(said.StartsWith("TRAPS on wave 7: 2 spike strips, a fire vent and a sweeping log (") && said.Contains("spike strips: stay off them") &&
       said.Contains("sweeping log: jump it"), "The announcement says what's coming and how to handle it");
 
+// The visual meshes have no colliders. Check the exact triangles used by the renderer.
+double Cross((float X, float Z) a, (float X, float Z) b, (float X, float Z) p) =>
+    (b.Z - a.Z) * (p.X - a.X) - (b.X - a.X) * (p.Z - a.Z);
+
+double Area(List<(float X, float Z)> vertices)
+{
+    double total = 0;
+    for (int i = 0; i < vertices.Count; i += 3)
+    {
+        double area = Cross(vertices[i], vertices[i + 1], vertices[i + 2]) / 2;
+        Check(area > 0, "Lava triangles face upward and have area");
+        total += area;
+    }
+    return total;
+}
+
+bool Covered(List<(float X, float Z)> vertices, (float X, float Z) p)
+{
+    for (int i = 0; i < vertices.Count; i += 3)
+    {
+        var a = vertices[i]; var b = vertices[i + 1]; var c = vertices[i + 2];
+        if (Cross(a, b, p) >= -.0001 && Cross(b, c, p) >= -.0001 && Cross(c, a, p) >= -.0001) return true;
+    }
+    return false;
+}
+
+var pool = LavaFootprint.Disc(TrapPlan.LavaRadius);
+Check(Math.Abs(Area(pool) / (Math.PI * TrapPlan.LavaRadius * TrapPlan.LavaRadius) - 1) < .004,
+    "Round trap coverage follows the existing damage radius");
+for (int angle = 0; angle < 360; angle++)
+{
+    double rad = angle * Math.PI / 180;
+    Check(Covered(pool, LavaFootprint.Radial(rad, TrapPlan.LavaRadius - .01f)), "No gaps inside a pool");
+    Check(!Covered(pool, LavaFootprint.Radial(rad, TrapPlan.LavaRadius + .01f)), "No molten edge outside the pool");
+}
+
+foreach (float apothem in new[] { 19.31f, 28.97f, 38.63f })
+{
+    var floor = LavaFootprint.Floor(apothem);
+    double expected = 8 * apothem * apothem * Math.Tan(Math.PI / 8) + 4 * 8 * 9 + 2;
+    Check(Math.Abs(Area(floor) - expected) < .01, "Octagon with four pens and gate threshold");
+    Check(Covered(floor, (0, apothem + .95f)), "Gate remains hot up to threshold");
+    for (int x = -12; x <= 12; x++)
+        Check(!Covered(floor, (x, apothem + 1.01f)), "No visible lava in the safe armory");
+    for (int side = 0; side < 8; side++)
+    {
+        double rad = side * Math.PI / 4;
+        Check(Covered(floor, LavaFootprint.Radial(rad, apothem - .05f)), "Lava reaches each wall");
+        Check(Covered(floor, LavaFootprint.Radial(rad, apothem + 8.9f)) == (side % 2 == 1), "Only diagonal pens extend");
+        Check(!Covered(floor, LavaFootprint.Radial(rad, apothem + 9.1f)), "Lava stops at the back wall");
+    }
+}
+
 Console.WriteLine($"PASS: {assertions} trap plan assertions");

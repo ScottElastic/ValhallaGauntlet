@@ -11,7 +11,7 @@ namespace ValhallaGauntlet.Run
         FireVent,
         Sweeper,
 
-        /// <summary>A pool of lava (the black forge's) on the arena floor: it burns whatever walks in.</summary>
+        /// <summary>A pool of lava on the arena floor: it burns whatever walks in.</summary>
         Lava,
     }
 

@@ -154,11 +154,11 @@ namespace ValhallaGauntlet.Ui
             if (!BuildUltimate()) return;
             ultimateRoot.SetActive(true);
             PositionUltimate();
-            string name = GauntletUltimates.NameOf(hud.Ultimate).ToUpperInvariant();
+            string name = $"{GauntletUltimates.NameOf(hud.Ultimate).ToUpperInvariant()}  ·  Rank {UltimateEffects.PowerAt(hud.Wave).Rank}";
             bool waveOn = hud.Phase == RunPhase.Spawning || hud.Phase == RunPhase.Fighting;
             if (!waveOn)
             {
-                ultimateText.text = $"Ultimate: {name}   ·   ready for the wave";
+                ultimateText.text = $"{name}   ·   ready for the wave";
                 ultimateText.color = Faint;
                 ultimateGlow.color = new Color(0f, 0f, 0f, 0.35f);
             }

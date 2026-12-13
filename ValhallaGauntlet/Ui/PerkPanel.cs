@@ -523,10 +523,11 @@ namespace ValhallaGauntlet.Ui
             shownOffer = hud.UltimateOfferId;
             shownPicks = hud.PerkPicks;
 
+            UltimatePower power = UltimateEffects.PowerAt(hud.Wave);
             string path = FighterPaths.Valid(hud.Path) ? $"the {FighterPaths.Name(hud.Path)}'s ultimates" : "the ultimates";
             Label(rect, titleFont, 42, UltimateColor, new Vector2(0f, -16f), new Vector2(-40f, 46f), "Choose your ULTIMATE");
             Label(rect, font, 20, GUIManager.Instance.ValheimBeige, new Vector2(0f, -66f), new Vector2(-40f, 28f),
-                $"Any of {path}: yours for the rest of the run. Once a wave, in the fight, press [{UltimateEffects.KeyName}].");
+                $"Choose from {path} at rank {power.Rank}. Press [{UltimateEffects.KeyName}] once per wave.");
 
             int count = UltimateCount(hud);
             bool small = count > Columns;
@@ -539,16 +540,16 @@ namespace ValhallaGauntlet.Ui
                 int inRow = Mathf.Min(Columns, count - row * Columns);
                 float x = (shown % Columns - (inRow - 1) / 2f) * (CardWidth + 20f);
                 float y = CardsTop + row * (height + RowGap);
-                UltimateCard(rect, font, (Ultimate)hud.UltimateOffer[slot], hud.UltimateOfferId, slot, x, y, small);
+                UltimateCard(rect, font, (Ultimate)hud.UltimateOffer[slot], power, hud.UltimateOfferId, slot, x, y, small);
                 shown++;
             }
 
             string after = hud.PerkPicks > 0 ? $" Then {GauntletPerks.Picks(hud.PerkPicks)} to spend." : "";
-            Footer(rect, font, UltimateCardsHeight(count), $"You only choose once, so choose well.{after}");
+            Footer(rect, font, UltimateCardsHeight(count), $"Your choice lasts all run and ranks up automatically to rank {UltimatePower.MaxRank}.{after}");
         }
 
         /// <summary>One ultimate's card, <paramref name="y"/> down from the panel's top. A small card leaves out its headings.</summary>
-        private void UltimateCard(RectTransform panel, Font font, Ultimate ultimate, int offerId, int slot, float x, float y, bool small)
+        private void UltimateCard(RectTransform panel, Font font, Ultimate ultimate, UltimatePower power, int offerId, int slot, float x, float y, bool small)
         {
             var go = new GameObject("Ultimate", typeof(RectTransform));
             var card = (RectTransform)go.transform;
@@ -573,7 +574,7 @@ namespace ValhallaGauntlet.Ui
             barImage.color = color;
             barImage.raycastTarget = false;
 
-            string effect = Capitalize(GauntletUltimates.Effect(ultimate)) + ".";
+            string effect = Capitalize(GauntletUltimates.Effect(ultimate, power)) + ".";
             if (small)
             {
                 Label(card, font, 23, color, new Vector2(0f, -10f), new Vector2(-16f, 32f), GauntletUltimates.Name(ultimate));

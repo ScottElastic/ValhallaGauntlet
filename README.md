@@ -4,7 +4,7 @@ An open-source Valheim mod: an arena survival mode. Players fight wave after wav
 in a walled octagon, sometimes chained together and sometimes under random curses (drunk, on
 ice...), restocking gear and food and getting Rested in the armory between waves.
 
-**Status: 1.3.1** (up to ten players, on a player-hosted world or a dedicated server, waves, bosses, warrior, archer and mage paths with their own gear and perks, bots, a wardrobe and obliterator for each player,
+**Status: 1.4.0** (up to ten players, on a player-hosted world or a dedicated server, waves, bosses, warrior, archer and mage paths with their own gear and perks, bots, a wardrobe and obliterator for each player,
 repair stations, gear and skills put aside for the run, death rules, harpooned waves whose chains
 knock monsters down, twenty-three wave curses, a break room to rest in, waves that come out in groups,
 Easy, Normal and Hard difficulty, an on-screen wave display and a score screen). A rune stone
@@ -60,14 +60,19 @@ ValhallaGauntlet/              the BepInEx plugin
     GauntletPerks.cs           the perks: names, tiers, steps and caps, the tier odds, and each player's picks and offer (PerkSheet); pure, no Unity
     PerkEffects.cs             every game's side of its player's perks: pools, stamina, speed, healing, damage taken, thorns, parries, Undying, air jumps, size
     PerkStrikes.cs             what perks add to a player's hits: harder hits, frost, poison and fire, chain lightning, launches, Loki's Trick, split arrows
+    Art/                       low-poly arena effects, troll disguise, creature and player cues, and shared appearance flags
     PerkFx.cs                  what the rarer perks and the ultimates look like, on every game: borrowed game effects, drawn arcs and rings
     GauntletUltimates.cs       the ultimates: names, numbers, and each player's choice and offer (UltimateSheet); pure, no Unity
+    UltimatePower.cs           the six automatic ranks and their effects based on the wave and synced settings
     UltimateEffects.cs         every game's side of ultimates: the R key, Berserker and Gjallarhorn, Skjaldborg, Hel's grace, TrollHeim, Mana Hoarder, Valkyrie's flight, and flinging, freezing and marking the monsters it runs
     MonsterTraitEffects.cs     every game's side of monster traits: name tags, Fast, Armored, Vampiric, Explosive's warning ring and burst, a Giant's size, Fiery's glow and fire, Regenerating, Unstoppable
     TrapPlan.cs                the traps: spots, what each wave gets, damage, the vents' and logs' clocks, words; pure, no Unity
     GauntletTraps.cs           the traps RPC: the host sends where they are and whether they're armed
     TrapEffects.cs             every game's side of the traps: draws and moves them, hurts what it owns that's in them
-    TrapModels.cs              the traps' looks: the game's stakes, fire pit and logs, stripped to their looks, and lava pools in the black forge's lava
+    TrapModels.cs              the traps' looks: the game's stakes, fire pit and logs, stripped to their looks, and the backup forge material
+    LavaSurface.cs             local Ashlands terrain material, basalt rim, warning cracks and magma effects
+    LavaFloor.cs               follows the Floor is Lava clock and clears the surface when the curse lifts
+    LavaFootprint.cs           upward-facing triangles for the pool and octagon, including pens and the armory threshold
     Hazards.cs                 traps and lava hurt players as much as they say, armor or not
     PerchGuard.cs              every game's own player: no standing up high during a wave (pricks and pushes them down)
     Polymorph.cs               the Polymorph curse on every game: draws fighters as a neck, chicken or boar on the shared clock, no attacking or blocking meanwhile
@@ -302,8 +307,9 @@ to `ValhallaGauntlet/bin/Release/`.
   Mark, kept the same way and applied where the hit lands. Thor's Wrath is the host's queue of
   timed strikes, each the game's own lightning damage sent to the monster's owner in the
   fighter's name, so the kills count for them; Surtr's Ring burns the same way, once a second,
-  round wherever the fighter's network object is. Call of the Einherjar raises tame draugr like
-  Wolf Pack's wolves, which the host sends back after a while. TrollHeim puts until when on the
+  round wherever the fighter's network object is. Call of the Einherjar raises four tame draugr
+  with rank-based health and damage. The host stores the multiplier on each summon and the
+  target's owner applies it only to monsters in the same run. TrollHeim puts until when on the
   player's own network object, and every game scales them up with Jotunn's Blood; their hits
   get the game's forced stagger on the attacker's game, like the perks' hits. Valkyrie switches
   on the game's own debug flight on the player's game, slowed down and held inside the walls

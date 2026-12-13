@@ -146,33 +146,33 @@ namespace ValhallaGauntlet.Run
         /// <summary>"Berserker", or "none".</summary>
         public static string NameOf(int id) => Valid(id) ? Name((Ultimate)id) : "none";
 
-        public static string Effect(Ultimate ultimate) => ultimate switch
+        public static string Effect(Ultimate ultimate, UltimatePower power) => ultimate switch
         {
-            Ultimate.Berserker => $"for {BerserkerSeconds:0} s your stamina never runs out and you heal " +
+            Ultimate.Berserker => $"for {power.BerserkerSeconds:0} s your stamina never runs out and you heal " +
                                   $"{Percent(BerserkerRegen)} of your health every second",
-            Ultimate.BerserkShout => $"fling monsters to the walls (shove bosses) and mark them for {FlingMarkSeconds:0} s of extra damage",
-            Ultimate.Fimbulwinter => $"every monster in the arena freezes solid for {FreezeSeconds:0} s (bosses for {BossFreezeSeconds:0.#} s)",
+            Ultimate.BerserkShout => $"fling monsters to the walls (shove bosses) and mark them for {power.FlingMarkSeconds:0} s of extra damage",
+            Ultimate.Fimbulwinter => $"every monster in the arena freezes solid for {power.FreezeSeconds:0.##} s (bosses for {power.BossFreezeSeconds:0.##} s)",
             Ultimate.Skjaldborg => $"a shield wall: you and every fighter within {ShieldRange:0} m take {Percent(ShieldBlock)} less damage " +
-                                   $"for {ShieldSeconds:0} s",
-            Ultimate.HelsBargain => $"a friend who fell this wave comes back at their tombstone, untouchable for {HelGraceSeconds:0} s " +
+                                   $"for {power.ShieldSeconds:0} s",
+            Ultimate.HelsBargain => $"a friend who fell this wave comes back at their tombstone, untouchable for {power.HelGraceSeconds:0} s " +
                                     $"to grab their gear. Hel takes {Percent(HelPrice)} of your health for it",
-            Ultimate.ThorsWrath => $"lightning strikes every monster in the arena {ThorStrikes} times, each for {Percent(ThorShare)} " +
-                                   $"of its health ({Percent(ThorBossShare)} on bosses)",
-            Ultimate.Ginnungagap => $"pull monsters into a heap (drag bosses closer) and mark them for {FlingMarkSeconds:0} s of extra damage",
-            Ultimate.Gleipnir => $"the biggest monster in the arena, boss or not, is bound in chains for {BindSeconds:0} s: " +
+            Ultimate.ThorsWrath => $"lightning strikes every monster in the arena {ThorStrikes} times, each for {Percent(power.ThorShare)} " +
+                                   $"of its health ({Percent(power.ThorBossShare)} on bosses)",
+            Ultimate.Ginnungagap => $"pull monsters into a heap (drag bosses closer) and mark them for {power.FlingMarkSeconds:0} s of extra damage",
+            Ultimate.Gleipnir => $"the biggest monster in the arena, boss or not, is bound in chains for {power.BindSeconds:0} s: " +
                                  "it can't move or attack",
-            Ultimate.HuginnsMark => $"Odin's ravens mark the {MarkCount} toughest monsters: they take {Percent(MarkDamage)} more damage " +
+            Ultimate.HuginnsMark => $"Odin's ravens mark the {power.MarkCount} toughest monsters: they take {Percent(MarkDamage)} more damage " +
                                     $"for {MarkSeconds:0} s ({Percent(MarkBossDamage)} more for bosses)",
-            Ultimate.Gjallarhorn => $"Heimdall's horn: every fighter in the arena goes berserk for {HornSeconds:0} s, " +
+            Ultimate.Gjallarhorn => $"Heimdall's horn: every fighter in the arena goes berserk for {power.HornSeconds:0} s, " +
                                     "with endless stamina and fast healing",
-            Ultimate.Einherjar => $"{EinherjarCount} draugr warriors rise from Valhalla to fight beside you for {EinherjarSeconds:0} s",
-            Ultimate.TrollHeim => $"for {TrollSeconds:0} s you're a troll: huge, unhurt by anything, hitting {Percent(TrollDamage)} harder, " +
+            Ultimate.Einherjar => $"{EinherjarCount} draugr fight for you for {EinherjarSeconds:0} s, each with {power.EinherjarHealth} HP and {power.EinherjarDamage:0.##}x damage after stars",
+            Ultimate.TrollHeim => $"for {power.TrollSeconds:0.##} s you're a troll: huge, unhurt by anything, hitting {Percent(TrollDamage)} harder, " +
                                   "and every hit knocks monsters flat",
-            Ultimate.ManaHoarder => $"endless eitr for {ManaSeconds:0} s: your staffs cast for free",
-            Ultimate.Valkyrie => $"fly for {ValkyrieSeconds:0} s (jump to rise, crouch to sink), and land softly",
-            Ultimate.SurtrsRing => $"a ring of fire {SurtrRadius:0} m round you for {SurtrSeconds:0} s: every monster inside burns",
-            Ultimate.RuneOfUnbinding => $"this wave's curses lift and its traps go harmless for {UnbindSeconds:0} s",
-            Ultimate.LokisDice => $"rolls a random ultimate. One roll in {DiceBackfire} the dice turn on you: " +
+            Ultimate.ManaHoarder => $"endless eitr for {power.ManaSeconds:0} s: your staffs cast for free",
+            Ultimate.Valkyrie => $"fly for {power.ValkyrieSeconds:0} s (jump to rise, crouch to sink), and land softly",
+            Ultimate.SurtrsRing => $"a ring of fire {power.SurtrRadius:0.##} m round you for {SurtrSeconds:0} s: every monster inside burns",
+            Ultimate.RuneOfUnbinding => $"this wave's curses lift and its traps go harmless for {power.UnbindSeconds:0} s",
+            Ultimate.LokisDice => $"rolls a random ultimate at your rank. A 1 in {power.DiceBackfire} chance of " +
                                   $"a curse on you alone for {HexSeconds:0} s",
             _ => "",
         };
@@ -222,7 +222,7 @@ namespace ValhallaGauntlet.Run
             return false;
         }
 
-        private static string Percent(float share) => $"{Math.Round(share * 100f):0}%";
+        private static string Percent(float share) => $"{share * 100f:0.#}%";
 
         private static string Squash(string text) =>
             new string((text ?? "").Where(char.IsLetterOrDigit).ToArray()).ToLowerInvariant();

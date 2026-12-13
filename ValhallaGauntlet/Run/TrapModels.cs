@@ -11,7 +11,7 @@ namespace ValhallaGauntlet.Run
     /// their looks taken out (no colliders, no network, no damage or warmth of their own), so they're
     /// only pictures, and <see cref="TrapEffects"/> does the hurting. A spike strip is a row of
     /// sharpened stakes, a fire vent an iron fire pit whose fire smoulders, then flares, a
-    /// sweeping log a log turning on a post, and a lava pool a disc of the black forge's lava in a
+    /// sweeping log a log turning on a post, and a lava pool an Ashlands surface in a
     /// ring of stone, bubbling and glowing. They aren't networked: every game builds its own from
     /// what the host says. If a piece is missing, plain shapes stand in. Only a sweeping log's post is
     /// solid: you go round it.
@@ -24,7 +24,7 @@ namespace ValhallaGauntlet.Run
         private static readonly string[] VentTemplates = { "fire_pit_iron", "fire_pit", "piece_brazierfloor01" };
         private const string StoneTemplate = "stone_wall_1x1";
 
-        /// <summary>The black forge (from the Mistlands) has a pool of lava in it: the lava pools are made of that.</summary>
+        /// <summary>Keep the forge material as a fallback for unsupported terrain shaders.</summary>
         private const string LavaTemplate = "blackforge";
         private static readonly string[] BubbleTemplates = { "fx_lavabubbling" };
         private const string FireName = "trap_fire";
@@ -43,7 +43,8 @@ namespace ValhallaGauntlet.Run
         /// <summary>Inactive, so nothing under it wakes up: the templates.</summary>
         private static GameObject holder;
 
-        private static Template stakes, log, post, vent, cube, cylinder, bubbles;
+        private static Template stakes, log, post, vent, cube, cylinder, bubbles, splash;
+        private static Material basalt;
 
         /// <summary>The black forge's lava, and the copy of it a pool wears; null if there's no black forge.</summary>
         private static Material lavaMaterial, poolMaterial;
@@ -74,6 +75,10 @@ namespace ValhallaGauntlet.Run
             post = Copy("post", PostTemplates);
             vent = Copy("vent", VentTemplates, GatherFire);
             bubbles = Copy("bubbles", BubbleTemplates, LoopParticles);
+            splash = Copy("splash", new[] { "fx_lavasplash_small" }, PrepareSplash);
+            GameObject rock = PrefabManager.Instance.GetPrefab("lavarock_ashlands1");
+            MeshRenderer basaltRenderer = rock ? rock.GetComponentInChildren<MeshRenderer>(true) : null;
+            basalt = basaltRenderer ? basaltRenderer.sharedMaterial : stone;
             lavaMaterial = LavaMaterial();
 
             var missing = new List<string>();
@@ -81,9 +86,10 @@ namespace ValhallaGauntlet.Run
             if (log == null) missing.Add("log");
             if (post == null) missing.Add("post");
             if (vent == null) missing.Add("fire pit");
-            if (lavaMaterial == null) missing.Add("black forge lava");
+            if (bubbles == null) missing.Add("lava bubbles");
+            if (splash == null) missing.Add("small lava splash");
             if (missing.Count > 0)
-                Jotunn.Logger.LogWarning($"No {string.Join(", ", missing.ToArray())} to make traps from; plain shapes stand in.");
+                Jotunn.Logger.LogWarning($"No {string.Join(", ", missing.ToArray())} for trap visuals. Missing effects are skipped and simple shapes stand in for missing models.");
         }
 
         // ---- Templates
@@ -146,7 +152,7 @@ namespace ValhallaGauntlet.Run
         }
 
         /// <summary>The forge's lava for a pool, its texture tiled for the size, or null.</summary>
-        private static Material PoolMaterial()
+        internal static Material PoolMaterial()
         {
             if (poolMaterial || !lavaMaterial) return poolMaterial;
             poolMaterial = new Material(lavaMaterial) { name = "trap_lava" };
@@ -295,7 +301,9 @@ namespace ValhallaGauntlet.Run
                     BuildVent(trap, root.transform);
                     break;
                 case TrapKind.Lava:
-                    BuildLava(root.transform);
+                    if (ZNet.instance && ZNet.instance.IsDedicated()) break;
+                    trap.Lava = LavaSurface.Build(root.transform, false, TrapPlan.LavaRadius, trap.Slot);
+                    if (!trap.Lava) BuildFallbackPool(root.transform);
                     break;
                 default:
                     BuildSweeper(trap, root.transform);
@@ -309,6 +317,7 @@ namespace ValhallaGauntlet.Run
         {
             if (trap.Model) Object.Destroy(trap.Model);
             trap.Model = null;
+            trap.Lava = null;
             trap.Beam = null;
             trap.Fire = null;
         }
@@ -372,12 +381,45 @@ namespace ValhallaGauntlet.Run
             trap.FireScale = trap.Fire.transform.localScale;
         }
 
-        /// <summary>
-        /// A disc of the black forge's lava a hand above the floor, in a ring of stone, with lava
-        /// bubbling in it if the game has the bubbles, and a glow. Without the forge's lava, an
-        /// orange disc stands in.
-        /// </summary>
-        private static void BuildLava(Transform root)
+        internal static Material RimMaterial() => basalt;
+
+        private static void PrepareSplash(GameObject effect)
+        {
+            // Keep clones dormant until the first splash, including during the warning.
+            effect.SetActive(false);
+            foreach (ParticleSystem particle in effect.GetComponentsInChildren<ParticleSystem>(true))
+            {
+                var main = particle.main;
+                main.loop = false;
+                main.playOnAwake = true;
+                main.stopAction = ParticleSystemStopAction.None;
+            }
+        }
+
+        internal static GameObject SmallSplash(Transform parent)
+        {
+            if (splash == null) return null;
+            var instance = Object.Instantiate(splash.Prefab, parent, false);
+            instance.SetActive(false);
+            return instance;
+        }
+
+        internal static void AddLavaBubbles(Transform parent, float radius, float y, bool floor)
+        {
+            if (bubbles == null) return;
+            int count = floor ? 9 : 4;
+            for (int i = 0; i < count; i++)
+            {
+                var effect = Object.Instantiate(bubbles.Prefab, parent, false);
+                Vector3 offset = i == 0 ? Vector3.zero :
+                    Quaternion.Euler(0, 360f * i / (count - 1), 0) * Vector3.forward * radius;
+                effect.transform.localPosition = offset + Vector3.up * y;
+                effect.SetActive(true);
+            }
+        }
+
+        // Last resort if even constructing a custom mesh fails.
+        private static void BuildFallbackPool(Transform root)
         {
             const float radius = TrapPlan.LavaRadius;
             Place(cylinder, root, new Vector3(0f, 0.04f, 0f), new Vector3(2f * radius + 0.5f, 0.08f, 2f * radius + 0.5f), keepUp: true);
@@ -390,16 +432,7 @@ namespace ValhallaGauntlet.Run
                 else renderer.material.color = new Color(1f, 0.35f, 0.05f);
             }
 
-            if (bubbles != null)
-            {
-                for (int i = 0; i < 4; i++)
-                {
-                    GameObject bubbling = Object.Instantiate(bubbles.Prefab, root, false);
-                    bubbling.SetActive(true);
-                    Vector3 at = i == 0 ? Vector3.zero : Quaternion.Euler(0f, 120f * i, 0f) * Vector3.forward * (radius * 0.55f);
-                    bubbling.transform.localPosition = at + Vector3.up * 0.1f;
-                }
-            }
+            AddLavaBubbles(root, radius * .55f, .1f, false);
 
             var glow = new GameObject("lava_glow");
             glow.transform.SetParent(root, false);
@@ -482,6 +515,7 @@ namespace ValhallaGauntlet.Run
         /// </summary>
         public static void Animate(LiveTrap trap, double sinceArmed)
         {
+            if (trap.Lava) trap.Lava.Show(sinceArmed >= TrapPlan.GraceSeconds);
             if (trap.Beam) trap.Beam.localRotation = Quaternion.Euler(0f, TrapPlan.SweeperAngle(trap.Slot, sinceArmed), 0f);
             if (trap.Kind == TrapKind.FireVent) ShowVent(trap, TrapPlan.Vent(trap.Slot, sinceArmed));
         }

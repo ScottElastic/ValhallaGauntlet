@@ -6,6 +6,7 @@
     <UseAppHost>false</UseAppHost>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../ValhallaGauntlet/Run/LavaFootprint.cs" Link="LavaFootprint.cs" />
     <Compile Include="../../ValhallaGauntlet/Run/TrapPlan.cs" Link="TrapPlan.cs" />
   </ItemGroup>
 </Project>

@@ -5,7 +5,7 @@ after wave of monsters pours through the gates. Some waves chain you all togethe
 cursed: drunk, on ice, swapping places. Between waves, the armory restocks with better gear,
 three dining tables fill with food and meads, and the break room gets you Rested.
 
-**Status: 1.3.1.** You can build the arena and run the gauntlet, for up to
+**Status: 1.4.0.** You can build the arena and run the gauntlet, for up to
 ten players: waves, bosses, an armory that restocks gear, staves and food into each player's own
 wardrobe, an obliterator each for what you don't want, stations to repair
 your gear, a break room to rest in, a portal to it from wherever you like, bots to fill out your
@@ -29,7 +29,7 @@ server (see [Dedicated servers](#dedicated-servers)).
 3. The host finds open ground away from the world spawn and types `arena build` in F5.
    For an existing arena, use `arena rebuild` once between runs to add the three food tables
    and Buke Bucket sign, and the signs that explain the workbench, forge, black forge and Galdr table.
-   Everyone needs the same 1.3.x version.
+   Everyone needs the same 1.4.x version.
 4. Gather everyone in the arena or armory, then press E at the rune stone to start.
    Choose your path in the panel that opens (or press P), take your gear and food during the
    break, and ring the ready bell when you're ready.
@@ -166,7 +166,7 @@ and the wave announcement lists how many have each trait:
 | --- | --- |
 | Fast | Moves 30% faster, including swimming and flying. Attack animations keep their usual speed. |
 | Armored | Takes 30% less damage, including damage over time and traps. |
-| Explosive | Leaves an orange 4 m warning ring when killed. After 1.25 seconds, fighters inside take an armor-piercing burst: 20 damage in the Meadows, +10 per creature biome tier. Dodge or move away; walls and the armory protect you. |
+| Explosive | Leaves an orange 4 m warning ring when killed. After 1.25 seconds the ring disappears in a visible explosion. Fighters inside take an armor-piercing burst of 20 damage in the Meadows, +10 per creature biome tier. Dodge or move away; walls and the armory protect you. |
 | Vampiric | Heals for 25% of direct health damage dealt to a fighter, after mitigation. Blocked damage, overkill and later damage-over-time ticks do not pay extra healing. |
 | Giant | 30% bigger, with 75% more health. |
 | Regenerating | Heals 3% of its health every second (you'll see the green numbers). Burst it down. |
@@ -304,7 +304,7 @@ with the coming wave's marked.
 | Blackout | A dark night falls over the arena. Use the braziers, or take a torch from the table before the wave. |
 | Mirror | The world is mirrored left to right, so turning and strafing feel reversed. The HUD stays readable. |
 | Vampire | Fighters lose 1.5% of maximum health per second, down to a quarter of it. Hits on arena creatures heal the attacker by 33% of the damage dealt. |
-| Floor is Lava | Every 18 seconds the ground turns to lava for 4 seconds. The first comes 9 to 27 seconds into the wave. The HUD's curse line counts down to each one ("lava in 0:08"), then the screen glows and counts down the last 3 seconds, and says how long the lava has left. Anything standing on the ground (the terrain) takes fire damage twice a second, monsters too, and armor doesn't soften it. Jump, or stand on something built: a low wall, a step. |
+| Floor is Lava | Every 18 seconds, glowing cracks give you 3 seconds to get off the ground before the arena and pen floors turn molten for 4 seconds. The first eruption comes 9 to 27 seconds into the wave. The HUD counts down to each one. The armory stays safe. Anything standing on the ground (the terrain) takes fire damage twice a second, monsters too, and armor doesn't soften it. Jump, or stand on something built: a low wall, a step. |
 | Polymorph | Every 20 seconds, every fighter (bots too) turns into a neck, a chicken or a boar for 3 seconds, a different one each time. You can still run, but you can't attack or block. The HUD counts down to it. |
 | Seeing Stars | Every wave monster has one more star than it would have: a 2-star one has 3. Bosses are exempt. |
 | Fast Horde | Every monster in the wave is Fast (see Monster traits above). Bosses aren't. |
@@ -398,25 +398,35 @@ away there (it still does everywhere else).
 An ultimate that would do nothing (no monsters out yet, nobody to bring back) isn't spent. Bots
 don't get one. A run started at wave 10 or later chooses them as soon as each player has a path.
 
+**Ultimate ranks.** All fighters gain a rank together on waves **10, 13, 16, 19, 22 and 25**.
+Starting at a later wave gives you its rank immediately. The first rank comes at `FirstWave`,
+then you gain one every `WavesPerTier` waves until rank 6. You keep all your perk picks.
+The HUD shows your rank. Type `arena ult` for the current numbers. The table shows rank 1 → rank 6.
+
+Look for ravens above Huginn's targets, ice cracking before a thaw, and feathers falling
+during Valkyrie's last two seconds. Each gold rune behind a shoulder is a spare Undying
+charge. A green horned helmet means a monster fights for you. When it flickers, stand back.
+Twin bosses have Sun and Moon markings so you can call out which one to focus on.
+
 | Path | Ultimate | What it does |
 | --- | --- | --- |
-| Warrior | Berserker | For 14 s your stamina never runs out and you heal 5% of your health every second |
-| Warrior | Berserk Shout | A roar that flings every monster in the arena away from you, to land by the wall behind it (bosses are shoved back). Marks them for 5 s, doubling damage taken (+50% for bosses) |
-| Warrior | Skjaldborg | A shield wall: you and every player within 15 m take 75% less damage for 12 s |
-| Warrior | Gjallarhorn | Heimdall's horn: every fighter in the arena goes berserk for 9 s, with endless stamina and fast healing. Only offered with another player in the run |
-| Warrior | Call of the Einherjar | Four draugr warriors rise beside you and fight for you for 25 s, as tough as Wolf Pack's wolves |
-| Warrior | TrollHeim | For 10 s you're a troll: nearly twice your size, unhurt by anything, hitting 50% harder, and every hit knocks its target and the monsters round it flat |
-| Archer | Ginnungagap | The void pulls every monster in the arena into a heap a few metres in front of you (bosses are dragged closer). Marks them for 5 s, doubling damage taken (+50% for bosses) |
-| Archer | Gleipnir | The biggest monster in the arena, boss or not, is bound in chains for 12 s: it can't move or attack |
-| Archer | Huginn's Mark | Odin's ravens mark the three monsters with the most health left: for 15 s they take double damage from everything (bosses 50% more), and their names say MARKED |
-| Archer | Valkyrie | Fly for 20 s: jump to rise, crouch to sink. You can't fly out over the walls or higher than 12 m, and the landing never hurts |
-| Archer | Loki's Dice | Rolls one of the other ultimates at random, any path's. One roll in ten gives you a personal curse for 6 s instead |
-| Mage | Fimbulwinter | Every monster in the arena freezes solid for 5 s: it can't move or attack (bosses for 2.5 s) |
-| Mage | Hel's Bargain | The first friend to fall this wave comes back at their tombstone, untouchable for 8 s to grab their gear. Hel takes 30% of your current health for it. Only offered with another player in the run |
-| Mage | Thor's Wrath | Lightning strikes every monster in the arena three times, a second apart, each strike for 12% of its health (4% on bosses) |
-| Mage | Mana Hoarder | Endless eitr for 16 s: your staffs cast for free |
-| Mage | Surtr's Ring | A ring of fire 10 m round you for 12 s, moving with you: every monster inside burns each second (4% of its health, 1% for bosses, and the burning on top) |
-| Mage | Rune of Unbinding | This wave's curses lift and its traps go harmless for 30 s, then come back. Monsters a Horde curse changed stay changed. Not spent on a wave with no curse or trap |
+| Warrior | Berserker | For 14 → 19 s your stamina never runs out and you heal 5% of your health every second |
+| Warrior | Berserk Shout | A roar that flings every monster in the arena away from you, to land by the wall behind it (bosses are shoved back). Marks them for 5 → 10 s, doubling damage taken (+50% for bosses) |
+| Warrior | Skjaldborg | A shield wall: you and every player within 15 m take 75% less damage for 12 → 17 s |
+| Warrior | Gjallarhorn | Heimdall's horn: every fighter in the arena goes berserk for 9 → 14 s, with endless stamina and fast healing. Only offered with another player in the run |
+| Warrior | Call of the Einherjar | Four draugr fight for 25 s each. Each has 650 → 1,900 HP and deals 1.25× → 3.75× its usual damage. They start with one star and get a second at rank 2 |
+| Warrior | TrollHeim | For 10 → 12.5 s you're a two-star troll carrying a log, nearly twice your size, unhurt by anything, hitting 50% harder, and every hit knocks its target and the monsters round it flat |
+| Archer | Ginnungagap | The void pulls every monster in the arena into a heap a few metres in front of you (bosses are dragged closer). Marks them for 5 → 10 s, doubling damage taken (+50% for bosses) |
+| Archer | Gleipnir | The biggest monster in the arena, boss or not, is bound in chains for 12 → 17 s and unable to move or attack |
+| Archer | Huginn's Mark | Odin's ravens mark the 3 → 8 monsters with the most health left. For 15 s they take double damage from everything (bosses 50% more), and their names say MARKED |
+| Archer | Valkyrie | Fly for 20 → 25 s. Jump to rise, crouch to sink. You can't fly out over the walls or higher than 12 m, and the landing never hurts |
+| Archer | Loki's Dice | Rolls a random ultimate at your rank from any path. The risk of a 6 s personal curse falls from 1 in 10 to 1 in 20 |
+| Mage | Fimbulwinter | Every monster in the arena freezes solid for 5 → 7.5 s (bosses for 2.5 → 3.75 s) and can't move or attack |
+| Mage | Hel's Bargain | The first friend to fall this wave comes back at their tombstone, untouchable for 8 → 13 s to grab their gear. Hel takes 30% of your current health for it. Only offered with another player in the run |
+| Mage | Thor's Wrath | Lightning strikes every monster in the arena three times, a second apart, each strike for 12% → 14.5% of its maximum health (4% → 5% on bosses) |
+| Mage | Mana Hoarder | Your staffs cast for free for 16 → 21 s |
+| Mage | Surtr's Ring | A ring of fire with a 10 → 12 m radius follows you for 12 s. Every monster inside burns each second (4% of its health, 1% for bosses, and the burning on top) |
+| Mage | Rune of Unbinding | This wave's curses lift and its traps go harmless for 30 → 45 s, then come back. Monsters a Horde curse changed stay changed. Not spent on a wave with no curse or trap |
 
 Frost, fire, poison and lightning go through the monsters' own resistances: frost does little to
 the Deep North's creatures, fire nothing to the Ashlands', and poison nothing to skeletons or
@@ -456,7 +466,7 @@ gets fire vents, sweeping logs and lava pools: one at first, then one more every
 | Spike strip | Stabs whatever stands on it, once a second. | Jump over it, or lead monsters across it. |
 | Fire vent | Smoulders for two seconds, then flares for two. Anything in the flames burns. | Step out when it smokes. |
 | Sweeping log | A log on a post that turns at knee height and knocks down whatever it hits. | Jump it, or roll through it. |
-| Lava pool | A pool of the black forge's lava, 4.4 m across, that burns whatever stands in it twice a second. | Go round it, and lead monsters through it. |
+| Lava pool | A 4.4 m pool of Ashlands lava with a dark rock rim. It bubbles and burns twice a second when armed. | Go round it, and lead monsters through it. |
 
 A wave's traps appear, harmless, at the start of the break before it, so you can plan around
 them. They switch on three seconds after the wave starts and go when it ends. Bosses take half
@@ -474,6 +484,10 @@ A **companion star** (**10 coins**) gives your companion with the fewest stars o
 to two, as the game's own starred creatures have: each star adds its own health again and half
 its damage (one star: twice the health, 1.5x the damage; two: three times, twice). A companion
 that's out gets it at once, with its health filled; one that was killed comes back with it.
+
+Forge companions and Wolf Pack wolves have a ghostly sea-green appearance, including
+those belonging to teammates. Monsters turned by Loki's Trick share that look only while
+they fight for you. Watch for the flickering horns as the charm wears off.
 
 Companions wait inside the arena and join each wave. A companion is **yours for the whole
 run**: at each break it's back to full health, and one that was killed comes back then, at no
@@ -493,7 +507,7 @@ and their bolts already hit harder in each biome.
 There are four shared wall mounts; each ballista is unbreakable, has unlimited ammunition,
 and lasts until the run ends. It fires only at wave enemies, never players or allies.
 The host can change prices and companion limits under `4 - Armory`; a price of zero
-disables that offer. All players need 1.3.x.
+disables that offer. All players need 1.4.x.
 
 **Golden Fuling.** From wave 2 on, each wave has a 25% chance of a glowing gold Fuling appearing
 partway through. It runs away from fighters and never attacks. Kill it within 30 seconds and
@@ -607,7 +621,7 @@ Open the console with F5 (start Valheim with `-console` to enable it). On a dedi
 | `arena perks` | Shows your perks, your picks to spend, your health, stamina and eitr, and the three perks on offer. |
 | `arena perk <1-3\|name>` | Picks a perk from the offer, like the perk panel does. Between waves only. |
 | `arena perk give <name>` | Host only, for testing: gives you a step of any perk outright (up to its cap), without a pick or an offer. |
-| `arena ult` | Shows your ultimate and whether it's ready, or the ones on offer: your path's. |
+| `arena ult` | Shows your ultimate, rank, current effects and readiness, or your path's choices. |
 | `arena ult <number\|name>` | Chooses an ultimate from the offer (your path's), like the perk panel does. Between waves only. |
 | `arena ult use` | Unleashes your ultimate, like the key. |
 | `arena ult give <name>` | Host only, for testing: makes any ultimate yours at once, ready to use, whatever the wave. |
@@ -724,7 +738,7 @@ chooses their own, and they are not synced from the host.
 | `14 - Monster traits / SecondTraitWave` | 10 | From this wave, a monster with a random trait can get a second one. |
 | `14 - Monster traits / SecondTraitChance` | 0.25 | Chance of that second trait. 0: never. |
 | `15 - Ultimates / Ultimates` | true | Ultimates: a big move each player chooses once and uses once a wave. False turns them off. |
-| `15 - Ultimates / FirstWave` | 10 | The first wave ultimates can be used in; they're chosen in the break before it. |
+| `15 - Ultimates / FirstWave` | 10 | Choose your ultimate before this wave. It gains a rank every `WavesPerTier` waves from here, up to rank 6. |
 | `15 - Ultimates / UltimateKey` | R | Unleashes your ultimate in the fight. In the arena it takes the key over from the game. Local to your game. |
 | `16 - Score screen / CloseKey` | LeftShift | Closes the score screen at the end of a run, after its first second. Local to your game. |
 

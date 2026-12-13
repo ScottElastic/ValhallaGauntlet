@@ -22,6 +22,8 @@ namespace ValhallaGauntlet.Run
 
         private static bool UltimatesOn => GauntletConfig.Ultimates.Value;
 
+        private UltimatePower CurrentPower => UltimateEffects.PowerAt(Wave);
+
         /// <summary>The first wave ultimates can be used in; they're offered in the break before it.</summary>
         private static int FirstUltimateWave => Mathf.Max(1, GauntletConfig.FirstUltimateWave.Value);
 
@@ -89,7 +91,7 @@ namespace ValhallaGauntlet.Run
             if (f.Ultimates.Take(offerId, slot, out Ultimate ultimate))
             {
                 GauntletPlayers.Message(Who(f), MessageHud.MessageType.Center,
-                    $"Your ultimate: {GauntletUltimates.Name(ultimate)}! Once a wave, in the fight: {GauntletUltimates.Effect(ultimate)}.");
+                    $"Your ultimate: {GauntletUltimates.Name(ultimate)}! Once a wave, in the fight: {GauntletUltimates.Effect(ultimate, CurrentPower)}.");
                 Jotunn.Logger.LogInfo($"{f.Name} chose the ultimate {GauntletUltimates.Name(ultimate)}.");
             }
 
@@ -109,7 +111,7 @@ namespace ValhallaGauntlet.Run
             f.Ultimates.Give(ultimate);
             Jotunn.Logger.LogInfo($"{f.Name} gave themselves the ultimate {GauntletUltimates.Name(ultimate)}.");
             SendHud();
-            return $"{GauntletUltimates.Name(ultimate)}: {GauntletUltimates.Effect(ultimate)}. Ready now: press [{UltimateEffects.KeyName}] in the fight.";
+            return $"{GauntletUltimates.Name(ultimate)}: {GauntletUltimates.Effect(ultimate, CurrentPower)}. Ready now: press [{UltimateEffects.KeyName}] in the fight.";
         }
 
         /// <summary>Each player's ultimate, for <c>arena status</c>.</summary>
@@ -189,16 +191,17 @@ namespace ValhallaGauntlet.Run
         private bool Unleash(Fighter f, Ultimate ultimate, out string refused)
         {
             refused = null;
+            UltimatePower power = CurrentPower;
             switch (ultimate)
             {
                 case Ultimate.Berserker:
                     PerkFx.Broadcast(PerkFxKind.Rage, f.Position);
-                    Tell(f, UltimateCall.Berserker, f.Name, GauntletUltimates.BerserkerSeconds);
+                    Tell(f, UltimateCall.Berserker, f.Name, power.BerserkerSeconds);
                     AnnounceUltimate(f, "BERSERKER! Nothing tires them.");
                     return true;
 
                 case Ultimate.BerserkShout:
-                    int flung = Shout(f);
+                    int flung = Shout(f, power.FlingMarkSeconds);
                     if (flung == 0)
                     {
                         refused = "No monsters to shout at yet. Save it for when they come.";
@@ -210,19 +213,19 @@ namespace ValhallaGauntlet.Run
                     return true;
 
                 case Ultimate.Fimbulwinter:
-                    int frozen = Freeze();
+                    int frozen = Freeze(power);
                     if (frozen == 0)
                     {
                         refused = "No monsters to freeze yet. Save it for when they come.";
                         return false;
                     }
 
-                    PerkFx.Broadcast(PerkFxKind.Freeze, f.Position, new Vector3(site.Layout.Apothem * 2f, 0f, 0f));
+                    PerkFx.Broadcast(PerkFxKind.Freeze, f.Position, new Vector3(site.Layout.Apothem * 2f, power.FreezeSeconds, 0f));
                     AnnounceUltimate(f, frozen == 1 ? "FIMBULWINTER! A monster freezes solid." : $"FIMBULWINTER! {frozen} monsters freeze solid.");
                     return true;
 
                 case Ultimate.Skjaldborg:
-                    List<Fighter> shielded = ShieldWall(f);
+                    List<Fighter> shielded = ShieldWall(f, power.ShieldSeconds);
                     PerkFx.Broadcast(PerkFxKind.Shield, f.Position, new Vector3(GauntletUltimates.ShieldRange * 2f, 0f, 0f));
                     string others = shielded.Count > 1
                         ? " with " + string.Join(" and ", shielded.Where(g => g != f).Select(g => g.Name).ToArray())
@@ -234,18 +237,19 @@ namespace ValhallaGauntlet.Run
                     return HelsBargain(f, out refused);
 
                 case Ultimate.ThorsWrath:
-                    int struck = CallLightning(f);
+                    int struck = CallLightning(f, power);
                     if (struck == 0)
                     {
                         refused = "No monsters for Thor to strike yet. Save it for when they come.";
                         return false;
                     }
 
+                    PerkFx.Broadcast(PerkFxKind.Storm, site.Center);
                     AnnounceUltimate(f, struck == 1 ? "THOR'S WRATH! Lightning falls on a monster." : $"THOR'S WRATH! Lightning falls on {struck} monsters.");
                     return true;
 
                 case Ultimate.Ginnungagap:
-                    int pulled = PullIntoVoid(f, out Vector3 heap);
+                    int pulled = PullIntoVoid(f, power.FlingMarkSeconds, out Vector3 heap);
                     if (pulled == 0)
                     {
                         refused = "No monsters for the void to swallow yet. Save it for when they come.";
@@ -257,7 +261,7 @@ namespace ValhallaGauntlet.Run
                     return true;
 
                 case Ultimate.Gleipnir:
-                    string bound = Bind();
+                    string bound = Bind(power.BindSeconds);
                     if (bound == null)
                     {
                         refused = "No monster to bind yet. Save it for when they come.";
@@ -268,7 +272,7 @@ namespace ValhallaGauntlet.Run
                     return true;
 
                 case Ultimate.HuginnsMark:
-                    List<string> marked = Mark();
+                    List<string> marked = Mark(f.Position, power.MarkCount);
                     if (marked.Count == 0)
                     {
                         refused = "No monsters for the ravens to mark yet. Save it for when they come.";
@@ -283,51 +287,53 @@ namespace ValhallaGauntlet.Run
                     List<Fighter> heard = fighters.Where(g => !g.IsBot && g.WasAlive && (g == f || g.InFight)).ToList();
                     foreach (Fighter g in heard)
                     {
-                        Tell(g, UltimateCall.Horn, f.Name, GauntletUltimates.HornSeconds);
+                        Tell(g, UltimateCall.Horn, f.Name, power.HornSeconds);
                         PerkFx.Broadcast(PerkFxKind.Rage, g.Position);
                     }
 
+                    PerkFx.Broadcast(PerkFxKind.Horn, f.Position);
                     GauntletSounds.Broadcast(GauntletSound.WarHorn, f.Position);
                     AnnounceUltimate(f, "GJALLARHORN! Every fighter goes berserk.");
                     return true;
 
                 case Ultimate.Einherjar:
-                    int risen = SummonEinherjar(f);
+                    int risen = SummonEinherjar(f, power);
                     if (risen == 0)
                     {
                         refused = "Nobody answered the call: this game has no draugr to send.";
                         return false;
                     }
 
+                    PerkFx.Broadcast(PerkFxKind.Gate, f.Position);
                     AnnounceUltimate(f, $"CALL OF THE EINHERJAR! {risen} draugr warriors rise from Valhalla.");
                     return true;
 
                 case Ultimate.TrollHeim:
                     PerkFx.Broadcast(PerkFxKind.Troll, f.Position);
-                    Tell(f, UltimateCall.Troll, f.Name, GauntletUltimates.TrollSeconds);
+                    Tell(f, UltimateCall.Troll, f.Name, power.TrollSeconds);
                     AnnounceUltimate(f, "TROLLHEIM! A troll stomps into the fight.");
                     return true;
 
                 case Ultimate.ManaHoarder:
                     PerkFx.Broadcast(PerkFxKind.Mana, f.Position);
-                    Tell(f, UltimateCall.Mana, f.Name, GauntletUltimates.ManaSeconds);
+                    Tell(f, UltimateCall.Mana, f.Name, power.ManaSeconds);
                     AnnounceUltimate(f, "MANA HOARDER! Their eitr never runs dry.");
                     return true;
 
                 case Ultimate.Valkyrie:
                     PerkFx.Broadcast(PerkFxKind.Wings, f.Position);
-                    Tell(f, UltimateCall.Valkyrie, f.Name, GauntletUltimates.ValkyrieSeconds);
+                    Tell(f, UltimateCall.Valkyrie, f.Name, power.ValkyrieSeconds);
                     AnnounceUltimate(f, "VALKYRIE! They take to the air.");
                     return true;
 
                 case Ultimate.SurtrsRing:
-                    LightRing(f);
+                    LightRing(f, power.SurtrRadius);
                     AnnounceUltimate(f, "SURTR'S RING! Fire rises all around them.");
                     return true;
 
                 case Ultimate.RuneOfUnbinding:
-                    if (!Unbind(out refused)) return false;
-                    AnnounceUltimate(f, $"RUNE OF UNBINDING! The curses lift and the traps fall still for {GauntletUltimates.UnbindSeconds:0} seconds.");
+                    if (!Unbind(power.UnbindSeconds, out refused)) return false;
+                    AnnounceUltimate(f, $"RUNE OF UNBINDING! The curses lift and the traps fall still for {power.UnbindSeconds:0} seconds.");
                     return true;
 
                 case Ultimate.LokisDice:
@@ -409,7 +415,7 @@ namespace ValhallaGauntlet.Run
         }
 
         /// <summary>Berserk Shout: every monster is flung away from the fighter, to land just short of the wall behind it.</summary>
-        private int Shout(Fighter f)
+        private int Shout(Fighter f, float markSeconds)
         {
             int n = 0;
             Vector3 from = f.Position;
@@ -423,7 +429,7 @@ namespace ValhallaGauntlet.Run
                 if (away.sqrMagnitude < 0.01f) away = Vector3.forward;
                 Vector3 land = site.WallPoint(at, away.normalized, GauntletUltimates.ShoutWallGap);
                 ZRoutedRpc.instance.InvokeRoutedRPC(zdo.GetOwner(), zdo.m_uid, UltimateEffects.FlingRpc, land);
-                ZRoutedRpc.instance.InvokeRoutedRPC(zdo.GetOwner(), zdo.m_uid, UltimateEffects.MarkRpc, GauntletUltimates.FlingMarkSeconds);
+                ZRoutedRpc.instance.InvokeRoutedRPC(zdo.GetOwner(), zdo.m_uid, UltimateEffects.MarkRpc, markSeconds);
                 n++;
             }
 
@@ -431,13 +437,13 @@ namespace ValhallaGauntlet.Run
         }
 
         /// <summary>Fimbulwinter: every monster freezes, on the game that runs it.</summary>
-        private int Freeze()
+        private int Freeze(UltimatePower power)
         {
             int n = 0;
             foreach ((Mob mob, ZDO zdo) in LiveMobs())
             {
                 bool boss = mob.Order != null && mob.Order.Boss;
-                float seconds = boss ? GauntletUltimates.BossFreezeSeconds : GauntletUltimates.FreezeSeconds;
+                float seconds = boss ? power.BossFreezeSeconds : power.FreezeSeconds;
                 ZRoutedRpc.instance.InvokeRoutedRPC(zdo.GetOwner(), zdo.m_uid, UltimateEffects.FreezeRpc, seconds);
                 PerkFx.Broadcast(PerkFxKind.Frozen, zdo.GetPosition() + Vector3.up);
                 n++;
@@ -447,13 +453,13 @@ namespace ValhallaGauntlet.Run
         }
 
         /// <summary>Skjaldborg: the fighter and every other player near them, alive in the run. Bots aren't shielded.</summary>
-        private List<Fighter> ShieldWall(Fighter f)
+        private List<Fighter> ShieldWall(Fighter f, float seconds)
         {
             float reach = GauntletUltimates.ShieldRange * GauntletUltimates.ShieldRange;
             List<Fighter> shielded = fighters
                 .Where(g => !g.IsBot && g.WasAlive && (g == f || (g.Position - f.Position).sqrMagnitude <= reach))
                 .ToList();
-            foreach (Fighter g in shielded) Tell(g, UltimateCall.Shield, f.Name, GauntletUltimates.ShieldSeconds);
+            foreach (Fighter g in shielded) Tell(g, UltimateCall.Shield, f.Name, seconds);
             return shielded;
         }
 
@@ -483,7 +489,7 @@ namespace ValhallaGauntlet.Run
             fallen.Reviving = true;
             Tell(f, UltimateCall.HelsPrice, fallen.Name);
             GauntletPlayers.Message(Who(fallen), MessageHud.MessageType.Center, $"{f.Name} strikes a bargain with Hel for you. Get up!");
-            PerkFx.Broadcast(PerkFxKind.Hel, f.Position);
+            PerkFx.Broadcast(PerkFxKind.Hel, f.Position, fallen.FellAt);
             AnnounceUltimate(f, $"HEL'S BARGAIN! {fallen.Name} walks back from the dead.");
             return true;
         }
@@ -503,9 +509,10 @@ namespace ValhallaGauntlet.Run
             toCenter.y = 0f;
             Quaternion facing = toCenter.sqrMagnitude > 0.01f ? Quaternion.LookRotation(toCenter) : site.Rotation(Vector3.back);
             Teleport(f, spot + Vector3.up * 0.3f, facing); // only the spot counts as arriving: the game may turn the first try down
-            Tell(f, UltimateCall.HelsGift, "");
+            float grace = CurrentPower.HelGraceSeconds;
+            Tell(f, UltimateCall.HelsGift, "", grace);
             GauntletPlayers.Message(Who(f), MessageHud.MessageType.Center,
-                $"Back from Hel! Your tombstone is right here: grab your gear. Nothing can hurt you for {GauntletUltimates.HelGraceSeconds:0} seconds.");
+                $"Back from Hel! Your tombstone is right here: grab your gear. Nothing can hurt you for {grace:0} seconds.");
             Jotunn.Logger.LogInfo($"{f.Name} came back from Hel's Bargain and was sent to {spot}.");
             return true;
         }
@@ -518,13 +525,13 @@ namespace ValhallaGauntlet.Run
             public float At;
             public ZDOID Target;
             public ZDOID Attacker;
-            public bool Boss;
+            public float Share;
         }
 
         private readonly List<Strike> strikes = new List<Strike>();
 
         /// <summary>Thor's Wrath: strikes for every monster, a second apart, each monster starting a moment after the last.</summary>
-        private int CallLightning(Fighter f)
+        private int CallLightning(Fighter f, UltimatePower power)
         {
             int n = 0;
             foreach ((Mob mob, ZDO _) in LiveMobs())
@@ -533,7 +540,8 @@ namespace ValhallaGauntlet.Run
                 float start = Time.time + (float)rng.NextDouble() * 0.4f;
                 for (int i = 0; i < GauntletUltimates.ThorStrikes; i++)
                 {
-                    strikes.Add(new Strike { At = start + i * GauntletUltimates.ThorStrikeGap, Target = mob.Id, Attacker = f.Self, Boss = boss });
+                    strikes.Add(new Strike { At = start + i * GauntletUltimates.ThorStrikeGap, Target = mob.Id, Attacker = f.Self,
+                        Share = boss ? power.ThorBossShare : power.ThorShare });
                 }
 
                 n++;
@@ -551,7 +559,7 @@ namespace ValhallaGauntlet.Run
 
             Vector3 at = zdo.GetPosition();
             var hit = new HitData();
-            hit.m_damage.m_lightning = MaxHealth(zdo) * (s.Boss ? GauntletUltimates.ThorBossShare : GauntletUltimates.ThorShare);
+            hit.m_damage.m_lightning = MaxHealth(zdo) * s.Share;
             hit.m_point = at + Vector3.up;
             hit.m_dir = Vector3.down;
             hit.m_hitType = HitData.HitType.PlayerHit;
@@ -567,7 +575,7 @@ namespace ValhallaGauntlet.Run
         /// Ginnungagap: every monster is flung to a heap a few metres in front of the fighter (short
         /// of the wall), a little apart so they don't stack. Bosses are dragged closer.
         /// </summary>
-        private int PullIntoVoid(Fighter f, out Vector3 heap)
+        private int PullIntoVoid(Fighter f, float markSeconds, out Vector3 heap)
         {
             Vector3 forward = Vector3.zero;
             ZDO me = f.Character.IsNone() || ZDOMan.instance == null ? null : ZDOMan.instance.GetZDO(f.Character);
@@ -587,7 +595,7 @@ namespace ValhallaGauntlet.Run
                 Vector2 scatter = Random.insideUnitCircle * GauntletUltimates.VoidScatter;
                 Vector3 land = heap + new Vector3(scatter.x, 0f, scatter.y);
                 ZRoutedRpc.instance.InvokeRoutedRPC(zdo.GetOwner(), zdo.m_uid, UltimateEffects.FlingRpc, land);
-                ZRoutedRpc.instance.InvokeRoutedRPC(zdo.GetOwner(), zdo.m_uid, UltimateEffects.MarkRpc, GauntletUltimates.FlingMarkSeconds);
+                ZRoutedRpc.instance.InvokeRoutedRPC(zdo.GetOwner(), zdo.m_uid, UltimateEffects.MarkRpc, markSeconds);
                 n++;
             }
 
@@ -597,7 +605,7 @@ namespace ValhallaGauntlet.Run
         // ---- Gleipnir
 
         /// <summary>Gleipnir: the monster with the most health (a boss, if there is one) is bound: frozen, in chains. Its name, or null for none.</summary>
-        private string Bind()
+        private string Bind(float seconds)
         {
             ZDO biggest = null;
             float most = 0f;
@@ -610,21 +618,22 @@ namespace ValhallaGauntlet.Run
             }
 
             if (biggest == null) return null;
-            ZRoutedRpc.instance.InvokeRoutedRPC(biggest.GetOwner(), biggest.m_uid, UltimateEffects.FreezeRpc, GauntletUltimates.BindSeconds);
-            PerkFx.Broadcast(PerkFxKind.Bind, biggest.GetPosition(), new Vector3(GauntletUltimates.BindSeconds, 0f, 0f));
+            ZRoutedRpc.instance.InvokeRoutedRPC(biggest.GetOwner(), biggest.m_uid, UltimateEffects.FreezeRpc, seconds);
+            PerkFx.Broadcast(PerkFxKind.Bind, biggest.GetPosition(), new Vector3(seconds, 0f, 0f));
             return MobName(biggest);
         }
 
         // ---- Huginn's Mark
 
         /// <summary>Huginn's Mark: the monsters with the most health left are marked, on the game that runs each. Their names.</summary>
-        private List<string> Mark()
+        private List<string> Mark(Vector3 origin, int count)
         {
             var names = new List<string>();
-            List<ZDO> toughest = LiveMobs().Select(m => m.Zdo).OrderByDescending(Health).Take(GauntletUltimates.MarkCount).ToList();
+            List<ZDO> toughest = LiveMobs().Select(m => m.Zdo).OrderByDescending(Health).Take(count).ToList();
             foreach (ZDO zdo in toughest)
             {
                 ZRoutedRpc.instance.InvokeRoutedRPC(zdo.GetOwner(), zdo.m_uid, UltimateEffects.MarkRpc, GauntletUltimates.MarkSeconds);
+                GauntletArt.Signal(zdo.m_uid, GauntletArt.Cue.Raven, origin);
                 PerkFx.Broadcast(PerkFxKind.Marked, zdo.GetPosition() + Vector3.up * 2f);
                 names.Add(MobName(zdo));
             }
@@ -640,10 +649,10 @@ namespace ValhallaGauntlet.Run
         private readonly Dictionary<ZDOID, float> einherjar = new Dictionary<ZDOID, float>();
 
         /// <summary>
-        /// Call of the Einherjar: draugr, tame like Wolf Pack's wolves and as tough, rise around
+        /// Call of the Einherjar: draugr with their own rank bonuses rise around
         /// the fighter and follow them. They go after a while, or with the wave.
         /// </summary>
-        private int SummonEinherjar(Fighter f)
+        private int SummonEinherjar(Fighter f, UltimatePower power)
         {
             if (!ZNetScene.instance) return 0;
             GameObject prefab = ZNetScene.instance.GetPrefab(EinherjarPrefab);
@@ -653,7 +662,6 @@ namespace ValhallaGauntlet.Run
                 return 0;
             }
 
-            int tier = PerkTier();
             GameObject leader = !f.Character.IsNone() ? ZNetScene.instance.FindInstance(f.Character) : null;
             int n = 0;
             for (int i = 0; i < GauntletUltimates.EinherjarCount; i++)
@@ -674,11 +682,12 @@ namespace ValhallaGauntlet.Run
 
                 ZDO zdo = view.GetZDO();
                 zdo.Set(AllyKey, runId);
+                GauntletArt.Stamp(zdo, GauntletArt.WarriorKey, GauntletUltimates.EinherjarSeconds);
+                zdo.Set(GauntletArt.GateKey, f.Position);
                 zdo.Set(ZDOVars.s_tamedName, $"{f.Name}'s einherjar");
-                warrior.SetLevel(WolfLevel(tier));
-                float health = WolfHealth(tier);
-                warrior.SetMaxHealth(health);
-                warrior.SetHealth(health);
+                zdo.Set(UltimateEffects.EinherjarDamageKey, power.EinherjarDamage);
+                warrior.SetLevel(power.EinherjarLevel);
+                GauntletSpawner.SetMostHealth(warrior, power.EinherjarHealth);
                 warrior.SetTamed(true);
                 if (warrior.GetBaseAI() is MonsterAI ai)
                 {
@@ -796,16 +805,17 @@ namespace ValhallaGauntlet.Run
             public Fighter Caster;
             public float Until;
             public float NextBurn;
+            public float Radius;
         }
 
         private readonly List<FireRing> rings = new List<FireRing>();
 
         private const float RingTick = 1f;
 
-        private void LightRing(Fighter f)
+        private void LightRing(Fighter f, float radius)
         {
-            rings.Add(new FireRing { Caster = f, Until = Time.time + GauntletUltimates.SurtrSeconds, NextBurn = Time.time });
-            PerkFx.Broadcast(PerkFxKind.Surtr, WhereNow(f), new Vector3(GauntletUltimates.SurtrRadius * 2f, RingTick + 0.1f, 1f));
+            rings.Add(new FireRing { Caster = f, Radius = radius, Until = Time.time + GauntletUltimates.SurtrSeconds, NextBurn = Time.time });
+            PerkFx.Broadcast(PerkFxKind.Surtr, WhereNow(f), new Vector3(radius * 2f, RingTick + 0.1f, 1f));
         }
 
         /// <summary>Where a fighter is right now, from their network object, or where the host last saw them.</summary>
@@ -819,11 +829,11 @@ namespace ValhallaGauntlet.Run
         private void Burn(FireRing ring)
         {
             Vector3 at = WhereNow(ring.Caster);
-            PerkFx.Broadcast(PerkFxKind.Surtr, at, new Vector3(GauntletUltimates.SurtrRadius * 2f, RingTick + 0.1f, 0f));
+            PerkFx.Broadcast(PerkFxKind.Surtr, at, new Vector3(ring.Radius * 2f, RingTick + 0.1f, 0f));
             foreach ((Mob mob, ZDO zdo) in LiveMobs())
             {
                 Vector3 p = zdo.GetPosition();
-                if (Utils.DistanceXZ(p, at) > GauntletUltimates.SurtrRadius) continue;
+                if (Utils.DistanceXZ(p, at) > ring.Radius) continue;
                 bool boss = mob.Order != null && mob.Order.Boss;
                 var hit = new HitData();
                 hit.m_damage.m_fire = MaxHealth(zdo) * (boss ? GauntletUltimates.SurtrBossShare : GauntletUltimates.SurtrShare);
@@ -850,7 +860,7 @@ namespace ValhallaGauntlet.Run
         /// <summary>The traps bite only while armed and not unbound.</summary>
         private bool TrapsBite => trapsArmed && !Unbound;
 
-        private bool Unbind(out string refused)
+        private bool Unbind(float seconds, out string refused)
         {
             refused = null;
             bool cursed = activeCurses.Count > 0 || hexes.Count > 0;
@@ -861,7 +871,7 @@ namespace ValhallaGauntlet.Run
                 return false;
             }
 
-            unboundUntil = Time.time + GauntletUltimates.UnbindSeconds;
+            unboundUntil = Time.time + seconds;
             hexes.Clear();
             SendCurses();
             if (traps.Count > 0) SendTraps();
@@ -892,7 +902,7 @@ namespace ValhallaGauntlet.Run
         private bool RollDice(Fighter f, out string refused)
         {
             refused = null;
-            if (rng.Next(GauntletUltimates.DiceBackfire) == 0 && Hex(f)) return true;
+            if (rng.Next(CurrentPower.DiceBackfire) == 0 && Hex(f)) return true;
 
             bool team = fighters.Count(g => !g.IsBot) >= 2;
             int tier = PerkTier();
@@ -907,6 +917,7 @@ namespace ValhallaGauntlet.Run
                 foreach (Ultimate face in faces)
                 {
                     if (!Unleash(f, face, out _)) continue;
+                    PerkFx.Broadcast(PerkFxKind.Die, f.Position, new Vector3((int)face, 0, 0));
                     Jotunn.Logger.LogInfo($"Loki's Dice rolled {GauntletUltimates.Name(face)} for {f.Name}.");
                     return true;
                 }

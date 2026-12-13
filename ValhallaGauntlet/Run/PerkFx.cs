@@ -79,6 +79,7 @@ namespace ValhallaGauntlet.Run
 
         /// <summary>Polymorph (the perk): a monster turning into a chicken, or back.</summary>
         Polymorph,
+        Storm, Horn, Gate, Die, Leech, Shatter, Spark, Dust, Scorch,
     }
 
     /// <summary>
@@ -107,6 +108,7 @@ namespace ValhallaGauntlet.Run
 
         public static void RegisterRpc()
         {
+            GauntletArt.RegisterRpc();
             ZRoutedRpc.instance.Register<int, Vector3, Vector3>(FxRpc, (sender, kind, a, b) =>
             {
                 if (ZNet.instance && !ZNet.instance.IsDedicated()) Show((PerkFxKind)kind, a, b);
@@ -132,6 +134,7 @@ namespace ValhallaGauntlet.Run
             Vector3 from = player ? player.transform.position : (GameCamera.instance ? GameCamera.instance.transform.position : a);
             if (Vector3.Distance(from, a) > SeenFrom) return;
 
+            GauntletArt.Burst(kind, a, b);
             switch (kind)
             {
                 case PerkFxKind.Polymorph:
@@ -192,7 +195,7 @@ namespace ValhallaGauntlet.Run
                     break;
                 case PerkFxKind.Bind:
                     Borrowed(kind, a);
-                    Shackles(a, Mathf.Max(1f, b.x));
+                    Flash(a + Vector3.up, Color.yellow, 0.5f);
                     break;
                 case PerkFxKind.Ravens:
                     Borrowed(kind, a);
@@ -396,32 +399,6 @@ namespace ValhallaGauntlet.Run
             if (line) Destroy(line.gameObject);
         }
 
-        /// <summary>Gleipnir: three loops of chain around a monster, from its feet up, that hold for a while and then fade.</summary>
-        private static void Shackles(Vector3 at, float seconds)
-        {
-            if (!instance) return;
-            var steel = new Color(0.8f, 0.85f, 0.95f);
-            for (int i = 0; i < 3; i++)
-            {
-                LineRenderer line = MakeLine("GauntletChain", steel, 0.08f);
-                if (!line) return;
-                line.loop = true;
-                line.positionCount = 24;
-                float r = 1.3f - i * 0.2f;
-                Vector3 centre = at + Vector3.up * (0.5f + i * 0.7f);
-                float tilt = (i - 1) * 0.25f;
-                for (int k = 0; k < line.positionCount; k++)
-                {
-                    float a = k / (float)line.positionCount * Mathf.PI * 2f;
-                    line.SetPosition(k, centre + new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r * tilt, Mathf.Sin(a) * r));
-                }
-
-                instance.StartCoroutine(HoldThenFade(line, seconds));
-            }
-
-            Flash(at + Vector3.up, steel, 0.6f);
-        }
-
         /// <summary>A ring on the ground that holds its size for a while and fades at the end: Surtr's fire.</summary>
         private static void Circle(Vector3 at, float radius, Color color, float seconds)
         {
@@ -498,7 +475,7 @@ namespace ValhallaGauntlet.Run
         }
 
         /// <summary>A plain glowing line: Unity's sprite shader, which takes the line's colour as it is.</summary>
-        private static Material LineMaterial()
+        internal static Material LineMaterial()
         {
             if (lineMaterial || lineSearched) return lineMaterial;
             lineSearched = true;

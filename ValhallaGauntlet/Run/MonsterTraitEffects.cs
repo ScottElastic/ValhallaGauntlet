@@ -119,6 +119,8 @@ namespace ValhallaGauntlet.Run
                 pending.RemoveAt(i);
                 if (burst.Ring) Destroy(burst.Ring);
                 Detonate(burst);
+                // Each client already received the burst. Show it once, even if everybody dodged.
+                PerkFx.Show(PerkFxKind.Blast, burst.Position);
             }
         }
 
@@ -228,6 +230,11 @@ namespace ValhallaGauntlet.Run
             private static void Postfix(Character __instance, ref string __result)
             {
                 MonsterTrait traits = Traits(__instance);
+                if (__instance && __instance.m_nview && __instance.m_nview.IsValid())
+                {
+                    int twin = __instance.m_nview.GetZDO().GetInt(GauntletArt.TwinKey);
+                    if (twin != 0) __result += twin == 1 ? " [Sun]" : " [Moon]";
+                }
                 if (traits != MonsterTrait.None) __result += $" [{MonsterTraits.Names(traits)}]";
                 // The game's health bar draws at most two stars: name any more (Seeing Stars, MaxStars above 2).
                 int level = __instance.GetLevel();
@@ -288,7 +295,11 @@ namespace ValhallaGauntlet.Run
                 Character attacker = hit.GetAttacker();
                 if (!attacker || attacker.IsDead() || !Has(attacker, MonsterTrait.Vampiric)) return;
                 float heal = MonsterTraits.Leech(__state, __instance.GetHealth());
-                if (heal > 0f) attacker.Heal(heal, true);
+                if (heal > 0f)
+                {
+                    attacker.Heal(heal, true);
+                    PerkFx.Broadcast(PerkFxKind.Leech, __instance.GetCenterPoint(), attacker.GetCenterPoint());
+                }
             }
         }
 

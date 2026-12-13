@@ -40,6 +40,12 @@ namespace ValhallaGauntlet.Run
             if (Paused || !IsCurrentTraitWave(runId, Wave) || !source || source.IsDead() ||
                 source.IsTamed() || source.IsBoss() || charmed.ContainsKey(mob.Id) || IsPolymorphed(source)) return;
             if (mob.NextSpit == 0f) mob.NextSpit = Time.time + Random.Range(2f, 6f);
+            // Advertise the scheduled volley without delaying it or changing its target checks.
+            if (mob.WarnedSpit != mob.NextSpit && mob.NextSpit - Time.time <= 1.25f)
+            {
+                mob.WarnedSpit = mob.NextSpit;
+                GauntletArt.Signal(mob.Id, GauntletArt.Cue.Tar, source.transform.position);
+            }
             if (Time.time < mob.NextSpit || UltimateEffects.IsFrozen(source) || source.IsStaggering() ||
                 source.InAttack() || !site.Contains(source.transform.position) || site.InArmory(source.transform.position)) return;
 
@@ -63,6 +69,7 @@ namespace ValhallaGauntlet.Run
             }
             if (aim == Vector3.zero) return;
             mob.NextSpit = Time.time + Random.Range(8f, 12f);
+            GauntletArt.Signal(mob.Id, GauntletArt.Cue.Fired, from);
             SpitTar(source, from, aim, mob.Order.Creature.Tier);
         }
 

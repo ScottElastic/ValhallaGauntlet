@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.4.0 (Gods of the arena)
+
+- All seventeen ultimates rank up automatically every three waves by default. The HUD shows
+  your rank and `arena ult` shows the current effects. Rank 6 arrives on wave 25.
+- Call of the Einherjar now gives each draugr more health and damage at every rank,
+  even after they reach two stars. You still get four warriors for 25 seconds.
+- All seventeen ultimates have new effects. TrollHeim takes the form of a two-star troll carrying a log. Valkyrie sprouts
+  feathered wings and Huginn sends ravens to circle his targets.
+- Undying shows spare charges, Loki's allies wear green horns and Polymorph chickens wear
+  wizard hats. Watch the horns flicker and the hats shake just before the spell ends.
+- Forge companions and Wolf Pack wolves appear as sea-green spirits. Loki's Trick gives
+  enemies the same look while they fight for you.
+- All nine monster traits have visual cues. Look for tar at a monster's mouth as it prepares
+  to spit. Twin bosses carry Sun and Moon symbols and matching name labels.
+- Explosive monsters now show the Corpse Blast explosion when their warning ring expires,
+  even if everyone rolled clear.
+- Lava pools use the Ashlands terrain shader with rocky borders, bubbling, splashes and magma
+  sounds. Glowing cracks warn you before Floor is Lava covers the arena and pens. Trap damage
+  and timing are unchanged. The forge material remains available as a fallback.
+- Everyone in a co-op game, including the server, needs 1.4.x.
+
 ## 1.3.1 (Moder and longer breaks)
 
 - Each Moder stays bound to the arena through takeoff and landing, with more room between her

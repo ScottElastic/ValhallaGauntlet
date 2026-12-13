@@ -174,7 +174,7 @@ namespace ValhallaGauntlet.Run
 
             public float OwnerlessSeconds;
             public float OutsideSeconds;
-            public float NextSpit;
+            public float NextSpit, WarnedSpit;
         }
 
         private readonly List<Fighter> fighters = new List<Fighter>();

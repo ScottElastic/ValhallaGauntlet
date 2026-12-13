@@ -15,7 +15,7 @@ namespace ValhallaGauntlet
     {
         public const string PluginGUID = "com.valhallagauntlet.valheim";
         public const string PluginName = "ValhallaGauntlet";
-        public const string PluginVersion = "1.3.1";
+        public const string PluginVersion = "1.4.0";
 
         private void Awake()
         {
@@ -25,8 +25,10 @@ namespace ValhallaGauntlet
             gameObject.AddComponent<GauntletRun>();
             gameObject.AddComponent<GauntletChains>();
             gameObject.AddComponent<CurseEffects>();
+            gameObject.AddComponent<LavaFloor>();
             gameObject.AddComponent<PerkEffects>();
             gameObject.AddComponent<PerkFx>();
+            gameObject.AddComponent<GauntletArt>();
             gameObject.AddComponent<UltimateEffects>();
             gameObject.AddComponent<TrapEffects>();
             gameObject.AddComponent<Armory.ForgeShop>();

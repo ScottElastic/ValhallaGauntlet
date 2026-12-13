@@ -56,6 +56,8 @@ namespace ValhallaGauntlet.Run
                 return null;
             }
 
+            if (order.Boss && order.BossCount == 2)
+                nview.GetZDO().Set(GauntletArt.TwinKey, order.BossIndex + 1);
             if (order.Level > 1) character.SetLevel(order.Level);
 
             // Health lives on the network object and only the owner (us, right now) can set it. A
@@ -77,7 +79,7 @@ namespace ValhallaGauntlet.Run
         /// Gives a creature this much health, full, and keeps it there if the game works out its
         /// health again (on a new level, say): see <see cref="KeepMostHealth"/>.
         /// </summary>
-        private static void SetMostHealth(Character character, float health)
+        internal static void SetMostHealth(Character character, float health)
         {
             health = Mathf.Max(1f, health);
             character.m_nview.GetZDO().Set(MaxHealthKey, health);

@@ -63,6 +63,7 @@ namespace ValhallaGauntlet.Run
             ZDO zdo = view.GetZDO();
             zdo.Set(GauntletSpawner.RunKey, runId);
             zdo.Set(PolymorphKey, true);
+            GauntletArt.Stamp(zdo, GauntletArt.HatKey, GauntletPerks.PolymorphSeconds);
             SetFormHealth(chicken, maxHealth, health);
             GauntletSpawner.ApplyArenaRules(chicken);
             ApplyPolymorphRules(chicken);

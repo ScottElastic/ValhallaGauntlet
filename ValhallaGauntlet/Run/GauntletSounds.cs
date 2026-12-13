@@ -137,13 +137,95 @@ namespace ValhallaGauntlet.Run
         /// A horn, heard across the arena: mostly flat, so everyone in it hears it alike, fading
         /// with distance beyond it. It goes through the game's sound effects volume.
         /// </summary>
-        private static void PlayClip(AudioClip clip, Vector3 at)
+        private static readonly Dictionary<PerkFxKind, AudioClip> artClips = new();
+        private static float nextCluck, nextLaugh, nextStep;
+        private static readonly HashSet<PerkFxKind> failedCues = new();
+        internal static void ArtSound(PerkFxKind kind, Vector3 at)
+        {
+            if (failedCues.Contains(kind)) return;
+            try { PlayArtSound(kind,at); }
+            catch (System.Exception ex)
+            {
+                failedCues.Add(kind);
+                Jotunn.Logger.LogWarning($"Skipped {kind} sound: {ex.Message}");
+            }
+        }
+
+        private static void PlayArtSound(PerkFxKind kind, Vector3 at)
+        {
+            if (!ZNetScene.instance || !Player.m_localPlayer || (Player.m_localPlayer.transform.position-at).sqrMagnitude > 4900) return;
+            if (kind == PerkFxKind.Polymorph)
+            {
+                if (Time.time < nextCluck) return;
+                nextCluck = Time.time+.45f;
+                foreach (string name in new[] { "Hen", "Chicken" })
+                {
+                    var bird = ZNetScene.instance.GetPrefab(name);
+                    var ai = bird ? bird.GetComponent<BaseAI>() : null;
+                    if (ai && ai.m_idleSound?.m_effectPrefabs?.Length > 0)
+                    {
+                        ai.m_idleSound.Create(at,Quaternion.identity);
+                        return;
+                    }
+                }
+            }
+            if (kind == PerkFxKind.Charm || kind == PerkFxKind.Hex)
+            {
+                if (Time.time < nextLaugh) return;
+                nextLaugh = Time.time+.7f;
+                kind = PerkFxKind.Hex;
+            }
+            if (kind == PerkFxKind.Dust)
+            {
+                if (Time.time < nextStep || (Player.m_localPlayer.transform.position-at).sqrMagnitude > 289) return;
+                nextStep = Time.time+.31f;
+            }
+            if (kind != PerkFxKind.Shout && kind != PerkFxKind.Rune && kind != PerkFxKind.Hex &&
+                kind != PerkFxKind.Dust && kind != PerkFxKind.Polymorph) return;
+            if (!artClips.TryGetValue(kind,out var clip) || !clip)
+                artClips[kind] = clip = MakeArtClip(kind);
+            PlayClip(clip,at,kind==PerkFxKind.Dust ? .29f : .59f);
+        }
+
+        // Short local cues, under the SFX mixer. Use a separate PRNG from the wave planner.
+        private static AudioClip MakeArtClip(PerkFxKind kind)
+        {
+            bool chain = kind==PerkFxKind.Rune, howl = kind==PerkFxKind.Shout, step = kind==PerkFxKind.Dust;
+            bool cluck = kind==PerkFxKind.Polymorph;
+            int count = Mathf.CeilToInt(Rate*(howl ? 1.62f : step ? .25f : .88f));
+            var data = new float[count];
+            var rng = new System.Random(19);
+            float phase = 0;
+            for (int i=0;i<count;i++)
+            {
+                float t = i/(float)Rate, u = i/(float)count;
+                float noise = (float)rng.NextDouble()*2-1;
+                float beat = t%.216f;
+                if (chain)
+                {
+                    float w = beat*6.283185f*(971+Mathf.Floor(t/.216f)*173);
+                    data[i] = (.21f*Mathf.Sin(w)+.19f*Mathf.Sin(2.39f*w)+.18f*Mathf.Sin(3.92f*w)
+                        +.52f*noise*Mathf.Exp(-beat*119))*Mathf.Exp(-beat*16);
+                    continue;
+                }
+                float hz = howl ? 233+159*Mathf.Sin(Mathf.PI*u)+6*Mathf.Sin(t*27) :
+                    step ? 43+73*Mathf.Exp(-t*27) : (cluck ? 567 : 312)-beat*584-u*80;
+                phase += hz*6.283185f/Rate;
+                float env = howl ? Mathf.Sin(u*Mathf.PI) : step ? Mathf.Exp(-t*19) :
+                    Mathf.Pow(Mathf.Max(0,Mathf.Sin(beat*17)),2)*(1-.52f*u);
+                data[i] = env*(.55f*Mathf.Sin(phase)+.19f*Mathf.Sin(phase*2)+
+                    .11f*Mathf.Sin(phase*3)+noise*(step ? .36f : .055f));
+            }
+            return Clip("Gauntlet_"+kind,data);
+        }
+
+        private static void PlayClip(AudioClip clip, Vector3 at, float gain = 1)
         {
             var go = new GameObject("ValhallaGauntletHorn");
             go.transform.position = at;
             AudioSource source = go.AddComponent<AudioSource>();
             source.clip = clip;
-            source.volume = Mathf.Clamp01(GauntletConfig.HornVolume.Value);
+            source.volume = gain * Mathf.Clamp01(GauntletConfig.HornVolume.Value);
             source.spatialBlend = 0.35f;
             source.rolloffMode = AudioRolloffMode.Linear;
             source.minDistance = 40f;
@@ -237,7 +319,12 @@ namespace ValhallaGauntlet.Run
             float gain = peak > 0f ? 0.85f / peak : 1f;
             for (int i = 0; i < samples; i++) data[i] *= gain;
 
-            AudioClip clip = AudioClip.Create(name, samples, 1, Rate, false);
+            return Clip(name,data);
+        }
+
+        private static AudioClip Clip(string name,float[] data)
+        {
+            AudioClip clip = AudioClip.Create(name, data.Length, 1, Rate, false);
 
             // Called by reflection: the compiler, seeing the game's newer overloads (spans), can't
             // pick this one against the .NET Framework the mod is built for.
