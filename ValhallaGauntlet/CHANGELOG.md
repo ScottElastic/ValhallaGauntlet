@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.1 (Forge Signs)
+
+- Both forges have overhead signs. Look at them for repair, upgrade and shop controls.
+- The black forge explains companion stars and correctly identifies Tempered bolts as a team ballista upgrade.
+
 ## 1.5.0 (Secret Portals)
 
 - An optional team portal opens after every fifth clear through wave 25. Survive a boar

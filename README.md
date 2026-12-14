@@ -4,7 +4,7 @@ An open-source Valheim mod: an arena survival mode. Players fight wave after wav
 in a walled octagon, sometimes chained together and sometimes under random curses (drunk, on
 ice...), restocking gear and food and getting Rested in the armory between waves.
 
-**1.5.0 · Secret Portals** — [Download on Thunderstore](https://thunderstore.io/c/valheim/p/scoot_the_hero/ValhallaGauntlet/) · [Player guide](docs/player-guide.md)
+**1.5.1 · Secret Portals** — [Download on Thunderstore](https://thunderstore.io/c/valheim/p/scoot_the_hero/ValhallaGauntlet/) · [Player guide](docs/player-guide.md)
 
 After waves 5, 10, 15, 20 and 25, the party can step through a portal for a bonus challenge. Win extra coins and a perk pick, or skip the risk and ring the ready bell.
 

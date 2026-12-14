@@ -224,7 +224,31 @@ namespace ValhallaGauntlet.Arena
             {
                 if (!IsProtected(__instance.m_nview)) return;
                 Harden(__instance.gameObject);
-                if (__instance.m_nview.GetZDO().GetString(RoleKey) == ArenaLayout.RoleTable) KnownArenas.Register(__instance.m_nview);
+                string role = __instance.m_nview.GetZDO().GetString(RoleKey);
+                if (role == ArenaLayout.RoleTable) KnownArenas.Register(__instance.m_nview);
+                if (role == ArenaLayout.RoleStationSign + ":2" && __instance.gameObject.activeInHierarchy)
+                    __instance.StartCoroutine(AlignBlackForgeSign(__instance.transform, role));
+            }
+        }
+
+        // Older arenas placed this board beside the forge. Align the loaded sign and its collider
+        // on each peer without moving the saved network object or taking ownership of it.
+        private static System.Collections.IEnumerator AlignBlackForgeSign(Transform board, string role)
+        {
+            // The table that establishes the arena's rotation can load after the sign.
+            for (int attempt = 0; attempt < 12; attempt++)
+            {
+                yield return new WaitForSeconds(0.5f);
+                var site = KnownArenas.SiteAt(board.position);
+                if (site == null) continue;
+                foreach (Placement p in site.Layout.Pieces)
+                {
+                    if (p.Role != role) continue;
+                    Vector3 target = site.ToWorld(p.Position);
+                    if (Vector3.Distance(board.position, target) < 3f) board.position = target;
+                    yield break;
+                }
+                yield break;
             }
         }
 

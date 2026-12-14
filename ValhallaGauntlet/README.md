@@ -1,6 +1,6 @@
 # Valhalla Gauntlet
 
-**Arena survival for 1–10 Vikings** · Solo, co-op, bots and dedicated servers
+**Arena survival for 1–10 Vikings** · Solo, co-op, bots and dedicated servers · v1.5.1
 
 ![The portal opens in the middle of the arena](https://raw.githubusercontent.com/ScottElastic/ValhallaGauntlet/main/docs/media/portal.webp)
 
@@ -8,9 +8,11 @@ The gates open. Your archer takes flight. Your warrior turns into a troll. Three
 
 Fight through waves of Valheim’s monsters and bosses. Pick a perk after every win. Between waves, grab a meal, spend your coins and vote on whether the next fight needs another curse.
 
+**Bring a companion.** Press **Shift + E** at the **Black Forge** during a break to buy a wolf, an asksvin or a moose. Buy **Companion Stars** to upgrade your companion with the fewest stars, up to two. Each star costs **10 coins** by default.
+
 [Player guide](https://github.com/ScottElastic/ValhallaGauntlet/blob/main/docs/player-guide.md) · [Server setup](https://github.com/ScottElastic/ValhallaGauntlet/blob/main/docs/player-guide.md#dedicated-servers) · [Commands](https://github.com/ScottElastic/ValhallaGauntlet/blob/main/docs/player-guide.md#console-commands) · [Configuration](https://github.com/ScottElastic/ValhallaGauntlet/blob/main/docs/player-guide.md#configuration)
 
-## Secret Portals · New in 1.5.0
+## Secret Portals
 
 Clear wave **5, 10, 15, 20 or 25**. Meet at the portal and press **E**. Everyone has to agree. Walk away to back out, or ring the ready bell to keep the run moving.
 
@@ -103,6 +105,6 @@ On a **Harpooned** wave, you share eight metres of chain. Run in opposite direct
 2. Launch modded with `-console`. On open ground away from spawn, the host or server admin presses **F5** and runs `arena build`. An up-to-date 1.4 arena already works.
 3. Gather in the arena or armory. Press **E** at the rune stone, choose your path with **P**, gear up and ring the bell.
 
-By default, your own gear and skills are put aside until the run ends. Spend run coins on upgrades, companions or wall ballistas. Ballistas grow stronger through wave 36, and the black forge sells two team upgrades for their bolts.
+By default, your own gear and skills are put aside until the run ends. Look at the signs above both forges for controls and prices. The **Forge** repairs and upgrades metal gear. The **Black Forge** also sells companions, wall ballistas and two team upgrades for their bolts. Ballistas grow stronger through wave 36.
 
 [Full player guide](https://github.com/ScottElastic/ValhallaGauntlet/blob/main/docs/player-guide.md) · [Report a bug](https://github.com/ScottElastic/ValhallaGauntlet/issues) · [Source and MIT license](https://github.com/ScottElastic/ValhallaGauntlet)

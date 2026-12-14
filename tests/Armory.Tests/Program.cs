@@ -48,6 +48,20 @@ AssemblyLoadContext.Default.Resolving += (_, name) =>
 Assembly plugin = AssemblyLoadContext.Default.LoadFromAssemblyPath(pluginPath);
 Type Catalog(string name) => plugin.GetType("ValhallaGauntlet." + name, true)!;
 object Field(Type type, string name) => type.GetField(name, BindingFlags.Public | BindingFlags.Static)!.GetValue(null)!;
+
+// Read the same sign copy as the game, using catalog prices without starting Unity.
+Type signs = Catalog("Arena.StationSigns");
+string Board(int number) => (string)signs.GetMethod("Title")!.Invoke(null, new object[] { number })!;
+Check(Board(1).Contains("Repair & upgrade") && Board(1).Contains("metal gear"), "Forge board explains gear upgrades");
+Check(Board(2).Contains("Buy & upgrade") && Board(2).Contains("companions"), "Black forge board explains companions");
+var addOffers = signs.GetMethod("AddOffers", BindingFlags.Static | BindingFlags.NonPublic)!;
+var prices = Catalog("Armory.ForgeCatalog").GetMethod("DefaultPrice")!.CreateDelegate(addOffers.GetParameters()[1].ParameterType);
+var shop = new List<string>();
+Check((bool)addOffers.Invoke(null, new object[] { shop, prices, "[Alternate use]" })!, "Default shop sells companions");
+Check(shop[0].Contains("[Alternate use]") && shop[0].Contains("between waves"), "Shop sign shows mapped controls");
+Check(shop.Any(s => s.Contains("Companion star") && s.Contains("10 coins") && s.Contains("fewest stars")), "Star price and target");
+Check(shop.Any(s => s.Contains("Tempered bolts") && s.Contains("20 coins") && s.Contains("ballistas")), "Bolts upgrade team ballistas");
+
 // Round-trip the production HUD, including variable-sized offers before the new fields.
 Type hudType = Catalog("Run.HudState");
 object hud = Activator.CreateInstance(hudType)!;

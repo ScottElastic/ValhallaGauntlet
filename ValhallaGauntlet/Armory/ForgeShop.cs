@@ -286,7 +286,7 @@ namespace ValhallaGauntlet.Armory
             private static void Postfix(CraftingStation __instance, ref string __result)
             {
                 if (!IsForge(__instance)) return;
-                __result += "\n" + ArenaProps.Key(true) + " Open arena shop\nCompanions and ballistas · gold coins · this run only";
+                __result += "\n" + ArenaProps.Key(true) + " Buy and upgrade companions and ballistas\nBetween waves · gold coins · this run only";
                 __result = ArenaProps.Localize(__result);
             }
         }

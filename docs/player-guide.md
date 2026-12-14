@@ -5,7 +5,7 @@ after wave of monsters pours through the gates. Some waves chain you all togethe
 cursed: drunk, on ice, swapping places. Between waves, the armory restocks with better gear,
 three dining tables fill with food and meads, and the break room gets you Rested.
 
-**Version 1.5.0.** You can build the arena and run the gauntlet, for up to
+**Version 1.5.1.** You can build the arena and run the gauntlet, for up to
 ten players: waves, bosses, an armory that restocks gear, staves and food into each player's own
 wardrobe, an obliterator each for what you don't want, stations to repair
 your gear, a break room to rest in, a portal to it from wherever you like, bots to fill out your
@@ -67,8 +67,9 @@ console (F5) and type `arena build`. You get:
 - The armory behind an iron gate, 24 m wide: three long dining tables, a locker for each of up to
   ten players along its side walls (a wardrobe and an obliterator, with the player's name on
   them during a run), a barrel of Bukeperries, and a workbench, forge, black forge and galdr
-  table for repairs, with signs over the workbench and forge and beside the black forge that
-  say what each is for: look at one for the details. It doubles as a break room, with rugs, a throne, a chair, a bench, banners,
+  table for repairs. Look at the signs above each station for controls and prices.
+  Use the forge for metal gear. At the black forge, press **Shift + E** between waves
+  to buy and upgrade companions and ballistas. The armory doubles as a break room, with rugs, a throne, a chair, a bench, banners,
   a maypole and a jack-o-turnip.
 - An upper floor over the armory, up the stairs at its back, with the portal out, so nobody
   steps through it by accident in the rush between waves.
