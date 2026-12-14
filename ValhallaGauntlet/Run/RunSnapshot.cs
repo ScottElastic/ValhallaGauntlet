@@ -250,6 +250,7 @@ namespace ValhallaGauntlet.Run
                 PerkEffects.RegisterRpc();
                 PerkFx.RegisterRpc();
                 GauntletRun.RegisterUltimateRpc();
+                GauntletRun.RegisterTrialRpc();
                 GauntletRun.RegisterPathRpc();
                 RunCoins.RegisterRpc();
                 ForgeShop.RegisterRpc();

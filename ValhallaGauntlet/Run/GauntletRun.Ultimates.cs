@@ -33,9 +33,9 @@ namespace ValhallaGauntlet.Run
             {
                 if (RunHost.IsMe && Instance) Instance.OnUltimatePick(sender, offer, slot);
             });
-            ZRoutedRpc.instance.Register<int>(UltimateUseRpc, (sender, wave) =>
+            ZRoutedRpc.instance.Register<int, bool>(UltimateUseRpc, (sender, wave, second) =>
             {
-                if (RunHost.IsMe && Instance) Instance.OnUltimateUse(sender, wave);
+                if (RunHost.IsMe && Instance) Instance.OnUltimateUse(sender, wave, second);
             });
         }
 
@@ -67,14 +67,17 @@ namespace ValhallaGauntlet.Run
         /// </summary>
         private bool OfferUltimate(Fighter f)
         {
-            if (!UltimatesOn || Wave < FirstUltimateWave || f.IsBot || f.Ultimates.Has || f.Ultimates.OfferId != 0) return false;
+            if (!UltimatesOn || Wave < FirstUltimateWave || f.IsBot) return false;
+            if (f.Ultimates.Has && Wave < GauntletConfig.SecondUltimateWave.Value) return false;
+            UltimateSheet sheet = f.Choosing;
+            if (sheet.Has || sheet.OfferId != 0) return false;
             bool team = fighters.Count(g => !g.IsBot) >= 2;
-            f.Ultimates.OfferPath(f.Path, team, PerkTier(), NextPerkOffer);
-            return f.Ultimates.OfferId != 0;
+            sheet.OfferPath(f.Path, team, PerkTier(), NextPerkOffer, f.Ultimates.Chosen);
+            return sheet.OfferId != 0;
         }
 
         private void AnnounceUltimates() =>
-            Announce("ULTIMATES unlocked! Open the perk panel to choose yours from your path's: one big move, once a wave, for the rest of the run.");
+            Announce("ULTIMATES unlocked! Open the perk panel to choose yours from your path's: each move can be cast once per wave.");
 
         /// <summary>A player chose an ultimate from the panel, between waves. A pick from an offer that's gone is turned down.</summary>
         public void OnUltimatePick(long sender, int offerId, int slot)
@@ -88,10 +91,11 @@ namespace ValhallaGauntlet.Run
                 return;
             }
 
-            if (f.Ultimates.Take(offerId, slot, out Ultimate ultimate))
+            if (f.Choosing.Take(offerId, slot, out Ultimate ultimate))
             {
                 GauntletPlayers.Message(Who(f), MessageHud.MessageType.Center,
                     $"Your ultimate: {GauntletUltimates.Name(ultimate)}! Once a wave, in the fight: {GauntletUltimates.Effect(ultimate, CurrentPower)}.");
+                OfferUltimate(f); // A late start may have unlocked both slots.
                 Jotunn.Logger.LogInfo($"{f.Name} chose the ultimate {GauntletUltimates.Name(ultimate)}.");
             }
 
@@ -108,7 +112,10 @@ namespace ValhallaGauntlet.Run
             Fighter f = fighters.FirstOrDefault(x => !x.IsBot && x.PeerId == 0L);
             if (f == null) return "You're not fighting in this run.";
 
+            if (f.Second.Chosen == (int)ultimate) return "That ultimate is already in your second slot.";
             f.Ultimates.Give(ultimate);
+            if (!f.Second.Has) f.Second.Clear();
+            OfferUltimate(f);
             Jotunn.Logger.LogInfo($"{f.Name} gave themselves the ultimate {GauntletUltimates.Name(ultimate)}.");
             SendHud();
             return $"{GauntletUltimates.Name(ultimate)}: {GauntletUltimates.Effect(ultimate, CurrentPower)}. Ready now: press [{UltimateEffects.KeyName}] in the fight.";
@@ -118,13 +125,16 @@ namespace ValhallaGauntlet.Run
         private string UltimateSummary() =>
             string.Join("; ", fighters.Where(f => !f.IsBot && (f.Ultimates.Has || f.Ultimates.OfferId != 0))
                 .Select(f => $"{f.Name}: " + (f.Ultimates.Has
-                    ? GauntletUltimates.NameOf(f.Ultimates.Chosen) + (f.Ultimates.UsedIn(Wave) ? " (used)" : "")
+                    ? GauntletUltimates.NameOf(f.Ultimates.Chosen) + (f.Ultimates.UsedIn(Wave) ? " (used)" : "") +
+                      (f.Second.Has ? " + " + GauntletUltimates.NameOf(f.Second.Chosen) + (f.Second.UsedIn(Wave) ? " (used)" : "") : "")
                     : "choosing"))
                 .ToArray());
 
         /// <summary>This player's ultimate, for their copy of the HUD.</summary>
         private static void FillUltimate(HudState hud, Fighter f, int wave)
         {
+            hud.SecondUltimate = f?.Second.Chosen ?? GauntletUltimates.None;
+            hud.SecondUsed = f != null && f.Second.UsedIn(wave);
             if (f == null)
             {
                 hud.Ultimate = GauntletUltimates.None;
@@ -135,28 +145,30 @@ namespace ValhallaGauntlet.Run
             }
 
             hud.Ultimate = f.Ultimates.Chosen;
-            hud.UltimateOfferId = f.Ultimates.OfferId;
-            hud.UltimateOffer = f.Ultimates.Offer.Select(u => (int)u).ToArray();
+            hud.UltimateOfferId = f.Choosing.OfferId;
+            hud.UltimateOffer = f.Choosing.Offer.Select(u => (int)u).ToArray();
             hud.UltimateUsed = f.Ultimates.UsedIn(wave);
         }
 
         // ---- Using it
 
         /// <summary>A player pressed their ultimate key in the fight: once a wave, alive and in the arena.</summary>
-        public void OnUltimateUse(long sender, int wave)
+        public void OnUltimateUse(long sender, int wave, bool second)
         {
             if (!IsActive) return;
             Fighter f = PlayerFighter(sender);
             if (f == null || wave != Wave) return;
 
+            if (second && (!UltimatesOn || Wave < GauntletConfig.SecondUltimateWave.Value)) return;
+            UltimateSheet sheet = second ? f.Second : f.Ultimates;
             GauntletPlayer who = Who(f);
-            if (!f.Ultimates.Has)
+            if (!sheet.Has)
             {
                 GauntletPlayers.Message(who, MessageHud.MessageType.Center, "You have no ultimate yet.");
                 return;
             }
 
-            var ultimate = (Ultimate)f.Ultimates.Chosen;
+            var ultimate = (Ultimate)sheet.Chosen;
             string name = GauntletUltimates.Name(ultimate);
             if (Phase != RunPhase.Spawning && Phase != RunPhase.Fighting)
             {
@@ -164,7 +176,7 @@ namespace ValhallaGauntlet.Run
                 return;
             }
 
-            if (f.Ultimates.UsedIn(Wave))
+            if (sheet.UsedIn(Wave))
             {
                 GauntletPlayers.Message(who, MessageHud.MessageType.Center, $"{name} is spent: it's back next wave.");
                 return;
@@ -182,7 +194,7 @@ namespace ValhallaGauntlet.Run
                 return;
             }
 
-            f.Ultimates.UsedWave = Wave;
+            sheet.UsedWave = Wave;
             Jotunn.Logger.LogInfo($"{f.Name} unleashed {name} on wave {Wave}.");
             SendHud();
         }
@@ -336,14 +348,15 @@ namespace ValhallaGauntlet.Run
                     AnnounceUltimate(f, $"RUNE OF UNBINDING! The curses lift and the traps fall still for {power.UnbindSeconds:0} seconds.");
                     return true;
 
-                case Ultimate.LokisDice:
-                    if (rolling)
+                case Ultimate.LokisAmbush:
+                    int ambushed = Ambush(f, power);
+                    if (ambushed == 0)
                     {
-                        refused = "The dice don't roll themselves.";
+                        refused = "No targets for Loki yet.";
                         return false;
                     }
-
-                    return RollDice(f, out refused);
+                    AnnounceUltimate(f, $"LOKI'S AMBUSH! {ambushed} caught in the crossfire.");
+                    return true;
             }
 
             refused = "That ultimate doesn't do anything yet.";
@@ -361,7 +374,7 @@ namespace ValhallaGauntlet.Run
         /// <summary>Everyone near the arena hears it: "Testies: FIMBULWINTER! 6 monsters freeze solid."</summary>
         private void AnnounceUltimate(Fighter f, string what)
         {
-            string message = rolling ? $"{f.Name}: LOKI'S DICE roll... {what}" : $"{f.Name}: {what}";
+            string message = $"{f.Name}: {what}";
             GauntletPlayers.ShowLocal(MessageHud.MessageType.TopLeft, message);
             foreach (long peer in Audience()) GauntletPlayers.MessagePeer(peer, MessageHud.MessageType.TopLeft, message);
             Jotunn.Logger.LogInfo(message);
@@ -526,6 +539,7 @@ namespace ValhallaGauntlet.Run
             public ZDOID Target;
             public ZDOID Attacker;
             public float Share;
+            public bool Ambush;
         }
 
         private readonly List<Strike> strikes = new List<Strike>();
@@ -559,14 +573,15 @@ namespace ValhallaGauntlet.Run
 
             Vector3 at = zdo.GetPosition();
             var hit = new HitData();
-            hit.m_damage.m_lightning = MaxHealth(zdo) * s.Share;
+            if (s.Ambush) hit.m_damage.m_damage = MaxHealth(zdo) * s.Share;
+            else hit.m_damage.m_lightning = MaxHealth(zdo) * s.Share;
             hit.m_point = at + Vector3.up;
             hit.m_dir = Vector3.down;
             hit.m_hitType = HitData.HitType.PlayerHit;
             // The game turns down a hit from an attacker that's gone (a fighter who fell since).
             hit.m_attacker = ZDOMan.instance.GetZDO(s.Attacker) != null ? s.Attacker : ZDOID.None;
             ZRoutedRpc.instance.InvokeRoutedRPC(zdo.GetOwner(), zdo.m_uid, "RPC_Damage", hit);
-            PerkFx.Broadcast(PerkFxKind.Thunder, at);
+            if (!s.Ambush) PerkFx.Broadcast(PerkFxKind.Thunder, at);
         }
 
         // ---- Ginnungagap
@@ -719,7 +734,6 @@ namespace ValhallaGauntlet.Run
 
             UpdateRings();
             UpdateUnbinding();
-            UpdateHexes();
 
             if (einherjar.Count == 0 || ZDOMan.instance == null) return;
             foreach (KeyValuePair<ZDOID, float> e in einherjar.Where(e => Time.time >= e.Value).ToList())
@@ -762,27 +776,6 @@ namespace ValhallaGauntlet.Run
             if (activeCurses.Count > 0 || (traps.Count > 0 && trapsArmed)) Announce("The Rune of Unbinding fades: the curses and traps are back!");
         }
 
-        /// <summary>Loki's curses wear off, and the hexed keep hearing theirs until they do.</summary>
-        private void UpdateHexes()
-        {
-            if (hexes.Count == 0) return;
-            List<Fighter> done = hexes.Where(h => Time.time >= h.Value.Until || !fighters.Contains(h.Key)).Select(h => h.Key).ToList();
-            foreach (Fighter f in done)
-            {
-                hexes.Remove(f);
-                GauntletPlayers.Message(Who(f), MessageHud.MessageType.TopLeft, "Loki's curse wears off.");
-            }
-
-            if (done.Count > 0 || Time.time >= hexResendAt)
-            {
-                hexResendAt = Time.time + HexResendSeconds;
-                SendCurses();
-            }
-        }
-
-        /// <summary>Well inside how long a game keeps curses it hasn't heard of again (<see cref="GauntletCurses.StaleSeconds"/>).</summary>
-        private const float HexResendSeconds = 3f;
-
         /// <summary>
         /// The wave is over (or the run): nobody is on their way back from Hel, no lightning is
         /// still to fall, and the einherjar went with the wave's allies (<see cref="ClearAllies"/>).
@@ -793,7 +786,6 @@ namespace ValhallaGauntlet.Run
             strikes.Clear();
             einherjar.Clear();
             rings.Clear();
-            hexes.Clear();
             unboundUntil = 0f;
         }
 
@@ -863,7 +855,7 @@ namespace ValhallaGauntlet.Run
         private bool Unbind(float seconds, out string refused)
         {
             refused = null;
-            bool cursed = activeCurses.Count > 0 || hexes.Count > 0;
+            bool cursed = activeCurses.Count > 0;
             bool trapped = traps.Count > 0 && trapsArmed;
             if (!cursed && !trapped)
             {
@@ -872,96 +864,27 @@ namespace ValhallaGauntlet.Run
             }
 
             unboundUntil = Time.time + seconds;
-            hexes.Clear();
             SendCurses();
             if (traps.Count > 0) SendTraps();
             if (site != null) PerkFx.Broadcast(PerkFxKind.Rune, site.Center, new Vector3(site.Layout.Apothem * 2f, 0f, 0f));
             return true;
         }
 
-        // ---- Loki's Dice
-
-        /// <summary>The curses Loki can put on one fighter alone: ones that act on the player's own game.</summary>
-        private static readonly Curse[] HexCurses =
+        // Aim at the heaviest live threats, even in a crowd of weak adds.
+        private int Ambush(Fighter caster, UltimatePower power)
         {
-            Curse.Blizzard, Curse.Hiccups, Curse.Drunk, Curse.Butterfingers, Curse.IceRink, Curse.MoonGravity, Curse.Blackout, Curse.Mirror,
-        };
-
-        /// <summary>Fighters Loki cursed alone, with what and until when.</summary>
-        private readonly Dictionary<Fighter, (Curse Curse, float Until)> hexes = new Dictionary<Fighter, (Curse Curse, float Until)>();
-
-        private float hexResendAt;
-
-        /// <summary>While the dice roll, the ultimate they land on is announced as theirs.</summary>
-        private bool rolling;
-
-        /// <summary>
-        /// Loki's Dice: one roll in ten turns on the fighter (a curse on them alone). Otherwise
-        /// every other ultimate that fits the run, in a random order, until one does something.
-        /// </summary>
-        private bool RollDice(Fighter f, out string refused)
-        {
-            refused = null;
-            if (rng.Next(CurrentPower.DiceBackfire) == 0 && Hex(f)) return true;
-
-            bool team = fighters.Count(g => !g.IsBot) >= 2;
-            int tier = PerkTier();
-            List<Ultimate> faces = GauntletUltimates.All
-                .Where(u => u != Ultimate.LokisDice && GauntletUltimates.Fits(u, team, tier, f.Path))
-                .OrderBy(_ => rng.Next())
-                .ToList();
-
-            rolling = true;
-            try
+            var targets = LiveMobs().Where(t => !t.Mob.Joined && Health(t.Zdo) > 0)
+                .OrderByDescending(t => MaxHealth(t.Zdo)).Take(power.AmbushCount).ToList();
+            foreach (var (mob, zdo) in targets)
             {
-                foreach (Ultimate face in faces)
-                {
-                    if (!Unleash(f, face, out _)) continue;
-                    PerkFx.Broadcast(PerkFxKind.Die, f.Position, new Vector3((int)face, 0, 0));
-                    Jotunn.Logger.LogInfo($"Loki's Dice rolled {GauntletUltimates.Name(face)} for {f.Name}.");
-                    return true;
-                }
+                bool boss = mob.Order.Boss;
+                Vector3 at = zdo.GetPosition();
+                ZRoutedRpc.instance.InvokeRoutedRPC(zdo.GetOwner(), mob.Id, UltimateEffects.FreezeRpc, boss ? 2f : 4f);
+                PerkFx.Broadcast(PerkFxKind.Ambush, at);
+                strikes.Add(new Strike { Target = mob.Id, Attacker = caster.Self, At = Time.time + .42f,
+                    Ambush = true, Share = boss ? power.AmbushBossShare : GauntletUltimates.AmbushShare });
             }
-            finally
-            {
-                rolling = false;
-            }
-
-            refused = "The dice found nothing to do yet. Save them for when the monsters come.";
-            return false;
-        }
-
-        /// <summary>The dice turn on the fighter: a curse on their game alone, for a while. False if there's none left to give.</summary>
-        private bool Hex(Fighter f)
-        {
-            if (f.IsBot) return false;
-            List<Curse> free = HexCurses.Where(c => !activeCurses.Contains(c)).ToList();
-            if (free.Count == 0) return false;
-            Curse curse = free[rng.Next(free.Count)];
-            hexes[f] = (curse, Time.time + GauntletUltimates.HexSeconds);
-            SendCurses();
-            PerkFx.Broadcast(PerkFxKind.Hex, f.Position);
-            string name = GauntletCurses.Name(curse);
-            AnnounceUltimate(f, $"LOKI'S DICE turn on them! {name} on {f.Name} alone for {GauntletUltimates.HexSeconds:0} seconds.");
-            GauntletPlayers.Message(Who(f), MessageHud.MessageType.Center,
-                $"Loki laughs! {name} is on you, and only you, for {GauntletUltimates.HexSeconds:0} seconds.");
-            return true;
-        }
-
-        /// <summary>
-        /// After the curses go to everyone: each hexed fighter's game gets them again with Loki's on
-        /// top. The fighter's own game hears it last, so theirs is the one it keeps.
-        /// </summary>
-        private void SendHexes(List<Curse> on)
-        {
-            if (site == null) return;
-            foreach (KeyValuePair<Fighter, (Curse Curse, float Until)> hex in hexes)
-            {
-                if (hex.Key.IsBot) continue;
-                var theirs = new List<Curse>(on);
-                if (!theirs.Contains(hex.Value.Curse)) theirs.Add(hex.Value.Curse);
-                GauntletCurses.Send(theirs, bait, site.Center, PeerTarget(hex.Key.PeerId));
-            }
+            return targets.Count;
         }
     }
 }

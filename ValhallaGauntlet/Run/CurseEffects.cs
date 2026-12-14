@@ -296,7 +296,8 @@ namespace ValhallaGauntlet.Run
 
             string want = null;
             Player player = Player.m_localPlayer;
-            if (player && active.Count > 0 && NearArena(player.transform.position))
+            if (TrialRoom.Inside) want = BlackoutWeather(env);
+            else if (player && active.Count > 0 && NearArena(player.transform.position))
             {
                 if (Has(Curse.Blizzard)) want = Weather(BlizzardWeather);
                 else if (Has(Curse.Rain)) want = Weather(RainWeather);
@@ -586,7 +587,15 @@ namespace ValhallaGauntlet.Run
                 }
 
                 hiccupAt[id] = Time.time + Random.Range(HiccupMin, HiccupMax);
-                c.Jump(true);
+                // Jump checks the cost and OnJump spends it synchronously. Only the
+                // curse gets a free jump, even if another jump happens this frame.
+                float usualCost = c.m_jumpStaminaUsage;
+                try
+                {
+                    c.m_jumpStaminaUsage = 0f;
+                    c.Jump(true);
+                }
+                finally { c.m_jumpStaminaUsage = usualCost; }
                 if (c == Player.m_localPlayer) c.Message(MessageHud.MessageType.TopLeft, "*hic*");
             }
         }

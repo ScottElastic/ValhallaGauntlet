@@ -37,6 +37,7 @@ namespace ValhallaGauntlet.Run
         private const float MaxWidth = 0.6f;
 
         private static readonly List<LiveTrap> live = new List<LiveTrap>();
+        internal static IReadOnlyList<LiveTrap> ActiveTraps => live;
 
         /// <summary>When each character may next be hurt by each trap.</summary>
         private static readonly Dictionary<(int Character, int Trap), float> nextHit = new Dictionary<(int, int), float>();
@@ -105,7 +106,18 @@ namespace ValhallaGauntlet.Run
             }
 
             double since = armed ? GauntletTraps.Now - armedAt : -1.0;
-            foreach (LiveTrap trap in live) TrapModels.Animate(trap, since);
+            foreach (LiveTrap trap in live)
+            {
+                // The optional portal occupies the centre during the break. Keep the
+                // rolled trap and restore its model and collider when the portal closes.
+                if (trap.Slot == TrapPlan.Centre && trap.Model)
+                {
+                    bool visible = armed || !TrialRoom.PortalVisible;
+                    if (trap.Model.activeSelf != visible) trap.Model.SetActive(visible);
+                    if (!visible) continue;
+                }
+                TrapModels.Animate(trap, since);
+            }
 
             if (!armed || since < TrapPlan.GraceSeconds || Time.time < scanAt) return;
             scanAt = Time.time + ScanSeconds;

@@ -27,7 +27,9 @@ namespace ValhallaGauntlet.Run
         public GameObject Fire;
         public Vector3 FireScale = Vector3.one;
         public VentState? ShownVent;
+#if DEBUG
         public int Hits;
+#endif
     }
 
     /// <summary>

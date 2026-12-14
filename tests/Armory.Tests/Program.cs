@@ -48,6 +48,23 @@ AssemblyLoadContext.Default.Resolving += (_, name) =>
 Assembly plugin = AssemblyLoadContext.Default.LoadFromAssemblyPath(pluginPath);
 Type Catalog(string name) => plugin.GetType("ValhallaGauntlet." + name, true)!;
 object Field(Type type, string name) => type.GetField(name, BindingFlags.Public | BindingFlags.Static)!.GetValue(null)!;
+// Round-trip the production HUD, including variable-sized offers before the new fields.
+Type hudType = Catalog("Run.HudState");
+object hud = Activator.CreateInstance(hudType)!;
+var values = new Dictionary<string, object> {
+    ["Active"] = true, ["Phase"] = Enum.Parse(Catalog("Run.RunPhase"), "Trial"), ["Wave"] = 16,
+    ["Ultimate"] = 4, ["UltimateUsed"] = true, ["SecondUltimate"] = 12, ["SecondUsed"] = false,
+    ["SecretWave"] = 15, ["Supplies"] = 0x354011, ["SecretStatus"] = "Five barrels", ["OptedIn"] = true,
+    ["Path"] = 1, ["SkillLevel"] = 72, ["PerkPicks"] = 3
+};
+foreach (var pair in values) hudType.GetField(pair.Key)!.SetValue(hud, pair.Value);
+hudType.GetField("UltimateOffer")!.SetValue(hud, new int[] { 2, 7, 9 });
+var wire = (ZPackage)hudType.GetMethod("Write")!.Invoke(hud, null)!;
+wire.SetPos(0);
+object decoded = hudType.GetMethod("Read")!.Invoke(null, new object[] { wire })!;
+foreach (var pair in values)
+    Check(pair.Value.Equals(hudType.GetField(pair.Key)!.GetValue(decoded)), "HUD field " + pair.Key);
+Check(((int[])hudType.GetField("UltimateOffer")!.GetValue(decoded)!).SequenceEqual(new[] { 2, 7, 9 }), "Ultimate choices over the wire");
 Type catalog = Catalog("Armory.ArmoryCatalog");
 Type robe = Catalog("Armory.MageRobeClones");
 string[] robeNames = new[] { "Chest", "Legs", "Hood" }.Select(n => (string)Field(robe, n)).ToArray();

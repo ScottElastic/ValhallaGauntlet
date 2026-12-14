@@ -22,7 +22,7 @@ namespace ValhallaGauntlet.Run
         internal static bool FriendlyBody(bool ally, bool waveMonster, bool joined, bool tamed, bool einherjar) =>
             !einherjar && (ally || (waveMonster && !joined && tamed));
 
-        // Stroke pairs on a 3-by-3 grid, indexed by Ultimate. The last face is the hex.
+        // Stroke pairs on a 3-by-3 grid, used by arena runes.
         internal static readonly string[] Strokes = {
             "171535", "170408", "170826", "170204", "170426", "170228",
             "08260268", "170626", "171315", "060228", "170424", "17022628",

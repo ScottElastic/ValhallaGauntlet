@@ -22,7 +22,7 @@ namespace ValhallaGauntlet.Armory
 
         internal sealed class Stock
         {
-            public int Run, Own, Team, Ballistas, Available;
+            public int Run, Own, Team, Ballistas, Available, Upgrades;
             public ZDOID Forge;
             public bool Allowed;
             public string Reason;
@@ -45,6 +45,7 @@ namespace ValhallaGauntlet.Armory
             ArenaPieces.IsArena(station.m_nview) && Utils.GetPrefabName(station.gameObject) == ArenaLayout.BlackForge;
         internal static int Price(ForgeOffer offer) => offer switch
         {
+            ForgeOffer.BallistaUpgrade => GauntletConfig.BallistaUpgradeCoins.Value,
             ForgeOffer.Ballista => GauntletConfig.BallistaCoins.Value,
             ForgeOffer.Wolf => GauntletConfig.WolfCoins.Value,
             ForgeOffer.Asksvin => GauntletConfig.AsksvinCoins.Value,
@@ -53,7 +54,8 @@ namespace ValhallaGauntlet.Armory
         };
         /// <summary>Whether an offer can be had now, by <paramref name="owner"/>'s fighter: a star needs a companion of theirs with room for one.</summary>
         private static bool Available(ForgeOffer offer, int owner) => ForgeCatalog.Valid(offer) &&
-            (offer == ForgeOffer.Ballista ? ArenaBallistas.Available() :
+            (offer == ForgeOffer.BallistaUpgrade ? book.CanUpgrade :
+                offer == ForgeOffer.Ballista ? ArenaBallistas.Available() :
                 offer == ForgeOffer.Star ? ForgeCompanions.CanStar(owner, out _) : ForgeCompanions.Available(offer)) &&
             ForgeCatalog.OnSale(offer, ForgeCompanions.RunTier());
         internal static int Balance()
@@ -101,13 +103,13 @@ namespace ValhallaGauntlet.Armory
 
         private static void Send(long peer, Op op, int run, int request, int cost, ForgeOffer offer, ZDOID forge,
             bool paid = false, ForgePurchases.Status status = ForgePurchases.Status.Waiting, string message = "",
-            int own = 0, int team = 0, int ballistas = 0, int available = 0, bool allowed = false)
+            int own = 0, int team = 0, int ballistas = 0, int available = 0, bool allowed = false, int upgrades = 0)
         {
             if (ZRoutedRpc.instance == null) return;
             var pkg = new ZPackage();
             pkg.Write((int)op); pkg.Write(run); pkg.Write(request); pkg.Write(cost); pkg.Write((int)offer);
             pkg.Write(forge); pkg.Write(paid); pkg.Write((int)status); pkg.Write(message);
-            pkg.Write(own); pkg.Write(team); pkg.Write(ballistas); pkg.Write(available); pkg.Write(allowed);
+            pkg.Write(own); pkg.Write(team); pkg.Write(ballistas); pkg.Write(available); pkg.Write(allowed); pkg.Write(upgrades);
             if (peer == ZRoutedRpc.instance.m_id) { pkg.SetPos(0); Receive(peer, pkg); }
             else ZRoutedRpc.instance.InvokeRoutedRPC(peer, Rpc, pkg);
         }
@@ -125,6 +127,7 @@ namespace ValhallaGauntlet.Armory
                 string message = pkg.ReadString();
                 int own = pkg.ReadInt(), team = pkg.ReadInt(), ballistas = pkg.ReadInt(), available = pkg.ReadInt();
                 bool allowed = pkg.ReadBool();
+                int upgrades = pkg.ReadInt();
                 if (op == Op.StockQuery || op == Op.Request || op == Op.Paid)
                 {
                     if (!RunHost.IsMe) return;
@@ -138,7 +141,7 @@ namespace ValhallaGauntlet.Armory
                 {
                     if (run != RunSnapshot.ActiveRun) return;
                     CurrentStock = new Stock { Run = run, Forge = forge, Own = own, Team = team, Ballistas = ballistas,
-                        Available = available, Allowed = allowed, Reason = message, HeardAt = Time.unscaledTime };
+                        Upgrades = upgrades, Available = available, Allowed = allowed, Reason = message, HeardAt = Time.unscaledTime };
                     return;
                 }
                 if (pending == null || pending.Run != run || pending.Request != request || pending.Offer != offer) return;
@@ -163,6 +166,7 @@ namespace ValhallaGauntlet.Armory
                     });
                     pending = null;
                     Message(bought ? (offer == ForgeOffer.Ballista ? "Ballista purchased! Unlimited ammo for this run." :
+                        offer == ForgeOffer.BallistaUpgrade ? "Tempered bolts! All team ballistas upgraded." :
                         offer == ForgeOffer.Star ? "Star purchased! Your companion with the fewest stars has one more." :
                         $"{ForgeCatalog.Name(offer)} purchased! Waiting in the arena; it's yours for the run.") : message);
                     GameObject forgeObject = ZNetScene.instance ? ZNetScene.instance.FindInstance(forge) : null;
@@ -184,7 +188,7 @@ namespace ValhallaGauntlet.Armory
                 if (Available(offer, owner)) available |= 1 << (int)offer;
             Send(sender, Op.StockReply, run, 0, 0, ForgeOffer.Ballista, forge,
                 message: why, own: owner >= 0 ? book.Companions(owner) : 0, team: book.Companions(),
-                ballistas: book.Ballistas, available: available, allowed: allowed);
+                ballistas: book.Ballistas, available: available, allowed: allowed, upgrades: book.Upgrades);
         }
 
         private static void HostRequest(long sender, Op op, int run, int request, ForgeOffer offer, ZDOID forge, bool paid)
@@ -212,10 +216,14 @@ namespace ValhallaGauntlet.Armory
             {
                 try
                 {
-                    order = book.Complete(sender, request, paid && offer == order.Offer, Time.unscaledTime,
-                        slot => order.Offer == ForgeOffer.Ballista ? ArenaBallistas.Build(game.BallistaSite, run, slot) :
-                            order.Offer == ForgeOffer.Star ? ForgeCompanions.AddStar((int)order.Owner) :
-                            ForgeCompanions.Build(game, order.Offer, slot, (int)order.Owner));
+                    order = book.Complete(sender, request, paid && offer == order.Offer && game.Phase == RunPhase.Intermission, Time.unscaledTime,
+                        slot => order.Offer switch
+                        {
+                            ForgeOffer.BallistaUpgrade => true, // the paid order itself grants the rank
+                            ForgeOffer.Ballista => ArenaBallistas.Build(game.BallistaSite, run, slot),
+                            ForgeOffer.Star => ForgeCompanions.AddStar((int)order.Owner),
+                            _ => ForgeCompanions.Build(game, order.Offer, slot, (int)order.Owner)
+                        });
                 }
                 catch (Exception e) { Jotunn.Logger.LogWarning($"Forge purchase spawn failed: {e.Message}"); }
             }
@@ -240,6 +248,15 @@ namespace ValhallaGauntlet.Armory
             Jotunn.Logger.LogInfo($"Companion release: {text}");
             if (ZRoutedRpc.instance != null && sender == ZRoutedRpc.instance.m_id) GauntletPlayers.ShowLocal(MessageHud.MessageType.Center, text);
             else GauntletPlayers.MessagePeer(sender, MessageHud.MessageType.Center, text);
+        }
+
+        internal static int BoltDamage => ForgeCatalog.BoltDamage(GauntletRun.Instance.Wave, book.Upgrades);
+
+        internal static void LoseCamp()
+        {
+            book.LoseCamp();
+            ArenaBallistas.Sweep(0);
+            ForgeCompanions.LoseCamp();
         }
 
         private static void SyncRun()

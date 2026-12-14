@@ -89,6 +89,7 @@ namespace ValhallaGauntlet.Ui
             state = hud;
             stateTime = Time.time;
             PerkEffects.Heard(hud);
+            TrialRoom.Sync(Current);
         }
 
         /// <summary>The run as the host last described it, while it's on and the host is still being heard; otherwise null.</summary>
@@ -154,26 +155,23 @@ namespace ValhallaGauntlet.Ui
             if (!BuildUltimate()) return;
             ultimateRoot.SetActive(true);
             PositionUltimate();
-            string name = $"{GauntletUltimates.NameOf(hud.Ultimate).ToUpperInvariant()}  ·  Rank {UltimateEffects.PowerAt(hud.Wave).Rank}";
+            bool dual = GauntletUltimates.Valid(hud.SecondUltimate);
             bool waveOn = hud.Phase == RunPhase.Spawning || hud.Phase == RunPhase.Fighting;
-            if (!waveOn)
+            int rank = UltimateEffects.PowerAt(hud.Wave).Rank;
+            string Line(int id, bool used, string key)
             {
-                ultimateText.text = $"{name}   ·   ready for the wave";
-                ultimateText.color = Faint;
-                ultimateGlow.color = new Color(0f, 0f, 0f, 0.35f);
+                string status = !waveOn ? "next wave" : used ? "spent" : "READY";
+                string color = waveOn && !used ? "#FFD479" : "#B7B3AB";
+                return $"<color={color}>[{key}]  {GauntletUltimates.NameOf(id)}  ·  Rank {rank}  ·  {status}</color>";
             }
-            else if (hud.UltimateUsed)
-            {
-                ultimateText.text = $"{name}   ·   spent, back next wave";
-                ultimateText.color = Faint;
-                ultimateGlow.color = new Color(0f, 0f, 0f, 0.35f);
-            }
-            else
-            {
-                ultimateText.text = $"[{UltimateEffects.KeyName}]  {name}  READY";
-                ultimateText.color = GUIManager.Instance.ValheimYellow;
-                ultimateGlow.color = new Color(0.45f, 0.08f, 0.04f, 0.55f);
-            }
+            ((RectTransform)ultimateRoot.transform).sizeDelta = new Vector2(400f, dual ? 58f : 34f);
+            ultimateText.rectTransform.sizeDelta = new Vector2(-12f, dual ? 50f : 26f);
+            ultimateText.supportRichText = true;
+            ultimateText.color = Color.white;
+            ultimateText.text = Line(hud.Ultimate, hud.UltimateUsed, UltimateEffects.KeyName) +
+                (dual ? "\n" + Line(hud.SecondUltimate, hud.SecondUsed, UltimateEffects.SecondKeyName) : "");
+            ultimateGlow.color = waveOn && (!hud.UltimateUsed || (dual && !hud.SecondUsed))
+                ? new Color(.45f, .08f, .04f, .55f) : new Color(0, 0, 0, .35f);
         }
 
         private void PositionUltimate()
@@ -214,12 +212,10 @@ namespace ValhallaGauntlet.Ui
         // ---- Floor is Lava
 
         private GameObject lavaRoot;
-        private Image lavaGlow;
         private Text lavaText;
 
         /// <summary>
-        /// Floor is Lava, on this game: the screen glows orange and says so while the floor is
-        /// lava under its player, with how long it lasts, and counts down the last seconds before it.
+        /// Show the warning and countdown above the ground cracks and molten floor.
         /// </summary>
         private void UpdateLava()
         {
@@ -233,8 +229,7 @@ namespace ValhallaGauntlet.Ui
             if (!BuildLava()) return;
             lavaRoot.SetActive(true);
             bool hot = lava == CurseEffects.LavaState.Lava;
-            float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * (hot ? 9f : 5f));
-            lavaGlow.color = new Color(1f, 0.32f, 0.02f, hot ? 0.16f + 0.1f * pulse : 0.05f * pulse);
+            float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * 5f);
             int seconds = Mathf.Max(1, Mathf.CeilToInt(CurseEffects.LavaCountdown));
             lavaText.text = hot
                 ? $"THE FLOOR IS LAVA for {seconds}s! Get off the ground: jump, or up on a low wall!"
@@ -256,8 +251,6 @@ namespace ValhallaGauntlet.Ui
             rect.anchorMax = Vector2.one;
             rect.offsetMin = rect.offsetMax = Vector2.zero;
             rect.SetAsFirstSibling(); // behind the rest of the HUD
-            lavaGlow = lavaRoot.AddComponent<Image>();
-            lavaGlow.raycastTarget = false;
             lavaText = AddText(rect, font, 34, GUIManager.Instance.ValheimOrange, Vector2.zero, new Vector2(900f, 50f), TextAnchor.MiddleCenter);
             var textRect = (RectTransform)lavaText.transform;
             textRect.anchorMin = textRect.anchorMax = new Vector2(0.5f, 0.7f);
@@ -330,6 +323,16 @@ namespace ValhallaGauntlet.Ui
             {
                 perks.text = $"Choose your PATH (warrior, archer or mage): press [{PerkPanel.KeyName}]";
             }
+
+            if (state.Phase == RunPhase.Trial)
+            {
+                title.text = SecretTrial.Name(state.SecretWave);
+                line.text = state.SecretStatus;
+                extra.text = SecretTrial.Goal(state.SecretWave);
+                standing.text = vote.text = perks.text = "";
+            }
+            else if (state.SecretWave != 0)
+                standing.text = state.SecretStatus + (state.OptedIn ? "  ·  Joined" : "");
 
             // The lines below the first two stack up, with no gap for an empty one.
             float y = -60f;

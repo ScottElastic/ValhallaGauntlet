@@ -8,5 +8,6 @@
     <Compile Include="../../ValhallaGauntlet/Waves/*.cs" Link="Waves/%(Filename)%(Extension)" />
     <Compile Include="../../ValhallaGauntlet/Run/Curse.cs" Link="Curse.cs" />
     <Compile Include="../../ValhallaGauntlet/Run/CurseTraits.cs" Link="CurseTraits.cs" />
+    <Compile Include="../../ValhallaGauntlet/Run/TrollDebris.cs" Link="TrollDebris.cs" />
   </ItemGroup>
 </Project>

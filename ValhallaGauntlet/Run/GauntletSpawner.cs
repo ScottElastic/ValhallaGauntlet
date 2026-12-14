@@ -177,7 +177,8 @@ namespace ValhallaGauntlet.Run
             private static bool Prefix(CharacterDrop __instance, ref List<KeyValuePair<GameObject, int>> __result)
             {
                 Character c = __instance.GetComponent<Character>();
-                if (GauntletRun.AllyOf(c) == 0 && !GauntletRun.IsPolymorphed(c)) return true;
+                bool trial = c && c.m_nview && c.m_nview.IsValid() && c.m_nview.GetZDO().GetInt(TrialRoom.TrialKey) != 0;
+                if (!trial && GauntletRun.AllyOf(c) == 0 && !GauntletRun.IsPolymorphed(c)) return true;
                 __result = new List<KeyValuePair<GameObject, int>>();
                 return false;
             }

@@ -4,7 +4,7 @@ using System.Linq;
 using HarmonyLib;
 using UnityEngine;
 using ValhallaGauntlet.Arena;
-using ValhallaGauntlet.Waves;
+using ValhallaGauntlet.Armory;
 
 namespace ValhallaGauntlet.Run
 {
@@ -183,8 +183,7 @@ namespace ValhallaGauntlet.Run
             private static void Prefix(Projectile __instance, HitData __3)
             {
                 if (firingRun == 0 || __3 == null) return;
-                int tier = WavePlanner.TierFor(GauntletRun.Instance.Wave, GauntletConfig.ToWaveSettings());
-                __3.m_damage = new HitData.DamageTypes { m_pierce = 25f + 15f * Mathf.Clamp(tier, 0, 7) };
+                __3.m_damage = new HitData.DamageTypes { m_pierce = ForgeShop.BoltDamage };
                 __3.m_hitType = PerkHit.ArenaBallista;
                 __instance.m_aoe = 0f;
                 __instance.m_respawnItemOnHit = false; // Infinite ammunition must not produce loot.

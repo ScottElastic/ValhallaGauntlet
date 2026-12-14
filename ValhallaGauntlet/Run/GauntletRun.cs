@@ -14,6 +14,7 @@ namespace ValhallaGauntlet.Run
         Intermission,
         Spawning,
         Fighting,
+        Trial,
     }
 
     /// <summary>
@@ -144,6 +145,8 @@ namespace ValhallaGauntlet.Run
 
             /// <summary>A player's ultimate (<see cref="GauntletUltimates"/>), or the ones on offer. Bots don't get one.</summary>
             public readonly UltimateSheet Ultimates = new UltimateSheet();
+            public readonly UltimateSheet Second = new UltimateSheet();
+            public UltimateSheet Choosing => Ultimates.Has ? Second : Ultimates;
 
             /// <summary>Where and when they last fell, for Hel's Bargain: they come back there, the first to fall first.</summary>
             public Vector3 FellAt;
@@ -383,6 +386,7 @@ namespace ValhallaGauntlet.Run
             }
 
             GauntletBot.DespawnOthers(0);
+            ClearTrollDebris(); // Also recover an arena used before this cleanup existed.
             ArmoryStock.ClearStations(site);
             ArmoryStock.ClearChests(site);
             ArmoryStock.SetOwners(site, fighters.ToDictionary(f => f.Station, f => f.Name));
@@ -615,6 +619,7 @@ namespace ValhallaGauntlet.Run
             string name = GauntletCurses.Name(curse);
             if (!intermission)
             {
+                forcedCurses.RemoveAll(c => SnowTracks.Conflicts(curse, c));
                 if (!forcedCurses.Contains(curse)) forcedCurses.Add(curse);
                 string two = GauntletCurses.NeedsTwo(curse) ? " It takes two fighters; bots count." : "";
                 return IsActive
@@ -625,7 +630,8 @@ namespace ValhallaGauntlet.Run
             if (nextCurses.Contains(curse)) return $"Wave {Wave} is already cursed with {name}.";
             if (!CanCurse(curse, out string why, forced: true)) return why;
             CancelCurseVote();
-            nextCurses.RemoveAll(c => GauntletCurses.IsWeather(curse) && GauntletCurses.IsWeather(c));
+            nextCurses.RemoveAll(c => (GauntletCurses.IsWeather(curse) && GauntletCurses.IsWeather(c)) ||
+                SnowTracks.Conflicts(curse, c));
             nextCurses.Add(curse);
             AnnounceCurses();
             HandOutTorches();
@@ -748,6 +754,9 @@ namespace ValhallaGauntlet.Run
             {
                 case RunPhase.Idle:
                     return "No run is on.";
+                case RunPhase.Trial:
+                    FinishTrial(TrialResult.Cancelled);
+                    return "Secret fight cancelled. No payout or penalty.";
                 case RunPhase.Intermission:
                     PhaseTimer = 0f;
                     return $"Starting wave {Wave} now.";
@@ -764,6 +773,7 @@ namespace ValhallaGauntlet.Run
         public string Status()
         {
             if (!IsActive) return "No run is on. Stand in the arena with everyone who's playing and type: arena start";
+            if (Phase == RunPhase.Trial) return $"{SecretTrial.Name(secretWave)} · {TrialStatus()} · Wave {Wave} on hold";
             string plan = CurrentPlan != null && Phase != RunPhase.Intermission
                 ? $" [{WavePlanner.KindName(CurrentPlan.Kind)}, {WavePlanner.Biomes(CurrentPlan)}]"
                 : "";
@@ -881,7 +891,8 @@ namespace ValhallaGauntlet.Run
                 maintenanceTimer = MaintenanceInterval;
                 RefreshFighters();
                 if (!IsActive) return;
-                Maintain();
+                if (Phase == RunPhase.Trial) MaintainTrial();
+                else Maintain();
                 MaintainPerks();
                 if (Chained) MaintainChains();
                 if (activeCurses.Count > 0 && !Unbound) MaintainCurses();
@@ -889,6 +900,11 @@ namespace ValhallaGauntlet.Run
                 SendHud();
             }
 
+            if (Phase == RunPhase.Trial)
+            {
+                UpdateTrialClock(dt);
+                return;
+            }
             if (Phase == RunPhase.Spawning || Phase == RunPhase.Fighting) UpdateUltimates();
 
             switch (Phase)
@@ -944,6 +960,7 @@ namespace ValhallaGauntlet.Run
 
         private void BeginWave()
         {
+            ClosePortal();
             ResolveCurseVote();
             ArenaGate.Set(site.FindGate(), open: false, locked: true);
             GauntletSounds.Broadcast(GauntletSound.WarHorn, site.Center);
@@ -1273,6 +1290,7 @@ namespace ValhallaGauntlet.Run
         private void FillPerks(HudState hud, long peer)
         {
             Fighter f = fighters.FirstOrDefault(x => !x.IsBot && x.PeerId == peer);
+            hud.OptedIn = f != null && volunteers.Contains(f);
             FillUltimate(hud, f, Wave);
             hud.Path = f?.Path ?? FighterPaths.None;
             hud.SkillLevel = f != null ? SkillFor(Wave) : 0;
@@ -1533,7 +1551,8 @@ namespace ValhallaGauntlet.Run
                     continue;
                 }
 
-                nextCurses.RemoveAll(c => GauntletCurses.IsWeather(curse) && GauntletCurses.IsWeather(c));
+                nextCurses.RemoveAll(c => (GauntletCurses.IsWeather(curse) && GauntletCurses.IsWeather(c)) ||
+                    SnowTracks.Conflicts(curse, c));
                 nextCurses.Add(curse);
             }
 
@@ -1559,6 +1578,8 @@ namespace ValhallaGauntlet.Run
             if (!forced && !GauntletConfig.CurseEnabled(curse)) why = $"{name} is turned off in the config.";
             else if (GauntletCurses.NeedsTwo(curse) && fighters.Count < 2)
                 why = $"{name} takes two fighters. Add a bot with 'arena bots 1' before the next run.";
+            else if (!forced && nextCurses.Any(c => SnowTracks.Conflicts(curse, c)))
+                why = "Snow cannot cover ice or lava.";
             else if (!forced && GauntletCurses.IsWeather(curse) && nextCurses.Any(GauntletCurses.IsWeather))
                 why = "A wave has one weather at most.";
             else if (!forced && GauntletCurses.OnHorde(curse) && Wave < GauntletConfig.FirstHordeCurseWave.Value)
@@ -1699,7 +1720,6 @@ namespace ValhallaGauntlet.Run
             if (site == null) return;
             List<Curse> on = CursesOn(); // none under the Rune of Unbinding
             GauntletCurses.Send(on, bait, site.Center);
-            SendHexes(on); // Loki's Dice: a curse on one fighter alone
         }
 
         /// <summary>The wave is over (or the run): its curses lift, chains and all.</summary>
@@ -1899,6 +1919,7 @@ namespace ValhallaGauntlet.Run
             if (ultimates) AnnounceUltimates();
             AnnounceNextWave();
             AnnounceBossMead(bossMead);
+            if (SecretTrial.Opens(Wave - 1, beaten)) OpenPortal(Wave - 1);
             SendHud();
         }
 
@@ -2068,6 +2089,8 @@ namespace ValhallaGauntlet.Run
                 }
             }
 
+            if (Phase == RunPhase.Trial) return;
+            if (secretWave != 0) volunteers.RemoveWhere(f => !AtPortal(f));
             TryStartReadyWave();
 
             if (fighters.Any(f => f.InFight))
@@ -2187,6 +2210,7 @@ namespace ValhallaGauntlet.Run
         private void Maintain()
         {
             MaintainFuling();
+            ClearTrollDebris();
             for (int i = mobs.Count - 1; i >= 0; i--)
             {
                 Mob mob = mobs[i];
@@ -2390,11 +2414,12 @@ namespace ValhallaGauntlet.Run
         }
 
         private bool Arrived(Fighter f, Vector3 to) =>
-            Utils.DistanceXZ(f.Position, to) < TeleportArrivedDistance ||
+            (Phase == RunPhase.Trial ? Vector3.Distance(f.Position, to) : Utils.DistanceXZ(f.Position, to)) < TeleportArrivedDistance ||
             (f.DestinationArmory.HasValue && site != null && site.InArmory(f.Position) == f.DestinationArmory.Value);
 
         private void End(string message)
         {
+            if (Phase == RunPhase.Trial) ReturnFromTrial();
             DespawnAll();
             ClearAllies();
             FulingEscapes(null);
@@ -2536,6 +2561,9 @@ namespace ValhallaGauntlet.Run
                 NextGroupSeconds = Phase == RunPhase.Spawning && queue.Count > 0 ? Mathf.Max(0f, groupTimer) : -1f,
                 Tier = tier,
                 Center = site.Center,
+                SecretWave = secretWave,
+                SecretStatus = TrialStatus(),
+                Supplies = trial?.Display ?? 0,
             };
 
             if (Phase == RunPhase.Intermission)
@@ -2568,6 +2596,7 @@ namespace ValhallaGauntlet.Run
 
         private void ResetState()
         {
+            ClosePortal();
             explosiveSources.Clear();
             curseBallot.Clear();
             offeredCurse = acceptedCurse = null;
@@ -2605,8 +2634,31 @@ namespace ValhallaGauntlet.Run
             runId = 0;
         }
 
+        private static readonly HashSet<int> trollProps = new(TrollDebris.Prefabs.Select(p => p.GetStableHashCode()));
+        private readonly List<ZNetView> debris = new();
+
+        private void ClearTrollDebris()
+        {
+            if (site == null || !ZNetScene.instance || !RunHost.IsMe) return;
+            debris.Clear();
+            foreach (var pair in ZNetScene.instance.m_instances)
+            {
+                if (!trollProps.Contains(pair.Key.GetPrefab())) continue;
+                ZNetView view = pair.Value;
+                if (!view || !view.IsValid()) continue;
+                Vector3 at = view.transform.position;
+                if (TrollDebris.Remove(Utils.GetPrefabName(view.gameObject), site.Contains(at),
+                    site.InArmory(at), at.y - site.Center.y)) debris.Add(view);
+            }
+            foreach (ZNetView view in debris)
+                if (view && view.IsValid()) GauntletSpawner.Despawn(view.gameObject);
+            if (debris.Count > 0) Jotunn.Logger.LogInfo($"Cleared {debris.Count} Gammeltroll remains or logs from the arena.");
+            debris.Clear();
+        }
+
         private void DespawnAll()
         {
+            ClearTrollDebris();
             explosiveSources.Clear();
             if (ZDOMan.instance != null)
             {
@@ -2650,8 +2702,17 @@ namespace ValhallaGauntlet.Run
         /// <summary>To the host and every player who's fighting or near the arena.</summary>
         private void Announce(string message)
         {
-            GauntletPlayers.ShowLocal(MessageHud.MessageType.Center, message);
-            foreach (long peer in Audience()) GauntletPlayers.MessagePeer(peer, MessageHud.MessageType.Center, message);
+            if (Phase == RunPhase.Intermission && message.Length >= 90)
+            {
+                GauntletPlayers.ShowBreakNotice(message);
+                foreach (long peer in Audience())
+                    ZRoutedRpc.instance?.InvokeRoutedRPC(peer, GauntletPlayers.BreakNoticeRpc, message);
+            }
+            else
+            {
+                GauntletPlayers.ShowLocal(MessageHud.MessageType.Center, message);
+                foreach (long peer in Audience()) GauntletPlayers.MessagePeer(peer, MessageHud.MessageType.Center, message);
+            }
             Jotunn.Logger.LogInfo(GauntletPlayers.Localize(message));
         }
 

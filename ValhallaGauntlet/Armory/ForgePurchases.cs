@@ -30,6 +30,20 @@ namespace ValhallaGauntlet.Armory
         public int Ballistas => orders.Values.Count(o => o.Offer == ForgeOffer.Ballista && InUse(o));
         public int Companions(long owner = -1) => orders.Values.Count(o => ForgeCatalog.Companion(o.Offer) &&
             InUse(o) && (owner < 0 || o.Owner == owner));
+        public int Upgrades => orders.Values.Count(o => o.Offer == ForgeOffer.BallistaUpgrade && o.Active);
+        public bool CanUpgrade => orders.Values.Any(o => o.Offer == ForgeOffer.Ballista && o.Active) &&
+            orders.Values.Count(o => o.Offer == ForgeOffer.BallistaUpgrade && InUse(o)) < ForgeCatalog.MaxBallistaUpgrades;
+
+        // Keep terminal receipts. Replayed payments must never rebuild a lost defense.
+        public void LoseCamp()
+        {
+            foreach (Order o in orders.Values)
+            {
+                o.Active = false;
+                if (o.State == Status.Waiting) o.State = Status.Rejected;
+            }
+        }
+
         public void Clear() => orders.Clear();
         public void Expire(double now)
         {
@@ -46,6 +60,7 @@ namespace ValhallaGauntlet.Armory
             if (request <= 0 || cost <= 0 || !ForgeCatalog.Valid(offer) || orders.Count >= 1024) return null;
             if (owner < 0) owner = buyer;
             int slot = 0; // An upgrade (a companion's star) takes no place.
+            if (offer == ForgeOffer.BallistaUpgrade && !CanUpgrade) slot = -1;
             if (!ForgeCatalog.Upgrade(offer))
             {
                 bool companion = ForgeCatalog.Companion(offer);

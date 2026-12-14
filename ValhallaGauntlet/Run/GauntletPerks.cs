@@ -367,7 +367,7 @@ namespace ValhallaGauntlet.Run
             Perk.JotunnsBlood => $"grow {Percent(GiantScale * steps)} bigger: +{GiantHealth * steps:0} health and " +
                                  $"{Percent(GiantReach * steps)} more reach, but {Percent(GiantSlow * steps)} slower",
             Perk.WolfPack => steps == 1 ? "a tame wolf fights beside you every wave" : $"{steps} tame wolves fight beside you every wave",
-            Perk.LokisTrick => $"{Percent(LokiChance * steps)} chance on a direct hit to turn a monster for {LokiSeconds:0} s; {ControlCooldown:0} s cooldown per monster (not bosses)",
+            Perk.LokisTrick => $"{Percent(LokiChance * steps)} chance on a direct hit to turn a monster for up to {LokiSeconds:0} s. {ControlCooldown:0} s cooldown per monster. Excludes bosses and the last enemy.",
             Perk.Polymorph => $"{Percent(PolymorphChance * steps)} chance on a direct hit to turn a monster into a chicken for {PolymorphSeconds:0} s; keeps health, {ControlCooldown:0} s cooldown per monster (not bosses)",
             Perk.Lucky => $"+{Percent(LuckWeight * steps)} relative weight for Rare, Epic and Legendary in your future offers",
             Perk.AllRounder => $"+{AllSkills * steps} to all effective skills for this run, even above 100",

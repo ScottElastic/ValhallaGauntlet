@@ -3,7 +3,7 @@ using System;
 namespace ValhallaGauntlet.Armory
 {
     /// <summary>What the black forge sells. A star isn't a companion: it's one more star for one you have.</summary>
-    internal enum ForgeOffer { Ballista, Wolf, Asksvin, Moose, Star }
+    internal enum ForgeOffer { Ballista, Wolf, Asksvin, Moose, Star, BallistaUpgrade }
 
     internal static class ForgeCatalog
     {
@@ -14,16 +14,24 @@ namespace ValhallaGauntlet.Armory
         /// <summary>The most stars a companion can have, as in the game (see <see cref="Description"/>).</summary>
         public const int MaxStars = 2;
 
-        public static readonly ForgeOffer[] Offers = { ForgeOffer.Ballista, ForgeOffer.Wolf, ForgeOffer.Asksvin, ForgeOffer.Moose, ForgeOffer.Star };
-        public static bool Valid(ForgeOffer offer) => offer >= ForgeOffer.Ballista && offer <= ForgeOffer.Star;
-        public static bool Companion(ForgeOffer offer) => Valid(offer) && offer != ForgeOffer.Ballista && offer != ForgeOffer.Star;
+        public static readonly ForgeOffer[] Offers = { ForgeOffer.Ballista, ForgeOffer.Wolf, ForgeOffer.Asksvin, ForgeOffer.Moose, ForgeOffer.Star, ForgeOffer.BallistaUpgrade };
+        public static bool Valid(ForgeOffer offer) => offer >= ForgeOffer.Ballista && offer <= ForgeOffer.BallistaUpgrade;
+        public static bool Companion(ForgeOffer offer) => Valid(offer) && offer != ForgeOffer.Ballista && !Upgrade(offer);
 
-        /// <summary>An offer that improves a companion you have rather than taking a place.</summary>
-        public static bool Upgrade(ForgeOffer offer) => offer == ForgeOffer.Star;
+        /// <summary>An upgrade uses no additional mount or companion slot.</summary>
+        public static bool Upgrade(ForgeOffer offer) => offer is ForgeOffer.Star or ForgeOffer.BallistaUpgrade;
+
+        public const int MaxBallistaUpgrades = 2;
+        public static int BoltDamage(int wave, int upgrades)
+        {
+            int damage = 25 + 7 * (Math.Min(36, Math.Max(1, wave)) - 1);
+            return damage * (4 + Math.Min(MaxBallistaUpgrades, Math.Max(0, upgrades))) / 4;
+        }
         public static string Name(ForgeOffer offer) => offer switch
         {
             ForgeOffer.Ballista => "Ballista", ForgeOffer.Wolf => "Wolf",
-            ForgeOffer.Asksvin => "Asksvin", ForgeOffer.Moose => "Moose", ForgeOffer.Star => "Companion star", _ => "Unknown"
+            ForgeOffer.Asksvin => "Asksvin", ForgeOffer.Moose => "Moose", ForgeOffer.Star => "Companion star",
+            ForgeOffer.BallistaUpgrade => "Tempered bolts", _ => "Unknown"
         };
         public static string Prefab(ForgeOffer offer) => offer switch
         {
@@ -33,10 +41,11 @@ namespace ValhallaGauntlet.Armory
         public static int DefaultPrice(ForgeOffer offer) => offer switch
         {
             ForgeOffer.Ballista => 30, ForgeOffer.Wolf => 15, ForgeOffer.Asksvin => 25, ForgeOffer.Moose => 40,
-            ForgeOffer.Star => 10, _ => 0
+            ForgeOffer.Star => 10, ForgeOffer.BallistaUpgrade => 20, _ => 0
         };
         public static string Description(ForgeOffer offer) => offer switch
         {
+            ForgeOffer.BallistaUpgrade => "All current and future ballistas gain 25% of base damage per rank. Two team ranks.",
             ForgeOffer.Ballista => "Unbreakable wall defense. Unlimited ammo for this run.",
             ForgeOffer.Star => $"One more star for your companion with the fewest, up to {MaxStars}: each adds its own health again and half its damage.",
             _ => $"Tamed ally, sold from {FirstBiome(offer)} on. Joins each wave, comes back each break if killed, grows stronger past {HomeBiome(offer)}.",

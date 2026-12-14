@@ -4,6 +4,7 @@ using System.Reflection;
 using HarmonyLib;
 using UnityEngine;
 using ValhallaGauntlet.Run;
+using ValhallaGauntlet.Arena;
 
 namespace ValhallaGauntlet.Armory
 {
@@ -20,6 +21,7 @@ namespace ValhallaGauntlet.Armory
         /// <summary>The host pays a player coins: how many, and what for.</summary>
         public const string CoinsRpc = "ValhallaGauntlet_Coins";
 
+        private const string LossRpc = "ValhallaGauntlet_TrialLoss";
         public const string CoinPrefab = "Coins";
 
         /// <summary>Coins paid while this player was dead, given when they're back.</summary>
@@ -27,10 +29,57 @@ namespace ValhallaGauntlet.Armory
 
         public static void RegisterRpc()
         {
+            ZRoutedRpc.instance.Register<int, bool>(LossRpc, (sender, run, raid) =>
+            {
+                if (RunSnapshot.FromHost(sender)) Lose(run, raid);
+            });
             ZRoutedRpc.instance.Register<int, string>(CoinsRpc, (sender, amount, why) =>
             {
                 if (RunSnapshot.FromHost(sender)) Receive(amount, why);
             });
+        }
+
+        internal static void Forfeit(GauntletPlayer player, int run, bool raid)
+        {
+            if (player.IsLocal) Lose(run, raid);
+            else ZRoutedRpc.instance?.InvokeRoutedRPC(player.PeerId, LossRpc, run, raid);
+        }
+
+        private static void Lose(int run, bool raid)
+        {
+            if (run == 0 || RunSnapshot.ActiveRun != run || !RunSnapshot.GearPutAside) return;
+            int limit = raid ? int.MaxValue : SecretTrial.CoinLoss;
+            int held = System.Math.Min(limit, owed);
+            owed -= held;
+            if (Player.m_localPlayer) Take(Player.m_localPlayer.GetInventory(), limit - held);
+        }
+
+        private static void Take(Inventory inventory, int limit)
+        {
+            var coin = ArmoryStock.MakeItem(CoinPrefab, 1);
+            if (coin == null || inventory == null) return;
+            int count = System.Math.Min(limit, inventory.CountItems(coin.m_shared.m_name));
+            if (count > 0) inventory.RemoveItem(coin.m_shared.m_name, count);
+        }
+
+        // The arena lockers are emptied on entry. Other containers need this run's tombstone tag.
+        internal static void ClearStashes(ArenaSite site, int run)
+        {
+            foreach (var view in ArenaBuilder.Within(site.Center, site.Radius))
+            {
+                bool ours = view.GetZDO().GetInt(RunSnapshot.RunItemKey) == run;
+                if (ours && view.TryGetComponent(out ItemDrop drop) && Utils.GetPrefabName(drop.gameObject) == CoinPrefab)
+                {
+                    if (!view.IsOwner()) view.ClaimOwnership();
+                    ZNetScene.instance.Destroy(view.gameObject);
+                    continue;
+                }
+                if (!(ours && view.GetComponent<TombStone>()) && !ArenaPieces.IsArena(view)) continue;
+                Container stash = view.GetComponentInChildren<Container>();
+                if (!stash || !stash.m_nview || !stash.m_nview.IsValid()) continue;
+                if (!stash.m_nview.IsOwner()) stash.m_nview.ClaimOwnership();
+                Take(stash.GetInventory(), int.MaxValue);
+            }
         }
 
         /// <summary>"1 coin", "15 coins".</summary>

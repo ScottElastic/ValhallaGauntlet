@@ -89,6 +89,11 @@ namespace ValhallaGauntlet.Run
         public int UltimateOfferId;
         public int[] UltimateOffer = new int[0];
         public bool UltimateUsed;
+        public int SecondUltimate = GauntletUltimates.None;
+        public bool SecondUsed;
+        public int SecretWave, Supplies;
+        public string SecretStatus = "";
+        public bool OptedIn;
 
         /// <summary>This player's path for the run (<see cref="FighterPaths.None"/> until chosen).</summary>
         public int Path = FighterPaths.None;
@@ -142,6 +147,12 @@ namespace ValhallaGauntlet.Run
             pkg.Write(UltimateOfferId);
             WriteInts(pkg, UltimateOffer);
             pkg.Write(UltimateUsed);
+            pkg.Write(SecondUltimate);
+            pkg.Write(SecondUsed);
+            pkg.Write(SecretWave);
+            pkg.Write(Supplies);
+            pkg.Write(SecretStatus);
+            pkg.Write(OptedIn);
             pkg.Write(Path);
             pkg.Write(SkillLevel);
             return pkg;
@@ -160,6 +171,12 @@ namespace ValhallaGauntlet.Run
             hud.UltimateOfferId = pkg.ReadInt();
             hud.UltimateOffer = ReadInts(pkg);
             hud.UltimateUsed = pkg.ReadBool();
+            hud.SecondUltimate = pkg.ReadInt();
+            hud.SecondUsed = pkg.ReadBool();
+            hud.SecretWave = pkg.ReadInt();
+            hud.Supplies = pkg.ReadInt();
+            hud.SecretStatus = pkg.ReadString();
+            hud.OptedIn = pkg.ReadBool();
             hud.Path = pkg.ReadInt();
             hud.SkillLevel = pkg.ReadInt();
             return hud;

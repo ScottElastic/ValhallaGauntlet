@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.5.0 (Secret Portals)
+
+- An optional team portal opens after every fifth clear through wave 25. Survive a boar
+  stampede, hunt leeches in tar, defend the barrels, hold a glowing altar and run a torch relay.
+- Each win gives a perk pick and 10–30 coins per player. Losing Camp Raid costs run gold,
+  bought companions, ballistas and their upgrades. Other trials risk five coins each.
+- When did it snow? Deep North snow slows fighters and monsters until they pack a path.
+- Forge companions use the wolf's awareness as a minimum and seek nearby wave enemies.
+- Loki's Trick leaves the last enemy hostile. Existing charms end early if only charmed monsters remain at the end of a wave.
+- The arena clears stone Gammeltroll remains and thrown logs, including leftovers from earlier runs.
+- Chain Lightning keeps its arcs without the flash at every jump. Thor's Wrath uses one flash per strike.
+- Hiccup jumps cost no stamina. Floor is Lava keeps the cracks and countdown without tinting the screen.
+- Long yellow announcements between waves fade over seven seconds, up from four.
+- Choose a second ultimate before wave 20. Cast with F by default. R and F recharge separately.
+- Loki's Ambush replaces Loki's Dice. Pin the strongest enemies and strike them with spectral arrows.
+- Ballistas scale through wave 36. Buy two shared ranks of Tempered bolts at the black forge.
+- Use the same build on every client and server. Existing arenas work without a rebuild.
+
 ## 1.4.0 (Gods of the arena)
 
 - All seventeen ultimates rank up automatically every three waves by default. The HUD shows

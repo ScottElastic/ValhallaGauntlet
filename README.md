@@ -4,10 +4,14 @@ An open-source Valheim mod: an arena survival mode. Players fight wave after wav
 in a walled octagon, sometimes chained together and sometimes under random curses (drunk, on
 ice...), restocking gear and food and getting Rested in the armory between waves.
 
-**Status: 1.4.0** (up to ten players, on a player-hosted world or a dedicated server, waves, bosses, warrior, archer and mage paths with their own gear and perks, bots, a wardrobe and obliterator for each player,
+**1.5.0 · Secret Portals** — [Download on Thunderstore](https://thunderstore.io/c/valheim/p/scoot_the_hero/ValhallaGauntlet/) · [Player guide](docs/player-guide.md)
+
+After waves 5, 10, 15, 20 and 25, the party can step through a portal for a bonus challenge. Win extra coins and a perk pick, or skip the risk and ring the ready bell.
+
+Features include support for up to ten players on a player-hosted world or a dedicated server, waves, bosses, warrior, archer and mage paths with their own gear and perks, bots, a wardrobe and obliterator for each player,
 repair stations, gear and skills put aside for the run, death rules, harpooned waves whose chains
-knock monsters down, twenty-three wave curses, a break room to rest in, waves that come out in groups,
-Easy, Normal and Hard difficulty, an on-screen wave display and a score screen). A rune stone
+knock monsters down, twenty-four wave curses, a break room to rest in, waves that come out in groups,
+Easy, Normal and Hard difficulty, an on-screen wave display and a score screen. A rune stone
 starts runs without the console, a ready bell shortens breaks, horns and biome music follow the
 action, a fleeing Golden Fuling pays coins for gear upgrades, tame companions and wall ballistas, each break the players can vote to take
 on an extra curse for more coins, and every beaten wave earns a pick of tiered perks. Traps, the
@@ -16,7 +20,8 @@ fallen fighters' gallery, Ragnarök waves, twin bosses, the arena portal and nin
 curse for the first four and Vomiting) round it out.
 Everyone who plays needs the mod. The player-facing
 description lives in [ValhallaGauntlet/README.md](ValhallaGauntlet/README.md) (it doubles as
-the Thunderstore page).
+the Thunderstore page). The [player guide](docs/player-guide.md) includes the full command,
+perk and configuration tables. Keep the page's screenshots and animated WebPs in `docs/media/`.
 
 ## Project layout
 
@@ -41,7 +46,14 @@ ValhallaGauntlet/              the BepInEx plugin
     GauntletRun.Perks.cs       the host's side of the rarer perks: Wolf Pack's wolves, Loki's Trick, Corpse Blast, Battle Cry
     GauntletRun.MonsterTraits.cs the host's side of Explosive monsters: checks each death report once, then sends the burst to everyone
     GauntletRun.Paths.cs       the host's side of paths: the path RPC, a warrior for whoever hasn't chosen, stocking a station when its player chooses, and every skill's level for a wave
-    GauntletRun.Ultimates.cs   the host's side of ultimates: offers, picks, checks each use, then flings, freezes, strikes, marks and burns monsters, summons einherjar, brings back Hel's Bargain's fallen, lifts curses and traps, and rolls Loki's Dice
+    GauntletRun.Ultimates.cs   the host's two ultimate slots, offers, validation, timed strikes, summons, crowd control and revivals
+    GauntletRun.Trials.cs      opt-in, host checks, secret spawns, knockouts, payout and return
+    SecretTrial.cs             entry waves, packs, barrel integrity, timed objectives and outcomes without Unity
+    TrialRoom.cs               local dungeon and portal, Dvergr targeting, barrel hits and safe exit
+    TrialRoom.Objectives.cs    altar and relay marks, knockback and the leech swim plane
+    TemporarySurface.cs        temporary tar and Deep North terrain meshes
+    TrollDebris.cs             names and boundaries for clearing Gammeltroll remains and thrown logs
+    SnowFloor.cs, SnowTracks.cs movement and packed tracks on the arena floor
     ArenaSite.cs               a built arena found in the world: layout, transforms, gate, lockers and the layout's version
     ArenaGate.cs               opens, shuts and locks the armory gate (lock patch on Door.Interact)
     ForgeCompanions.cs         run-only tame animals: persist between waves, heal and come back from death each break, released by their buyer (Shift+E twice), clean up at run end
@@ -64,7 +76,7 @@ ValhallaGauntlet/              the BepInEx plugin
     PerkFx.cs                  what the rarer perks and the ultimates look like, on every game: borrowed game effects, drawn arcs and rings
     GauntletUltimates.cs       the ultimates: names, numbers, and each player's choice and offer (UltimateSheet); pure, no Unity
     UltimatePower.cs           the six automatic ranks and their effects based on the wave and synced settings
-    UltimateEffects.cs         every game's side of ultimates: the R key, Berserker and Gjallarhorn, Skjaldborg, Hel's grace, TrollHeim, Mana Hoarder, Valkyrie's flight, and flinging, freezing and marking the monsters it runs
+    UltimateEffects.cs         local R and F bindings, player effects and monster effects on their owner
     MonsterTraitEffects.cs     every game's side of monster traits: name tags, Fast, Armored, Vampiric, Explosive's warning ring and burst, a Giant's size, Fiery's glow and fire, Regenerating, Unstoppable
     TrapPlan.cs                the traps: spots, what each wave gets, damage, the vents' and logs' clocks, words; pure, no Unity
     GauntletTraps.cs           the traps RPC: the host sends where they are and whether they're armed
@@ -86,7 +98,7 @@ ValhallaGauntlet/              the BepInEx plugin
   Ui/
     GauntletHud.cs             the wave display at the top of the screen and the score panel at the end of a run
     MessageWrap.cs             makes the game's yellow centre message wrap, so long announcements stay on screen
-    ForgeShopPanel.cs          the black forge shop: four offers, coins, capacity and Buy buttons
+    ForgeShopPanel.cs          the black forge shop, six offers, coins, damage and capacity
     PerkPanel.cs               the perk panel (P), `arena perks` / `arena perk`, and the pick RPC to the host
   Armory/
     ForgeShop.cs               host-authorized companion and ballista purchases at the arena forge
@@ -107,7 +119,7 @@ ValhallaGauntlet/              the BepInEx plugin
     MonsterTraits.cs           monster traits: the dice, the numbers, names and summaries; pure, no Unity
   Package/                     Thunderstore manifest + icon
 scripts/publish.ps1            post-build: deploy (Debug) or package (Release)
-tests/                         console test programs that need no game (CurseBallot.Tests, PerkSheet.Tests, TrapPlan.Tests, GalleryLease.Tests, RagnarokWave.Tests, TwinBoss.Tests, MonsterTraits.Tests)
+tests/                         console tests, including SecretTrial.Tests, BallistaPurchase.Tests and PerkSheet.Tests
 ```
 
 ## Setup
@@ -138,6 +150,25 @@ Always build the **solution**, not the `.csproj`: Jotunn finds `Environment.prop
 solution directory.
 
 ## Testing
+
+See [Secret portals and combat playtest](docs/secret-portals-playtest.md) for focused checks.
+Build Release for the console suites. Debug automatically deploys to the configured game.
+
+```powershell
+dotnet build ValhallaGauntlet.sln -c Release
+if ($LASTEXITCODE) { throw "Build failed" }
+$dll = (Resolve-Path ValhallaGauntlet/bin/Release/net48/ValhallaGauntlet.dll).Path
+foreach ($suite in Get-ChildItem tests -Directory -Filter '*.Tests') {
+    dotnet run --project $suite.FullName -c Release -- $dll
+    if ($LASTEXITCODE) { throw $suite.Name }
+}
+```
+
+The secret fights suspend the intermission. The vault sits 4,200 m above the floor in the
+same loaded sectors so it can work at sea level without terrain edits. The host sends room state
+before moving players. Peers build matching local collision and visuals. Dvergr use native
+static targets. The leader checks the source of barrel hits against the current raider roster.
+A saved exit and logout-point override protect players if the temporary room disappears.
 
 Start Valheim with `-console`, load a world and press F5. A Debug build logs to
 `BepInEx/LogOutput.log`.
@@ -315,8 +346,8 @@ to `ValhallaGauntlet/bin/Release/`.
   on the game's own debug flight on the player's game, slowed down and held inside the walls
   and under a ceiling, with the fall counted from where they are until they land. The Rune of
   Unbinding has the host send no curses and disarmed traps for a while (the traps keep their
-  clock, so they pick up where they were), and Loki's Dice sends one player's game the wave's
-  curses with one more on top, after everyone's, until it wears off. Hel's Bargain takes the first fighter to fall
+  clock, so they pick up where they were). Loki's Ambush uses the freeze RPC and timed strikes against
+  the highest-health live threats. Hel's Bargain takes the first fighter to fall
   this wave out of the gallery (their game then respawns them) and, when they're back, sends
   them to where they fell instead of the armory. R is the game's key for putting weapons away,
   so in the arena, with an ultimate, `Humanoid.HideHandItems` is skipped on the frame it goes

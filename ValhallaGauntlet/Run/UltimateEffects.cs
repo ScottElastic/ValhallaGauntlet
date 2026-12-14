@@ -120,7 +120,7 @@ namespace ValhallaGauntlet.Run
         private static float graceUntil;
         private static float giftUntil;
         private static float giftGrace;
-        private static float pendingUntil;
+        private static float pendingUntil, secondPendingUntil;
         private float regenAt;
         private float scanAt;
 
@@ -132,6 +132,8 @@ namespace ValhallaGauntlet.Run
         private static bool InGrace => Time.time < graceUntil;
 
         /// <summary>The key's name, as the config has it: "R".</summary>
+        public static string SecondKeyName => GauntletConfig.SecondUltimateKey.Value.ToString();
+        public static string OfferKey(HudState hud) => GauntletUltimates.Valid(hud.Ultimate) ? SecondKeyName : KeyName;
         public static string KeyName => GauntletConfig.UltimateKey.Value.ToString();
 
         public static void RegisterRpc()
@@ -146,7 +148,7 @@ namespace ValhallaGauntlet.Run
         /// <summary>A new world session: nothing going on.</summary>
         public static void Reset()
         {
-            hornUntil = rageUntil = shieldUntil = graceUntil = giftUntil = pendingUntil = 0f;
+            hornUntil = rageUntil = shieldUntil = graceUntil = giftUntil = secondPendingUntil = pendingUntil = 0f;
             trollUntil = manaUntil = flyUntil = softUntil = quakeAt = 0f;
             flySite = null;
             stilled.Clear();
@@ -169,9 +171,9 @@ namespace ValhallaGauntlet.Run
         }
 
         /// <summary>The ultimate key went down this frame, and the player isn't typing or in a window.</summary>
-        private static bool KeyPressed()
+        private static bool KeyPressed(bool second = false)
         {
-            KeyboardShortcut key = GauntletConfig.UltimateKey.Value;
+            KeyboardShortcut key = second ? GauntletConfig.SecondUltimateKey.Value : GauntletConfig.UltimateKey.Value;
             if (key.MainKey == KeyCode.None || Typing()) return false;
             if (!ZInput.GetKeyDown(key.MainKey, false)) return false;
             return key.Modifiers.All(m => ZInput.GetKey(m, false));
@@ -192,24 +194,22 @@ namespace ValhallaGauntlet.Run
             if (hud.PerkSteps.Length == 0) return "You're not fighting in this run, so you have no ultimate.";
 
             string text = arg?.Trim().ToLowerInvariant() ?? "";
-            if (text == "use")
+            if (text == "use" || text == "use2")
             {
-                string why = Use(hud);
-                return why == null ? $"Unleashing {GauntletUltimates.NameOf(hud.Ultimate)}..." : why.Length > 0 ? why : "Not right now.";
+                bool second = text == "use2";
+                string why = Use(hud, second);
+                return why == null ? $"Unleashing {GauntletUltimates.NameOf(second ? hud.SecondUltimate : hud.Ultimate)}..." : why.Length > 0 ? why : "Not right now.";
             }
 
             UltimatePower power = PowerAt(hud.Wave);
             var offer = hud.UltimateOffer.Where(GauntletUltimates.Valid).Select(u => (Ultimate)u).ToList();
             if (text.Length == 0)
             {
-                if (GauntletUltimates.Valid(hud.Ultimate))
-                {
-                    var mine = (Ultimate)hud.Ultimate;
-                    string state = hud.UltimateUsed ? "Used this wave: it's back next wave." : "Ready.";
-                    return $"{GauntletUltimates.Name(mine)} (rank {power.Rank}): {GauntletUltimates.Effect(mine, power)}. {state} " +
-                           $"Press [{KeyName}] in the fight, once a wave.";
-                }
-
+                string Slot(int id, bool spent, string key) => !GauntletUltimates.Valid(id) ? "" :
+                    $"[{key}] {GauntletUltimates.NameOf(id)} (rank {power.Rank}) · {GauntletUltimates.Effect((Ultimate)id, power)}. " +
+                    (spent ? "Spent. Back next wave." : "Ready.") + "\n";
+                string chosen = Slot(hud.Ultimate, hud.UltimateUsed, KeyName) + Slot(hud.SecondUltimate, hud.SecondUsed, SecondKeyName);
+                if (offer.Count == 0 && chosen.Length > 0) return chosen.TrimEnd();
                 if (offer.Count == 0)
                 {
                     return GauntletConfig.Ultimates.Value
@@ -218,7 +218,7 @@ namespace ValhallaGauntlet.Run
                 }
 
                 IEnumerable<string> choices = offer.Select((u, i) => $"{i + 1}) {GauntletUltimates.Name(u)}: {GauntletUltimates.Effect(u, power)}");
-                return $"Choose your ultimate: {string.Join("; ", choices.ToArray())}. Pick with 'arena ult <1-{offer.Count}>' or the perk panel " +
+                return chosen + $"Choose your ultimate [{OfferKey(hud)}]: {string.Join("; ", choices.ToArray())}. Pick with 'arena ult <1-{offer.Count}>' or the perk panel " +
                        $"([{PerkPanel.KeyName}]) between waves.";
             }
 
@@ -237,34 +237,37 @@ namespace ValhallaGauntlet.Run
         }
 
         /// <summary>Asks the host to unleash this player's ultimate. Null if asked; otherwise why not.</summary>
-        private static string Use(HudState hud)
+        private static string Use(HudState hud, bool second)
         {
             Player player = Player.m_localPlayer;
             if (hud == null || !player || hud.PerkSteps.Length == 0) return "You're not fighting in a run.";
-            if (!GauntletUltimates.Valid(hud.Ultimate))
+            int id = second ? hud.SecondUltimate : hud.Ultimate;
+            if (!GauntletUltimates.Valid(id))
             {
                 return hud.UltimateOfferId != 0
                     ? $"Choose your ultimate first: open the perk panel ([{PerkPanel.KeyName}]) between waves."
-                    : $"No ultimate yet: they come with wave {GauntletConfig.FirstUltimateWave.Value}.";
+                    : $"No ultimate yet: they come with wave {(second ? GauntletConfig.SecondUltimateWave : GauntletConfig.FirstUltimateWave).Value}.";
             }
 
-            string name = GauntletUltimates.NameOf(hud.Ultimate);
+            string name = GauntletUltimates.NameOf(id);
             if (hud.Phase != RunPhase.Spawning && hud.Phase != RunPhase.Fighting) return $"{name} is for the fight.";
-            if (hud.UltimateUsed) return $"{name} is spent: it's back next wave.";
+            if (second ? hud.SecondUsed : hud.UltimateUsed) return $"{name} is spent: it's back next wave.";
             if (player.IsDead()) return "";
-            if (Time.time < pendingUntil) return "";
+            if (Time.time < (second ? secondPendingUntil : pendingUntil)) return "";
 
-            pendingUntil = Time.time + PendingSeconds;
-            ArenaProps.ToHost(GauntletRun.UltimateUseRpc, hud.Wave);
+            if (second) secondPendingUntil = Time.time + PendingSeconds;
+            else pendingUntil = Time.time + PendingSeconds;
+            ArenaProps.ToHost(GauntletRun.UltimateUseRpc, hud.Wave, second);
             return null;
         }
 
         private void Update()
         {
             HudState hud = GauntletHud.Current;
-            if (KeyPressed() && KeyIsUltimate(hud))
+            bool second = SecondPressed(hud);
+            if (second || (KeyPressed() && KeyIsUltimate(hud)))
             {
-                string why = Use(hud);
+                string why = Use(hud, second);
                 if (!string.IsNullOrEmpty(why) && Player.m_localPlayer) Player.m_localPlayer.Message(MessageHud.MessageType.Center, why);
             }
 
@@ -612,6 +615,16 @@ namespace ValhallaGauntlet.Run
             }
         }
 
+        private static bool SecondPressed(HudState hud) => hud != null &&
+            (hud.Phase == RunPhase.Spawning || hud.Phase == RunPhase.Fighting) &&
+            GauntletUltimates.Valid(hud.SecondUltimate) && KeyPressed(true) && KeyIsUltimate(hud);
+
+        [HarmonyPatch(typeof(Player), nameof(Player.StartGuardianPower))]
+        private static class KeepGuardianPower
+        {
+            private static bool Prefix(Player __instance) => !IsLocal(__instance) || !SecondPressed(GauntletHud.Current);
+        }
+
         // ---- The key: R puts the weapons away, except when it's the ultimate's
 
         [HarmonyPatch(typeof(Humanoid), nameof(Humanoid.HideHandItems))]
@@ -619,7 +632,9 @@ namespace ValhallaGauntlet.Run
         {
             private static bool Prefix(Humanoid __instance)
             {
-                if (!IsLocal(__instance) || !KeyPressed()) return true;
+                if (!IsLocal(__instance)) return true;
+                if (SecondPressed(GauntletHud.Current)) return false;
+                if (!KeyPressed()) return true;
                 return !KeyIsUltimate(GauntletHud.Current);
             }
         }

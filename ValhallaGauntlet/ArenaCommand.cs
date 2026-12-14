@@ -19,7 +19,7 @@ namespace ValhallaGauntlet
             "start [wave] [easy|normal|hard] | stop | skip | status | score (the last run's score) | difficulty [easy|normal|hard] (for runs started without one) | " +
             "path [warrior|archer|mage] (yours for the run: choose once, at the start) | " +
             "perks (yours, and what's on offer) | perk <1-3|name> (pick one, between waves) | perk give <name> (host, for testing) | " +
-            "ult (your ultimate, or the ones on offer) | ult <1-3|name> (choose one, between waves) | ult use (same as the key) | " +
+            "ult (your ultimates and offers) | ult <number|name> (choose one between waves) | ult use or ult use2 (cast) | " +
             "ult give <name> (host, for testing: yours at once, ready to use) | " +
             "bots [count] (stand-in fighters for the next run) | chain [none] (harpoon the next wave together) | curse [name|random|none] (curse the next wave, or list the curses) | " +
             "trap [spikes|vent|log|random|none] (add a trap to the next wave, or list the traps) | " +

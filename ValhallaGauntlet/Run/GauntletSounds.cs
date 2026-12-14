@@ -169,18 +169,18 @@ namespace ValhallaGauntlet.Run
                     }
                 }
             }
-            if (kind == PerkFxKind.Charm || kind == PerkFxKind.Hex)
+            if (kind == PerkFxKind.Charm || kind == PerkFxKind.Ambush)
             {
                 if (Time.time < nextLaugh) return;
                 nextLaugh = Time.time+.7f;
-                kind = PerkFxKind.Hex;
+                kind = PerkFxKind.Ambush;
             }
             if (kind == PerkFxKind.Dust)
             {
                 if (Time.time < nextStep || (Player.m_localPlayer.transform.position-at).sqrMagnitude > 289) return;
                 nextStep = Time.time+.31f;
             }
-            if (kind != PerkFxKind.Shout && kind != PerkFxKind.Rune && kind != PerkFxKind.Hex &&
+            if (kind != PerkFxKind.Shout && kind != PerkFxKind.Rune && kind != PerkFxKind.Ambush &&
                 kind != PerkFxKind.Dust && kind != PerkFxKind.Polymorph) return;
             if (!artClips.TryGetValue(kind,out var clip) || !clip)
                 artClips[kind] = clip = MakeArtClip(kind);

@@ -22,7 +22,8 @@ namespace ValhallaGauntlet.Run
                 PerkFxKind.Storm => GauntletUltimates.ThorStrikeGap * (GauntletUltimates.ThorStrikes - 1) + 1,
                 PerkFxKind.Freeze => data.y > 0f ? Mathf.Min(data.y, 8f) : GauntletUltimates.FreezeSeconds,
                 PerkFxKind.Horn or PerkFxKind.Gate or PerkFxKind.Rune => 2.2f,
-                PerkFxKind.Die or PerkFxKind.Hex or PerkFxKind.Hel => 1.66f,
+                PerkFxKind.Ambush => .85f,
+                PerkFxKind.Hel => 1.66f,
                 PerkFxKind.Undying => 1.2f,
                 PerkFxKind.Void or PerkFxKind.Shout or PerkFxKind.Polymorph => 1.18f,
                 PerkFxKind.Surtr => 1.06f,
@@ -152,9 +153,16 @@ namespace ValhallaGauntlet.Run
                         Gem(rock + U * flame * 2, .069f, Fade(Gold, 1 - flame));
                     }
                     break;
-                case PerkFxKind.Die:
-                case PerkFxKind.Hex:
-                    Die(p + U * (3.1f + rise * .65f), z, t, kind == PerkFxKind.Hex ? (int)Ultimate.LokisDice : (int)b.x);
+                case PerkFxKind.Ambush:
+                    Vector3 mark = p + U * 1.1f;
+                    for (int i = 0; i < 5; i++)
+                    {
+                        Vector3 ray = (Rad(i * Tau / 5) + U * .8f).normalized;
+                        Vector3 point = mark + ray * (6 * Mathf.Clamp01(1 - 2 * t));
+                        Tube(point, point + ray * .48f, 0, .14f, Gold);
+                        Bar(point + ray * .48f, point + ray * 1.8f, .048f, Jade);
+                    }
+                    if (t > .48f) Scatter(mark, (t - .48f) * 2, Jade, 2);
                     break;
                 case PerkFxKind.Hel:
                     Vector3 soul = Vector3.Lerp(p, b, Mathf.Clamp01(t * 1.3f)) + U * rise * 2.5f;
@@ -232,24 +240,6 @@ namespace ValhallaGauntlet.Run
             Tube(p + z * .48f - U * .36f, p + z * 1.66f, .62f, .32f, Bone);
             Gem(p + z * 1.68f, .35f, Ash);
             Tube(p - U * .93f, p + z * 1.44f - U * (.56f + .58f * Sin(t * 3)), .42f, .23f, fur);
-        }
-
-        private void Die(Vector3 p, Vector3 facing, float t, int result)
-        {
-            float spin = Mathf.Pow(Mathf.Max(0, 1 - t * 1.7f), 2);
-            Quaternion q = Quaternion.LookRotation(facing) * Quaternion.Euler(720 * spin, 1080 * spin, 360 * spin);
-            for (int i = 0; i < 6; i++)
-            {
-                Quaternion face = q * (i < 4 ? Quaternion.Euler(0, i * 90, 0) : Quaternion.Euler(i == 4 ? 90 : -90, 0, 0));
-                Vector3 x = face * R * .47f, y = face * U * .47f, z = face * F * .47f, side = p + z;
-                if (Vector3.Dot(z, facing) <= .001f) continue;
-                Quad(side - x - y, side + x - y, side + x + y, side - x + y, Ash);
-                Bar(side - x - y, side + x - y, .024f, Gold);
-                Bar(side - x - y, side - x + y, .024f, Gold);
-                Rune(side + z * .04f, x * .47f, y * .68f, result + i, i == 0 ? Jade : Gold);
-            }
-            if (result == (int)Ultimate.LokisDice && t > .51f)
-                for (int j = 0; j < 9; j++) Gem(p + Rad(j * 4) * t + U * (t - .5f) * 2, .34f, Fade(Jade, .24f));
         }
     }
 }

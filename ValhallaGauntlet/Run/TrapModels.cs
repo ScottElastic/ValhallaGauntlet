@@ -44,6 +44,7 @@ namespace ValhallaGauntlet.Run
         private static GameObject holder;
 
         private static Template stakes, log, post, vent, cube, cylinder, bubbles, splash;
+        private static Template gate, barrel, torch, wall, floor, oath, brazier;
         private static Material basalt;
 
         /// <summary>The black forge's lava, and the copy of it a pool wears; null if there's no black forge.</summary>
@@ -69,6 +70,14 @@ namespace ValhallaGauntlet.Run
             Material stone = StoneMaterial();
             cube = Primitive(PrimitiveType.Cube, stone, new Vector3(1f, 1f, 1f));
             cylinder = Primitive(PrimitiveType.Cylinder, stone, new Vector3(1f, 2f, 1f));
+
+            gate = Copy("gate", new[] { Arena.ArenaLayout.Portal });
+            barrel = Copy("barrel", new[] { Arena.ArenaLayout.Barrel });
+            wall = Copy("vault", new[] { Arena.ArenaLayout.Wall });
+            floor = Copy("paving", new[] { Arena.ArenaLayout.Floor });
+            torch = Copy("sconce", new[] { Arena.ArenaLayout.Torch }, GatherFire);
+            oath = BloodPlatform();
+            brazier = Copy("relay", new[] { "piece_brazierfloor01", "fire_pit" }, GatherFire);
 
             stakes = Copy("stakes", StakesTemplates);
             log = Copy("log", LogTemplates);
@@ -282,6 +291,62 @@ namespace ValhallaGauntlet.Run
             }
 
             return true;
+        }
+
+        // Temporary dungeon scenery uses the same stripped models as traps. No fuel,
+        // smoke, storage, portal links, structural damage or saved pieces.
+        internal static GameObject Scenery(string piece, Transform parent, Vector3 point, float yaw = 0)
+        {
+            Template model = piece switch
+            {
+                Arena.ArenaLayout.Portal => gate,
+                Arena.ArenaLayout.Barrel => barrel,
+                Arena.ArenaLayout.Torch => torch,
+                Arena.ArenaLayout.Wall => wall,
+                _ => floor
+            };
+            if (model == null) return null;
+            GameObject copy = Object.Instantiate(model.Prefab, parent, false);
+            copy.transform.localPosition = point;
+            copy.transform.localRotation = Quaternion.Euler(0, yaw, 0);
+            if (model == torch)
+            {
+                Transform fire = copy.transform.Find(FireName);
+                if (fire) fire.gameObject.SetActive(true);
+            }
+            copy.SetActive(true);
+            return copy;
+        }
+
+        private static Template BloodPlatform()
+        {
+            // Prefer the altar accepting blood, even when the two boss room
+            // variants have different names or the game is localized.
+            string[] candidates = { "offeraltar_FrozenKing_bossroom", "offeraltar_FrozenKing" };
+            foreach (var name in candidates)
+            {
+                var prefab = PrefabManager.Instance.GetPrefab(name);
+                var bowl = prefab ? prefab.GetComponentInChildren<OfferingBowl>(true) : null;
+                if (!bowl || !bowl.m_bossItem ||
+                    bowl.m_bossItem.name.IndexOf("blood", StringComparison.OrdinalIgnoreCase) < 0) continue;
+                Jotunn.Logger.LogInfo($"Blood Oath uses {name} ({bowl.m_bossItem.name}).");
+                return Copy("oath", new[] { name });
+            }
+            return Copy("oath", candidates);
+        }
+
+        internal static void OathStone(Transform parent)
+        {
+            // Only a stripped visual. The real offering script would summon a boss.
+            Place(oath ?? cylinder, parent, Vector3.up * .08f, new Vector3(6, .24f, 6), true);
+        }
+
+        internal static GameObject RelayFlame(Transform parent, Vector3 at)
+        {
+            if (brazier == null) return Scenery(Arena.ArenaLayout.Torch, parent, at);
+            var copy = Place(brazier, parent, at + Vector3.up * .5f, new Vector3(1.3f, 1, 1.3f), true);
+            var fire = copy.transform.Find(FireName);
+            return fire ? fire.gameObject : copy;
         }
 
         // ---- Building

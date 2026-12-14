@@ -176,4 +176,20 @@ for (int seed = 0; seed < 100; seed++)
     }
 }
 
+var camp = new ForgePurchases();
+Check(!camp.CanUpgrade && !ForgeCatalog.Companion(ForgeOffer.BallistaUpgrade), "Requires a paid mount");
+camp.Reserve(1, 1, 30, 0);
+camp.Complete(1, 1, true, 1, _ => true);
+for (int i = 2; i <= 4; i++) camp.Reserve(i, 1, 20, 1, ForgeOffer.BallistaUpgrade);
+Check(camp.Find(4, 1).State == Status.Rejected && camp.Upgrades == 0, "Reserve only two ranks, no boost until paid");
+for (int i = 2; i <= 3; i++) camp.Complete(i, 1, true, 2, _ => true);
+Check(camp.Upgrades == 2 && camp.Ballistas == 1 && camp.Companions() == 0, "Upgrades take no mounts");
+Check(ForgeCatalog.BoltDamage(30, 2) == 342 && ForgeCatalog.BoltDamage(int.MaxValue, 99) == 405, "Wave scaling and cap");
+camp.Reserve(5, 1, 15, 3, ForgeOffer.Wolf);
+camp.Complete(5, 1, true, 4, _ => true);
+camp.LoseCamp();
+Check(!camp.CanUpgrade && camp.Upgrades == 0 && camp.Ballistas == 0 && camp.Companions() == 0, "Lost camp frees every slot");
+camp.Complete(1, 1, true, 5, _ => throw new Exception("Lost ballista rebuilt"));
+Check(camp.Reserve(1, 2, 30, 6).Slot == 0, "Mount reusable after the raid");
+
 Console.WriteLine($"PASS: {checks} forge purchase checks (ballistas and companions).");

@@ -124,6 +124,23 @@ namespace ValhallaGauntlet.Run
         private readonly PerkCooldown<SpawnOrder> charmCooldown = new PerkCooldown<SpawnOrder>();
         private readonly PerkCooldown<SpawnOrder> polymorphCooldown = new PerkCooldown<SpawnOrder>();
 
+        // The roster can still contain dead enemies until the next maintenance tick.
+        // Summons don't delay a clear and an already charmed enemy isn't an opponent.
+        private bool HasWaveOpponent(ZDOID except)
+        {
+            foreach (Mob other in mobs)
+            {
+                if (other.Id == except || other.Joined || charmed.ContainsKey(other.Id)) continue;
+                ZDO z = ZDOMan.instance.GetZDO(other.Id);
+                if (z == null || !z.HasOwner() || !site.Contains(z.GetPosition())) continue;
+                if (z.GetBool(ZDOVars.s_dead) || z.GetBool(ZDOVars.s_tamed) || z.GetFloat(ZDOVars.s_health, 1f) <= 0) continue;
+                ZNetView view = ZNetScene.instance.FindInstance(z);
+                if (view && view.TryGetComponent(out Character c) && (c.IsDead() || c.GetHealth() <= 0 || c.IsTamed())) continue;
+                return true;
+            }
+            return false;
+        }
+
         private void OnControlHit(Fighter f, ZDOID id, float remainingHealth, float maxHealth)
         {
             if (!PerksOn || f.IsBot || !f.InFight || !IsActive ||
@@ -142,7 +159,7 @@ namespace ValhallaGauntlet.Run
             }
 
             int loki = f.Perks.Steps(Perk.LokisTrick);
-            if (loki <= 0 || !charmCooldown.Ready(mob.Order, Time.time) ||
+            if (loki <= 0 || !charmCooldown.Ready(mob.Order, Time.time) || !HasWaveOpponent(id) ||
                 rng.NextDouble() >= loki * GauntletPerks.LokiChance) return;
             charmCooldown.TryStart(mob.Order, Time.time, GauntletPerks.ControlCooldown);
             charmed[id] = Time.time + GauntletPerks.LokiSeconds;
@@ -169,9 +186,10 @@ namespace ValhallaGauntlet.Run
             if (ZDOMan.instance == null) return;
             if (charmed.Count > 0)
             {
+                bool release = queue.Count == 0 && !HasWaveOpponent(ZDOID.None);
                 foreach (KeyValuePair<ZDOID, float> entry in charmed.ToList())
                 {
-                    if (Time.time < entry.Value) continue;
+                    if (!release && Time.time < entry.Value) continue;
                     charmed.Remove(entry.Key);
                     ZDO zdo = ZDOMan.instance.GetZDO(entry.Key);
                     if (zdo == null) continue;

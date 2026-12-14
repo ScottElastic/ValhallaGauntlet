@@ -2,6 +2,16 @@ using ValhallaGauntlet.Run;
 using ValhallaGauntlet.Waves;
 
 int checks = 0, plans = 0;
+foreach (string name in new[] { "TrollFrost_Dead", "TrollFrost_Frac", "TrollFrost_Frac_arm",
+    "TrollFrost_Frac_legs", "PineTree_Snow_log_half_frost_troll" })
+{
+    Check(TrollDebris.Remove(name, true, false, 0), "Clear troll debris on the floor");
+    Check(!TrollDebris.Remove(name, false, false, 0) && !TrollDebris.Remove(name, true, true, 0) &&
+        !TrollDebris.Remove(name, true, false, -4) && !TrollDebris.Remove(name, true, false, 4200), "Stay inside arena");
+}
+foreach (string name in new[] { "TrollFrost", "PineTree_Snow_log_half", "PineTree_Snow_log_XL", "Stone",
+    "TrophyFrostTroll", "trollsnow_throw_projectile", "wood_pole_log", "TrollFrost_Dead_custom" })
+    Check(!TrollDebris.Remove(name, true, false, 0), "Preserve unrelated objects and live attacks");
 void Check(bool condition, string scenario)
 {
     if (!condition) throw new Exception(scenario);

@@ -525,9 +525,9 @@ namespace ValhallaGauntlet.Ui
 
             UltimatePower power = UltimateEffects.PowerAt(hud.Wave);
             string path = FighterPaths.Valid(hud.Path) ? $"the {FighterPaths.Name(hud.Path)}'s ultimates" : "the ultimates";
-            Label(rect, titleFont, 42, UltimateColor, new Vector2(0f, -16f), new Vector2(-40f, 46f), "Choose your ULTIMATE");
+            Label(rect, titleFont, 42, UltimateColor, new Vector2(0f, -16f), new Vector2(-40f, 46f), GauntletUltimates.Valid(hud.Ultimate) ? "Choose your SECOND ULTIMATE" : "Choose your ULTIMATE");
             Label(rect, font, 20, GUIManager.Instance.ValheimBeige, new Vector2(0f, -66f), new Vector2(-40f, 28f),
-                $"Choose from {path} at rank {power.Rank}. Press [{UltimateEffects.KeyName}] once per wave.");
+                $"Choose from {path} at rank {power.Rank}. Press [{UltimateEffects.OfferKey(hud)}] once per wave.");
 
             int count = UltimateCount(hud);
             bool small = count > Columns;
@@ -585,7 +585,7 @@ namespace ValhallaGauntlet.Ui
                 Label(card, font, 15, color, new Vector2(0f, -9f), new Vector2(-16f, 20f), "ULTIMATE");
                 Label(card, font, 25, color, new Vector2(0f, -30f), new Vector2(-16f, 34f), GauntletUltimates.Name(ultimate));
                 Label(card, font, 19, GUIManager.Instance.ValheimBeige, new Vector2(0f, -68f), new Vector2(-24f, 100f), effect, wrap: true);
-                Label(card, font, 16, Faint, new Vector2(0f, -172f), new Vector2(-16f, 24f), $"Once a wave · [{UltimateEffects.KeyName}]");
+                Label(card, font, 16, Faint, new Vector2(0f, -172f), new Vector2(-16f, 24f), $"Once a wave · [{UltimateEffects.OfferKey(GauntletHud.Current)}]");
             }
 
             GameObject button = GUIManager.Instance.CreateButton("Take it", card, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),

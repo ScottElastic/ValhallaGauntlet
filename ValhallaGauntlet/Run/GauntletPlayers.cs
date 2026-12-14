@@ -28,6 +28,7 @@ namespace ValhallaGauntlet.Run
     {
         private const string VanillaShowMessageRpc = "ShowMessage";
         private const string MoveRpc = "ValhallaGauntlet_Move";
+        internal const string BreakNoticeRpc = "ValhallaGauntlet_BreakNotice";
 
         /// <summary>A move this near, onto ground that's loaded, happens at once.</summary>
         private const float NearMove = 100f;
@@ -107,6 +108,10 @@ namespace ValhallaGauntlet.Run
 
         public static void RegisterRpc()
         {
+            ZRoutedRpc.instance.Register<string>(BreakNoticeRpc, (sender, text) =>
+            {
+                if (RunSnapshot.FromHost(sender)) ShowBreakNotice(text);
+            });
             ZRoutedRpc.instance.Register<Vector3, Quaternion>(MoveRpc, (sender, position, rotation) =>
             {
                 if (RunSnapshot.FromHost(sender)) MoveLocal(position, rotation);
@@ -177,6 +182,22 @@ namespace ValhallaGauntlet.Run
         {
             if (player.IsLocal) ShowLocal(type, text);
             else MessagePeer(player.PeerId, type, text);
+        }
+
+        // Vanilla queues a fade-in and a four-second fade-out. Extend only the
+        // fade-out just queued for this announcement. New messages still replace it.
+        internal static void ShowBreakNotice(string text)
+        {
+            MessageHud hud = MessageHud.instance;
+            if (!hud) return;
+            var fades = hud._crossFadeTextBuffer;
+            int before = fades.Count;
+            hud.ShowMessage(MessageHud.MessageType.Center, text);
+            if (fades.Count != before + 2) return;
+            var fade = fades[before + 1];
+            if (fade.alpha != 0f || fade.time <= 0f) return;
+            fade.time = Mathf.Max(7f, fade.time);
+            fades[before + 1] = fade;
         }
 
         public static void ShowLocal(MessageHud.MessageType type, string text)

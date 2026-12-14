@@ -71,7 +71,7 @@ namespace ValhallaGauntlet
         public static ConfigEntry<int> Arrows;
         public static ConfigEntry<int> SpoilsPerPlayer;
         public static ConfigEntry<int> UpgradeCoins;
-        public static ConfigEntry<int> BallistaCoins, StarCoins;
+        public static ConfigEntry<int> BallistaCoins, BallistaUpgradeCoins, StarCoins;
         public static ConfigEntry<int> WolfCoins, AsksvinCoins, MooseCoins;
         public static ConfigEntry<int> PersonalCompanions, TeamCompanions;
         public static ConfigEntry<float> CompanionGrowth;
@@ -139,7 +139,8 @@ namespace ValhallaGauntlet
         // 15 - Ultimates
         public static ConfigEntry<bool> Ultimates;
         public static ConfigEntry<int> FirstUltimateWave;
-        public static ConfigEntry<KeyboardShortcut> UltimateKey;
+        public static ConfigEntry<KeyboardShortcut> UltimateKey, SecondUltimateKey;
+        public static ConfigEntry<int> SecondUltimateWave;
 
         // 16 - Score screen
         /// <summary>Each player's own key for closing the score screen; not synced.</summary>
@@ -285,6 +286,8 @@ namespace ValhallaGauntlet
                 "challenge, and keep until spent. 0: upgrades cost the usual materials.");
             BallistaCoins = Synced(cfg, armory, "BallistaCoins", Armory.ForgeCatalog.DefaultPrice(Armory.ForgeOffer.Ballista),
                 new AcceptableValueRange<int>(0, 1000), "Coins for a run-only ballista in the black forge shop. Four shared mounts and unlimited ammo. 0 disables buying.");
+            BallistaUpgradeCoins = Synced(cfg, armory, "BallistaUpgradeCoins", Armory.ForgeCatalog.DefaultPrice(Armory.ForgeOffer.BallistaUpgrade),
+                new AcceptableValueRange<int>(0, 1000), "Team bolt upgrade at the black forge. 0 disables buying.");
             WolfCoins = Synced(cfg, armory, "WolfCoins", Armory.ForgeCatalog.DefaultPrice(Armory.ForgeOffer.Wolf),
                 new AcceptableValueRange<int>(0, 1000), "Coins for a tamed wolf. Stays for the run, back to full health each break; if killed, it comes back then. 0 disables buying.");
             AsksvinCoins = Synced(cfg, armory, "AsksvinCoins", Armory.ForgeCatalog.DefaultPrice(Armory.ForgeOffer.Asksvin),
@@ -466,6 +469,11 @@ namespace ValhallaGauntlet
                 "Unleashes your ultimate, once a wave, in the fight. In the arena it takes the key over from the game " +
                 "(R normally puts your weapons away); anywhere else the key works as usual. Only your own game.");
 
+            SecondUltimateWave = Synced(cfg, ultimates, "SecondWave", 20, new AcceptableValueRange<int>(1, 100),
+                "Choose another ultimate from your path at this wave, once you have your first.");
+            SecondUltimateKey = cfg.Bind(ultimates, "SecondUltimateKey", new KeyboardShortcut(UnityEngine.KeyCode.F),
+                "Cast your second ultimate during wave combat. Replaces the guardian power key only then.");
+
             ScoreKey = cfg.Bind("16 - Score screen", "CloseKey", new KeyboardShortcut(UnityEngine.KeyCode.LeftShift),
                 "Closes the score screen at the end of a run (after its first second, so a sprint as the run ends doesn't " +
                 "close it unseen). 'arena score' in the console shows it again. Only your own game.");
@@ -509,10 +517,11 @@ namespace ValhallaGauntlet
         {
             Curse.Blizzard => "a snowstorm over the arena. Fighters freeze unless they stand by a brazier or have frost resistance.",
             Curse.Rain => "a thunderstorm over the arena. Everyone in it is wet.",
-            Curse.Hiccups => "players and bots jump now and then, whatever they're doing.",
+            Curse.Hiccups => "players and bots jump now and then. These forced jumps cost no stamina.",
             Curse.Drunk => "the way players walk wobbles from side to side.",
             Curse.Butterfingers => "every 12 to 25 seconds, players drop the weapon in their hands.",
             Curse.IceRink => "everything in the arena slides: slow to get going, slow to stop ('8 - Curses / IceSlide').",
+            Curse.DeepSnow => "fresh Deep North snow slows grounded fighters and monsters by 40%. Follow packed tracks for full speed.",
             Curse.MoonGravity => "everything in the arena falls slowly, so jumps go high. No fall damage.",
             Curse.Yeet => "every hit pushes four times as hard, and lifts its target off the ground.",
             Curse.Delicious => "every creature goes for one fighter, and a new one when they fall. Takes two fighters.",
@@ -523,7 +532,7 @@ namespace ValhallaGauntlet
             Curse.Mirror => "the picture is mirrored left to right for everyone in the arena, so turning and strafing feel the wrong way round.",
             Curse.Vampire => "fighters lose health all the time (never below a quarter of it), and every hit they land heals them by a third of its damage.",
             Curse.FloorIsLava => "every 18 seconds the ground is lava for 4 seconds. The HUD counts down to each one, and for the last " +
-                                 "3 seconds the screen glows and warns you; the first comes 9 to 27 seconds into the wave. Anything " +
+                                 "3 seconds glowing cracks warn you. The first eruption comes 9 to 27 seconds into the wave. Anything " +
                                  "standing on the ground burns, monsters too; anyone in the air or standing on something built (a low " +
                                  "wall, a step) doesn't.",
             Curse.Polymorph => "every PolymorphEvery seconds, every fighter (bots too) turns into a neck, a chicken or a boar for " +

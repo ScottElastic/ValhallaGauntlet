@@ -74,8 +74,8 @@ namespace ValhallaGauntlet.Run
         /// <summary>Rune of Unbinding: the whole arena, <c>b.x</c> metres across, freed.</summary>
         Rune,
 
-        /// <summary>Loki's Dice turning on a fighter.</summary>
-        Hex,
+        /// <summary>Loki's spectral volley.</summary>
+        Ambush,
 
         /// <summary>Polymorph (the perk): a monster turning into a chicken, or back.</summary>
         Polymorph,
@@ -187,6 +187,7 @@ namespace ValhallaGauntlet.Run
                     Vector3 sky = a + new Vector3(Random.Range(-2f, 2f), 18f, Random.Range(-2f, 2f));
                     Bolt(sky, a + Vector3.up * 0.5f);
                     Bolt(sky, a + Vector3.up * 0.5f);
+                    Flash(a + Vector3.up * .5f, new Color(.6f, .8f, 1f), .25f);
                     Borrowed(kind, a);
                     break;
                 case PerkFxKind.Void:
@@ -231,7 +232,7 @@ namespace ValhallaGauntlet.Run
                     Borrowed(kind, a);
                     Ring(a, Mathf.Max(10f, b.x), new Color(0.75f, 0.9f, 1f), 1.5f);
                     break;
-                case PerkFxKind.Hex:
+                case PerkFxKind.Ambush:
                     Ring(a, 3f, new Color(0.35f, 0.9f, 0.3f), 0.8f, inward: true);
                     break;
             }
@@ -358,7 +359,8 @@ namespace ValhallaGauntlet.Run
                 line.SetPosition(i, p);
             }
 
-            Flash(to, new Color(0.6f, 0.8f, 1f), 0.25f);
+            // Chain Lightning can jump several times per hit. The arc itself is
+            // emissive, so keep the additional point light for Thor's strike only.
             Fade(line, 0.25f);
         }
 

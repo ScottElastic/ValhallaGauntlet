@@ -27,7 +27,7 @@ namespace ValhallaGauntlet.Run
         Valkyrie,
         SurtrsRing,
         RuneOfUnbinding,
-        LokisDice,
+        LokisAmbush,
     }
 
     /// <summary>
@@ -113,9 +113,7 @@ namespace ValhallaGauntlet.Run
         /// <summary>Rune of Unbinding: how long the curses and traps are lifted.</summary>
         public const float UnbindSeconds = 30f;
 
-        /// <summary>Loki's Dice: one roll in this many turns on the fighter, with a curse on them alone for a while.</summary>
-        public const int DiceBackfire = 10;
-        public const float HexSeconds = 6f;
+        public const float AmbushShare = .55f;
 
         public static readonly Ultimate[] All = (Ultimate[])Enum.GetValues(typeof(Ultimate));
 
@@ -139,7 +137,7 @@ namespace ValhallaGauntlet.Run
             Ultimate.Valkyrie => "Valkyrie",
             Ultimate.SurtrsRing => "Surtr's Ring",
             Ultimate.RuneOfUnbinding => "Rune of Unbinding",
-            Ultimate.LokisDice => "Loki's Dice",
+            Ultimate.LokisAmbush => "Loki's Ambush",
             _ => ultimate.ToString(),
         };
 
@@ -172,8 +170,8 @@ namespace ValhallaGauntlet.Run
             Ultimate.Valkyrie => $"fly for {power.ValkyrieSeconds:0} s (jump to rise, crouch to sink), and land softly",
             Ultimate.SurtrsRing => $"a ring of fire {power.SurtrRadius:0.##} m round you for {SurtrSeconds:0} s: every monster inside burns",
             Ultimate.RuneOfUnbinding => $"this wave's curses lift and its traps go harmless for {power.UnbindSeconds:0} s",
-            Ultimate.LokisDice => $"rolls a random ultimate at your rank. A 1 in {power.DiceBackfire} chance of " +
-                                  $"a curse on you alone for {HexSeconds:0} s",
+            Ultimate.LokisAmbush => $"pin the {power.AmbushCount} strongest foes for 4 s and strike for {Percent(AmbushShare)} of max health " +
+                                    $"(bosses: 2 s and {Percent(power.AmbushBossShare)})",
             _ => "",
         };
 
@@ -186,7 +184,7 @@ namespace ValhallaGauntlet.Run
             Ultimate.Berserker or Ultimate.BerserkShout or Ultimate.Skjaldborg or Ultimate.Gjallarhorn or
                 Ultimate.Einherjar or Ultimate.TrollHeim => FighterPath.Warrior,
             Ultimate.Ginnungagap or Ultimate.Gleipnir or Ultimate.HuginnsMark or Ultimate.Valkyrie or
-                Ultimate.LokisDice => FighterPath.Archer,
+                Ultimate.LokisAmbush => FighterPath.Archer,
             _ => FighterPath.Mage,
         };
 
@@ -198,12 +196,12 @@ namespace ValhallaGauntlet.Run
 
         /// <summary>
         /// The first tier it's worth having in: endless eitr only matters with a staff, which a mage
-        /// has from the first wave and anyone else (rolling it on Loki's Dice) only from the Mistlands on.
+        /// has from the first wave and anyone else only from the Mistlands on.
         /// </summary>
         public static int FirstTier(Ultimate ultimate, int path = FighterPaths.None) =>
             ultimate == Ultimate.ManaHoarder && path != (int)FighterPath.Mage ? GauntletPerks.MistlandsTier : 0;
 
-        /// <summary>Whether it's worth offering (or rolling on Loki's Dice) to a fighter on <paramref name="path"/> in a run like this one.</summary>
+        /// <summary>Whether it's worth offering to a fighter on <paramref name="path"/> in a run like this one.</summary>
         public static bool Fits(Ultimate ultimate, bool team, int tier, int path) =>
             (team || !NeedsTeam(ultimate)) && tier >= FirstTier(ultimate, path);
 
@@ -256,12 +254,12 @@ namespace ValhallaGauntlet.Run
         /// has none yet. One that needs a teammate is left out of a run without another player
         /// (<paramref name="team"/>). Nothing on offer without a path: it comes once they have one.
         /// </summary>
-        public void OfferPath(int path, bool team, int tier, Func<int> nextId)
+        public void OfferPath(int path, bool team, int tier, Func<int> nextId, int exclude = GauntletUltimates.None)
         {
             offer.Clear();
             OfferId = 0;
             if (Has || !FighterPaths.Valid(path)) return;
-            offer.AddRange(GauntletUltimates.Of((FighterPath)path).Where(u => GauntletUltimates.Fits(u, team, tier, path)));
+            offer.AddRange(GauntletUltimates.Of((FighterPath)path).Where(u => (int)u != exclude && GauntletUltimates.Fits(u, team, tier, path)));
             OfferId = offer.Count > 0 ? nextId() : 0;
         }
 

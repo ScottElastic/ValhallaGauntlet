@@ -130,9 +130,20 @@ for (int rank = 1; rank <= UltimatePower.MaxRank; rank++)
 }
 var peak = Power(25);
 Check(peak.EinherjarHealth == 1900 && peak.EinherjarDamage == 3.75f && GauntletUltimates.EinherjarCount == 4, "Capped summons");
-Check(peak.DiceBackfire == 20 && peak.MarkCount == 8 && peak.SurtrRadius == 12f, "Utility caps");
+Check(peak.AmbushCount == 9 && peak.AmbushBossShare <= .131f && peak.MarkCount == 8 && peak.SurtrRadius == 12f, "Utility caps");
 Check(peak.TrollSeconds == 12.5f && peak.HelGraceSeconds == 13f && peak.UnbindSeconds == 45f, "Protection caps");
 Check(peak.ThorBossShare * GauntletUltimates.ThorStrikes <= .15001f, "At most 15% raw boss lightning across three strikes");
+
+var primary = new UltimateSheet();
+var secondary = new UltimateSheet();
+primary.Give(Ultimate.LokisAmbush);
+secondary.OfferPath((int)FighterPath.Archer, false, 7, NextId, primary.Chosen);
+Check(!secondary.Offer.Contains(Ultimate.LokisAmbush) && secondary.Offer.Count == 4, "Unique second choices");
+Check(!secondary.Take(secondary.OfferId + 1, 0, out _) && secondary.Take(secondary.OfferId, 0, out _), "Second offer validates its id");
+primary.UsedWave = 20;
+Check(!secondary.UsedIn(20) && primary.UsedIn(20), "Separate casts");
+secondary.UsedWave = 20;
+Check(!secondary.UsedIn(21) && !primary.UsedIn(21), "Both recharge");
 
 // Odds move from the first to the late ones by wave 20, and stay.
 float[] at1 = GauntletPerks.OddsFor(1, GauntletPerks.DefaultOdds, GauntletPerks.DefaultLateOdds);
@@ -318,13 +329,13 @@ foreach (int charges in new[] { 0, 1, 2 })
 }
 Check(ArtState.Remaining(2,1,4,4)==1 && ArtState.Remaining(2,2,4,4)==0 &&
       ArtState.Remaining(2,2,4,5)==2, "Wave changes restore both Undying runes");
-Check(ArtState.Strokes.Length == GauntletUltimates.All.Length, "Every roll and hex has a face");
+Check(ArtState.Strokes.Length == GauntletUltimates.All.Length, "One rune per ultimate");
 var faces = new HashSet<string>();
 foreach (string glyph in ArtState.Strokes)
 {
     Check(glyph.Length % 2 == 0 && glyph.All(v=>v>='0' && v<='8'), "Valid rune endpoints");
     string shape = string.Join(",",glyph.Chunk(2).Select(pair=>new string(pair.Order().ToArray())).Order());
-    Check(faces.Add(shape),"Dice results must have different shapes");
+    Check(faces.Add(shape),"Rune shapes are unique");
 }
 
 Console.WriteLine($"PASS: {assertions} perk sheet assertions; ordinary rare+ cards {ordinaryRare}/30000, max-luck {luckyRare}/30000");

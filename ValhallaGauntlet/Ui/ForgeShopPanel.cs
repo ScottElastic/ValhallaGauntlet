@@ -10,7 +10,7 @@ namespace ValhallaGauntlet.Ui
 {
     internal sealed class ForgeShopPanel : MonoBehaviour
     {
-        private const float Width = 720f, Height = 654f;
+        private const float Width = 720f, Height = 738f;
         private static ForgeShopPanel instance;
         private GameObject root;
         private CraftingStation forge;
@@ -72,7 +72,7 @@ namespace ValhallaGauntlet.Ui
             int coins = ForgeShop.Balance();
             balance.text = $"Gold coins: <color=#FFD479>{coins}</color>";
             counts.text = fresh
-                ? $"Your companions: {stock.Own}/{GauntletConfig.PersonalCompanions.Value}     Team: {stock.Team}/{GauntletConfig.TeamCompanions.Value}     Ballistas: {stock.Ballistas}/{ForgeCatalog.Mounts}"
+                ? $"Your companions: {stock.Own}/{GauntletConfig.PersonalCompanions.Value}     Team: {stock.Team}/{GauntletConfig.TeamCompanions.Value}     Ballistas: {stock.Ballistas}/{ForgeCatalog.Mounts}   Bolts {stock.Upgrades}/2 · {ForgeCatalog.BoltDamage(GauntletHud.Current?.Wave ?? 1, stock.Upgrades)} dmg"
                 : "Checking available places...";
             status.text = ForgeShop.Busy ? "Processing your purchase..." : !fresh ? "Waiting for the host..." :
                 !stock.Allowed ? stock.Reason : ForgeShop.LastMessage;
@@ -84,7 +84,8 @@ namespace ValhallaGauntlet.Ui
                     ForgeCatalog.Upgrade(offer) ||
                     stock.Own < GauntletConfig.PersonalCompanions.Value && stock.Team < GauntletConfig.TeamCompanions.Value);
                 string action = cost <= 0 ? "Disabled" : !fresh ? "Checking..." : !stock.Allowed ? $"{cost} coins" :
-                    !available ? (offer == ForgeOffer.Star ? "No companion" :
+                    !available ? (offer == ForgeOffer.BallistaUpgrade ? (stock.Ballistas == 0 ? "Buy ballista first" : "At limit") :
+                        offer == ForgeOffer.Star ? "No companion" :
                         ForgeCatalog.OnSale(offer, GauntletHud.Current?.Tier ?? 0) ? "Unavailable" :
                         $"From {ForgeCatalog.FirstBiome(offer).Replace("the ", "")}") :
                     !room ? "At limit" : $"Buy · {cost} coins";
@@ -113,7 +114,7 @@ namespace ValhallaGauntlet.Ui
             balance = Label(rect, font, 22, 66, 30, "", TextAnchor.MiddleCenter);
             counts = Label(rect, font, 16, 100, 28, "", TextAnchor.MiddleCenter);
 
-            // Five visible choices; opening the panel never spends coins.
+            // Six visible choices; opening the panel never spends coins.
             for (int i = 0; i < ForgeCatalog.Offers.Length; i++)
             {
                 ForgeOffer offer = ForgeCatalog.Offers[i];
@@ -133,10 +134,10 @@ namespace ValhallaGauntlet.Ui
                 buttons[offer] = click;
                 prices[offer] = button.GetComponentInChildren<Text>();
             }
-            status = Label(rect, font, 16, 566, 42, "", TextAnchor.UpperCenter);
+            status = Label(rect, font, 16, 650, 42, "", TextAnchor.UpperCenter);
             status.horizontalOverflow = HorizontalWrapMode.Wrap;
             GameObject close = GUIManager.Instance.CreateButton("Close [Esc]", rect,
-                new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0f, -626f), 180f, 34f);
+                new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0f, -710f), 180f, 34f);
             close.GetComponent<Button>().onClick.AddListener(CloseNow);
         }
 

@@ -47,6 +47,12 @@ namespace ValhallaGauntlet.Run
         private static int currentRun;
         private static RunPhase previousPhase = RunPhase.Idle;
 
+        internal static void LoseCamp()
+        {
+            foreach (ZDOID id in live.Values) GauntletSpawner.Destroy(ZDOMan.instance.GetZDO(id));
+            Reset();
+        }
+
         internal static void Reset()
         {
             live.Clear(); bought.Clear(); fallen.Clear(); currentRun = 0; previousPhase = RunPhase.Idle;
@@ -275,7 +281,8 @@ namespace ValhallaGauntlet.Run
                 ApplyRules(character);
                 MonsterAI ai = character.GetComponent<MonsterAI>();
                 Character leader = game.ForgeLeader(zdo.GetInt(OwnerKey));
-                bool follow = game.BallistasArmed && leader && !game.BallistaSite.InArmory(leader.transform.position);
+                if (game.BallistasArmed) Engage(ai, run);
+                bool follow = game.BallistasArmed && !ai.m_targetCreature && leader && !game.BallistaSite.InArmory(leader.transform.position);
                 ai.SetFollowTarget(follow ? leader.gameObject : null);
                 if (!game.BallistasArmed)
                 {
@@ -326,6 +333,56 @@ namespace ValhallaGauntlet.Run
                 $"alert range {ai.m_alertRange:0.#}, view range {ai.m_viewRange:0.#}. Companions never flee.");
         }
 
+        // Scan at the forge's maintenance cadence. Keep a live target so a crowd
+        // crossing paths doesn't interrupt a slower animal's wind-up.
+        private static bool Enemy(Character c, int run) =>
+            ArenaBallistas.Hostile(c) && GauntletSpawner.GetRunId(c) == run;
+
+        private static void Engage(MonsterAI ai, int run)
+        {
+            Character target = ai.m_targetCreature;
+            if (!Enemy(target, run))
+            {
+                target = null;
+                float best = ai.m_viewRange * ai.m_viewRange;
+                Vector3 here = ai.transform.position;
+                foreach (Character c in Character.GetAllCharacters())
+                {
+                    if (!Enemy(c, run)) continue;
+                    float d = (c.transform.position - here).sqrMagnitude;
+                    if (d >= best) continue;
+                    best = d;
+                    target = c;
+                }
+            }
+            ai.m_targetStatic = null;
+            ai.m_targetCreature = target;
+            if (!target) return;
+            ai.SetTargetInfo(target.GetZDOID());
+            ai.m_lastKnownTargetPos = target.transform.position;
+            ai.m_timeSinceSensedTargetCreature = 0f;
+            ai.SetAlerted(true);
+        }
+
+        [HarmonyPatch(typeof(MonsterAI), nameof(MonsterAI.UpdateTarget))]
+        private static class GuardArena
+        {
+            private static void Postfix(MonsterAI __instance, ref bool canHearTarget, ref bool canSeeTarget)
+            {
+                int run = RunOf(__instance.m_character);
+                if (run == 0) return;
+                __instance.m_targetStatic = null;
+                if (!Enemy(__instance.m_targetCreature, run))
+                {
+                    __instance.m_targetCreature = null;
+                    canHearTarget = canSeeTarget = false;
+                    return;
+                }
+                canHearTarget = true;
+                __instance.SetAlerted(true);
+            }
+        }
+
         private static void ApplyRules(Character character)
         {
             character.SetTamed(true);
@@ -338,6 +395,20 @@ namespace ValhallaGauntlet.Run
             // A companion fights: it never runs from what hasn't alarmed it (which the game allows
             // animals that don't hunt players), or when it's hurt.
             ai.m_fleeIfNotAlerted = false;
+            ai.m_fleeIfHurtWhenTargetCantBeReached = false;
+            ai.m_avoidFire = ai.m_afraidOfFire = false;
+            ai.m_passiveAggresive = false;
+            ai.m_attackPlayerObjects = false;
+            // Read, never change, the wolf prefab. Keep species-specific attacks and movement.
+            MonsterAI wolf = ZNetScene.instance.GetPrefab("Wolf")?.GetComponent<MonsterAI>();
+            if (wolf)
+            {
+                ai.m_alertRange = Mathf.Max(ai.m_alertRange, wolf.m_alertRange);
+                ai.m_viewRange = Mathf.Max(ai.m_viewRange, wolf.m_viewRange);
+                ai.m_viewAngle = Mathf.Max(ai.m_viewAngle, wolf.m_viewAngle);
+                ai.m_hearRange = Mathf.Max(ai.m_hearRange, wolf.m_hearRange);
+                ai.m_circleTargetInterval = wolf.m_circleTargetInterval;
+            }
             ai.m_fleeIfLowHealth = 0f;
             ai.m_fallAsleepDistance = 0f;
             ai.Wakeup();

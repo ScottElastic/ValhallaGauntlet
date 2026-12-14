@@ -2,7 +2,7 @@ using System;
 
 namespace ValhallaGauntlet.Run
 {
-    /// <summary>One rank for the whole arena. Starting late and rolling Loki's Dice both use
+    /// <summary>One rank for the whole arena. Both slots and late starts use
     /// the current wave. Keep improving for one interval past the last default biome.</summary>
     internal readonly struct UltimatePower
     {
@@ -37,7 +37,8 @@ namespace ValhallaGauntlet.Run
         public float SurtrRadius => GauntletUltimates.SurtrRadius + .4f * steps;
         public float ThorShare => GauntletUltimates.ThorShare + .005f * steps;
         public float ThorBossShare => GauntletUltimates.ThorBossShare + .002f * steps;
-        public int DiceBackfire => GauntletUltimates.DiceBackfire + 2 * steps;
+        public int AmbushCount => 4 + steps;
+        public float AmbushBossShare => .08f + .01f * steps;
 
         // Four bodies at every rank. Damage is applied after the native star bonus.
         public int EinherjarLevel => steps == 0 ? 2 : 3;

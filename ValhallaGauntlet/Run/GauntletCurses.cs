@@ -32,6 +32,7 @@ namespace ValhallaGauntlet.Run
         public static string Name(Curse curse) => curse switch
         {
             Curse.IceRink => "Ice Rink",
+            Curse.DeepSnow => "When did it snow?",
             Curse.MoonGravity => "Moon Gravity",
             Curse.MusicalChairs => "Musical Chairs",
             Curse.GlassCannon => "Glass Cannon",
@@ -50,10 +51,11 @@ namespace ValhallaGauntlet.Run
         {
             Curse.Blizzard => "a freezing blizzard, so huddle by the braziers",
             Curse.Rain => "a downpour that soaks everyone",
-            Curse.Hiccups => "everyone hiccups at the worst moments",
+            Curse.Hiccups => "everyone hiccups at the worst moments. Forced jumps cost no stamina",
             Curse.Drunk => "everyone's drunk and won't walk where they mean to",
             Curse.Butterfingers => "now and then you drop your weapon",
             Curse.IceRink => "the floor is ice",
+            Curse.DeepSnow => "fresh snow slows fighters and monsters. Follow their tracks to move at full speed",
             Curse.MoonGravity => "jumps go high and falls are slow",
             Curse.Yeet => "every hit sends its target flying",
             Curse.Delicious => "one fighter smells delicious and every monster wants a bite",
@@ -84,7 +86,7 @@ namespace ValhallaGauntlet.Run
         public static int Kind(Curse curse) => curse switch
         {
             Curse.Blizzard or Curse.Rain or Curse.Blackout or Curse.Gale or Curse.MoonGravity or Curse.IceRink or
-                Curse.FloorIsLava or Curse.Mirror => 0,
+                Curse.DeepSnow or Curse.FloorIsLava or Curse.Mirror => 0,
             Curse.FastHorde or Curse.ArmoredHorde or Curse.ExplosiveHorde or Curse.VampiricHorde or Curse.VomitingHorde or Curse.SeeingStars => 2,
             _ => 1,
         };
@@ -119,6 +121,8 @@ namespace ValhallaGauntlet.Run
             ["mirrored"] = Curse.Mirror,
             ["vampiric"] = Curse.Vampire,
             ["lava"] = Curse.FloorIsLava,
+            ["snow"] = Curse.DeepSnow,
+            ["whendiditsnow"] = Curse.DeepSnow,
             ["floor"] = Curse.FloorIsLava,
             ["fast"] = Curse.FastHorde,
             ["haste"] = Curse.FastHorde,
