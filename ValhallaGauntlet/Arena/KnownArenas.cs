@@ -40,6 +40,9 @@ namespace ValhallaGauntlet.Arena
         /// <summary>Whether a point is inside an arena this game has loaded, or within <paramref name="margin"/> of its walls.</summary>
         public static bool Near(Vector3 position, float margin) => Any(position, margin, site => site.Contains(position, margin));
 
+        internal static bool NearWalls(Vector3 position, float margin) =>
+            Any(position, margin, site => site.Layout.NearFootprint(site.ToLocal(position), margin));
+
         /// <summary>The arena a point is in (or within <paramref name="margin"/> of), of those this game has loaded, or null.</summary>
         public static ArenaSite SiteAt(Vector3 position, float margin = 0f)
         {

@@ -5,7 +5,7 @@ after wave of monsters pours through the gates. Some waves chain you all togethe
 cursed: drunk, on ice, swapping places. Between waves, the armory restocks with better gear,
 three dining tables fill with food and meads, and the break room gets you Rested.
 
-**Version 1.6.1.** You can build the arena and run the gauntlet, for up to
+**Version 1.6.2.** You can build the arena and run the gauntlet, for up to
 ten players: waves, bosses, an armory that restocks gear, staves and food into each player's own
 wardrobe, an obliterator each for what you don't want, stations to repair
 your gear, a break room to rest in, a portal to it from wherever you like, bots to fill out your
@@ -22,25 +22,38 @@ server (see [Dedicated servers](#dedicated-servers)).
 
 **Upgrading an existing arena from 1.5.x or earlier**
 
-End any active run and empty the arena containers first. Have the host or admin stand near the arena, press **F7** and choose **Arena Setup → Rebuild Nearby Arena** (or enter `arena rebuild` in the console) once. This replaces the pieces, levels and paves the ground again, keeps arena records and fits the double gate with outer hinges and turns wardrobes toward the aisle. All players and the dedicated server need 1.6.x. A 1.6.0 arena needs nothing for 1.6.1.
+End any active run and empty the arena containers first. Have the host or admin stand near the arena, press **F7** and choose **Arena Setup → Rebuild Nearby Arena** (or enter `arena rebuild` in the console) once. This replaces the pieces, levels and paves the ground again, keeps arena records and fits the double gate with outer hinges and turns wardrobes toward the aisle. All players and the dedicated server need 1.6.x. A 1.6.x arena needs no rebuild.
 
 ## Quick start with friends
 
-No console needed. The gauntlet panel opens by itself the first time you load into a world,
+No console needed. The gauntlet panel opens by itself once per world on this device,
 and **F7** opens it any time.
 
 1. Everyone installs Valhalla Gauntlet in a fresh r2modman or Thunderstore Mod Manager profile.
    Accept its BepInEx and Jotunn dependencies, use matching mod versions, and choose **Start modded**.
 2. The host selects a world, checks **Start Server** and sets a password. Friends join the host's game.
-3. The host walks to open ground away from the world spawn, presses **F7** and chooses
-   **Create an Arena**. **Preview Here** draws the walls around you: green fits, red says
-   what's in the way. **Find a Spot Near Me** looks for flat ground within 64 m and marks it
-   with a beacon. When the preview is green, press F7 again and choose **Build the Arena**.
-4. Back where everyone gathers (the world's spawn, say), the host chooses **Place Portal Here**
-   in the same panel. It links to the portal upstairs in the armory.
-5. Gather everyone in the arena or armory, then press E at the rune stone to start.
-   Choose your path in the panel that opens (or press P), take your gear and food during the
-   break, and ring the ready bell when you're ready.
+3. **Place the entrance portal first.** We recommend a clear spot beside the **world spawn stones**.
+   After a wipe, Vikings without a bed respawn there and can walk straight back through the portal.
+   The host or admin faces clear ground, presses **F7** and chooses **Create an Arena → Place Portal Here**.
+   The entrance appears 4 m ahead. Leave it there. This is the way in and the builder’s way back out.
+4. Travel to open ground away from spawn. Keep over 40 m between the entrance and the nearest
+   wall. Open setup with **F7**. **Preview Here** draws the walls around you, with the armory
+   the way you face. **Find a Spot Near Me** searches within 64 m and marks a site with a beacon.
+   Green means it fits. Red explains what to change.
+5. Press **F7 → Build the Arena** and review the location before **Confirm Build**. Building
+   permanently changes the terrain. Cancel to keep looking. The entrance links to the upstairs
+   portal when the armory is built.
+6. Everyone outside walks through the entrance, goes downstairs and turns right through the
+   double iron gate. Once everyone is inside the arena or armory, press **E** at the rune stone.
+   Choose a path (**P**), take gear from your wardrobe, eat and ring the ready bell.
+
+**Stuck inside an unlinked arena?** Between runs, press **F7 → Leave Arena**. The game checks
+for loaded, clear, dry ground outside the walls. If no spot is suitable, you stay put. Try
+again nearer a wall or ask an admin outside to place an entrance. With a working link, leave
+through the portal upstairs at the back of the armory.
+
+[How far did you get?](https://github.com/ScottElastic/ValhallaGauntlet/discussions/17)
+Share your highest wave, favorite curse or the last setup step that worked.
 
 Everyone needs the same 1.6.x version. Friends who open the panel get **How to Play** and
 **Join an Existing Arena**, which says where the portal and arena are and can mark them on the map.
@@ -53,8 +66,8 @@ or a guest, and `BepInEx/LogOutput.log` from the affected player's profile. Repo
 ## Dedicated servers
 
 Install Valhalla Gauntlet on the server too, the same version as the players. An admin builds the
-arena and its entrance portal from the gauntlet panel (F7), as above, or with `arena build` and
-`arena portal` in the console. Players who aren't admins see the panel without the setup buttons.
+entrance portal first, then the arena, from the gauntlet panel (F7) or with `arena portal`
+then `arena build` in the console. Players who aren't admins see the panel without the setup buttons.
 
 A dedicated server has no player of its own, so it can't run the gauntlet itself. Instead, whoever
 starts a run at the rune stone leads it: their game runs the waves, the monsters and the armory,
@@ -70,14 +83,11 @@ once it's over, anyone can start the next. The settings are the server's.
 
 ## The arena
 
-Press **F7** for the gauntlet panel and choose **Create an Arena** (host or admin). **Preview
-Here** draws the arena's edge on the ground around you, the armory the way you look: green
-where it fits, red with the reason where it doesn't (a building in the way, a landmark, too
-steep, water). Walk and look around until it's green, then press F7 and **Build the Arena**.
-**Find a Spot Near Me** does the walking for you: it checks the ground within 64 m, picks the
-flattest spot that fits and puts a beacon over it, and you can build it from where you stand.
-The console still works too: stand where you want the middle, face where the armory should go
-and type `arena build` in F5. You get:
+Choose **Place Portal Here** near world spawn first. In the preview, face where you want
+the armory. You can confirm a site found by the beacon from where you stand. If the site or
+layout changes before confirmation, review the preview again. The console alternative is
+`arena portal` near world spawn followed by `arena build` at the site. The console skips the confirmation
+and builds around you immediately.
 
 - A flat, paved stone octagon about 58 m across, with 12 m walls, marble columns with points on
   top and low walls for cover, and a brazier in every corner.
@@ -94,10 +104,9 @@ and type `arena build` in F5. You get:
 - A rune stone and ready bell, one on either side of the armory gate, and four signs inside
   the gate that explain the curses: look at one for the details.
 
-Built an arena with an older version? Stand within 150 m of it, press F7 and choose **Arena
-Setup → Rebuild Nearby Arena** (click it twice), or type `arena rebuild`, to rebuild it in place
-with the current layout; its records are kept. A run won't start in an
-arena built before 0.21.0 (the lockers and upper floor) until it's rebuilt.
+**Updating an older layout?** End the run and empty the arena containers. The host or admin
+can then stand near the arena and use **F7 → Arena Setup → Rebuild Nearby Arena** twice or
+`arena rebuild` to update it in place. Records and the outside portal carry over.
 
 **No perching, no escaping.** During a wave, a player standing more than 3.5 m above the arena
 floor (on a column, a wall or a pen) is pricked and pushed toward the
@@ -106,11 +115,10 @@ over the wall anyway (a Moon Gravity jump, a Yeet, a Gale) is put back in, facin
 Valkyrie flight is exempt. An invisible dome keeps wave flyers, including Moder and drakes,
 inside the walls. Moder stays inside during takeoff and landing too, including on twin waves. It rises to 32 m over the center of a standard arena and works in existing arenas.
 
-**The portal.** The armory's portal, upstairs, goes to one other portal, which the host puts up wherever
-they like: stand at the world's spawn, say, press F7 and choose **Arena Setup → Place Portal
-Here** (or type `arena portal`). It goes up a few metres ahead of you, facing you. Walk through either to travel between them, with anything you
-carry, metal included. Neither can be broken, taken down or renamed, and there's only one far
-end: `arena portal` somewhere else moves it, and `arena portal remove` takes it down.
+**The portal.** Use **F7 → Arena Setup → Move Entrance Here** to relocate the only outside
+entrance. Confirm the move and tell friends to update their map pins. Carry anything through
+either way, including metal. The portals resist damage and renaming. Between runs the host or
+admin can also move the entrance with `arena portal` or remove it with `arena portal remove`.
 
 Nothing in the arena can be damaged or taken apart with the hammer, and its fires never go
 out, not even in rain or wind. No wild creatures spawn inside it or within 20 m of its walls.
@@ -321,7 +329,8 @@ Camera keys pause while menus, chat or the console are open. These are keyboard/
 
 You stay dead while watching. At the next break, normal respawning resumes and you return to
 the armory to gear up or fetch your tombstone. Deaths between waves respawn normally. If nobody
-is left fighting, the run ends and everyone respawns normally; watching cannot keep a run alive.
+is left fighting, the run ends. Everyone respawns at their bed or, without one, at world spawn.
+Watching cannot keep a run alive.
 Stopping or skipping the wave also releases the gallery. Tombstones and anything dropped during
 the run are cleared away when it ends.
 
@@ -822,7 +831,7 @@ chooses their own, and they are not synced from the host.
 | `15 - Ultimates / UltimateKey` | R | Unleashes your ultimate in the fight. In the arena it takes the key over from the game. Local to your game. |
 | `16 - Score screen / CloseKey` | LeftShift | Closes the score screen at the end of a run, after its first second. Local to your game. |
 | `17 - Gauntlet panel / Key` | F7 | Opens and closes the gauntlet panel: arena setup (host and admins), how to play, the way to an arena, the last run's results and feedback links. Local to your game. |
-| `17 - Gauntlet panel / ShowOnLoad` | true | Opens the gauntlet panel once each time you load into a world. The panel's "Don't show this when I load a world" box turns it off. Local to your game. |
+| `17 - Gauntlet panel / ShowOnLoad` | true | Opens once per world on this device. Check "Don't welcome me in new worlds" to disable automatic welcomes. F7 still works. |
 
 ## License
 

@@ -1,7 +1,7 @@
 {
   "name": "ValhallaGauntlet",
   "description": "Survive a cursed arena with 1–10 Vikings. Chain up with friends or bots, earn perks and risk your loot in secret portals. Buy and upgrade companions at the Black Forge. Everyone needs the mod.",
-  "version_number": "1.6.1",
+  "version_number": "1.6.2",
   "website_url": "https://github.com/ScottElastic/ValhallaGauntlet",
   "dependencies": [
     "denikson-BepInExPack_Valheim-5.4.2360",

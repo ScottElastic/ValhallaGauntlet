@@ -102,6 +102,8 @@ namespace ValhallaGauntlet.Run
             return roles;
         }
 
+        public ZNetView FindPortal() => Find(ArenaLayout.RolePortal);
+
         public ZNetView FindTable() => Find(ArenaLayout.RoleTable);
 
         /// <summary>A station's wardrobe (or the chest that stands in for one), if it's loaded.</summary>

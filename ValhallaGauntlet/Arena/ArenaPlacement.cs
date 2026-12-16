@@ -120,8 +120,28 @@ namespace ValhallaGauntlet.Arena
             instance.Clear();
         }
 
-        /// <summary>Builds the arena where the preview stands, after checking the spot once more.</summary>
-        public static List<string> Build()
+        // Bind confirmation to the exact preview the player reviewed, even if knocked aside.
+        internal readonly struct Proposal
+        {
+            public readonly Vector3 Center;
+            public readonly float Yaw, Radius;
+            private readonly ArenaLayout layout;
+            public Proposal(ArenaPlacement preview)
+            {
+                Center = preview.center;
+                Yaw = preview.yaw;
+                layout = preview.layout;
+                Radius = layout.Footprint + 2f;
+            }
+            public bool Matches(ArenaPlacement preview) => layout != null &&
+                SetupRules.SameSite(Utils.DistanceXZ(Center, preview.center), Mathf.DeltaAngle(Yaw, preview.yaw),
+                    layout == preview.layout && layout.Segments == SetupRules.WallSegments(GauntletConfig.WallSegments.Value) &&
+                    layout.Rows == GauntletConfig.WallRows.Value && layout.Stations == GauntletConfig.Stations.Value);
+        }
+
+        public static Proposal Review() => Ready ? new Proposal(instance) : default;
+
+        public static List<string> Build(Proposal approved)
         {
             if (!instance || (instance.mode != Mode.Follow && instance.mode != Mode.Fixed))
                 return new List<string> { "Start the preview first, so you can see where the arena goes." };
@@ -129,7 +149,8 @@ namespace ValhallaGauntlet.Arena
             instance.Check(force: true);
             if (!instance.ok) return new List<string> { instance.problem ?? "The arena can't go here." };
 
-            List<string> result = ArenaBuilder.BuildAt(instance.center, instance.yaw);
+            if (!approved.Matches(instance)) return new List<string> { "The preview changed. Restart the preview and review the new spot." };
+            List<string> result = ArenaBuilder.BuildAt(approved.Center, approved.Yaw, fromPanel: true);
             ArenaDirectory.Forget();
             if (result.Count > 0 && result[0].StartsWith("Built the arena")) Stop();
             return result;
@@ -139,8 +160,7 @@ namespace ValhallaGauntlet.Arena
         {
             if (mode == Mode.Off) return;
             Player player = Player.m_localPlayer;
-            HudState hud = Ui.GauntletHud.Current;
-            if (!player || player.IsDead() || !ArenaBuilder.CanManage || (hud != null && hud.Active))
+            if (!player || player.IsDead() || !ArenaBuilder.CanManage || ArenaBuilder.RunActive)
             {
                 Stop();
                 return;

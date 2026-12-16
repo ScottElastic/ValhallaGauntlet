@@ -191,7 +191,7 @@ namespace ValhallaGauntlet.Arena
         {
             // An even count puts a seam in the middle of every side, where gates and pens go. Six
             // makes side 0 as wide as the armory behind it.
-            Segments = Mathf.Max(6, segments + (segments & 1));
+            Segments = SetupRules.WallSegments(segments);
             // The armory gate is 3 m tall and the wall above it is built from 1 m blocks up to 4 m;
             // the armory's upper floor is at 5 m and wants walls round it.
             Rows = Mathf.Max(5, rows);
@@ -215,6 +215,27 @@ namespace ValhallaGauntlet.Arena
                 float reach = new Vector2(p.Position.x, p.Position.z).magnitude + 1.5f;
                 if (reach > Footprint) Footprint = reach;
             }
+        }
+
+        private List<(Vector3[] Points, bool Closed)> clearanceEdges;
+
+        // Use the preview's actual corners. A radial margin misses spots alongside the armory.
+        internal bool NearFootprint(Vector3 local, float margin)
+        {
+            if (Covers(local)) return true;
+            if (margin <= 0f) return false;
+            clearanceEdges ??= Outline();
+            foreach (var edge in clearanceEdges)
+            {
+                Vector3[] p = edge.Points;
+                int end = edge.Closed ? p.Length : p.Length - 1;
+                for (int i = 0; i < end; i++)
+                {
+                    Vector3 a = p[i], b = p[(i + 1) % p.Length];
+                    if (SetupRules.WithinEdge(local.x, local.z, a.x, a.z, b.x, b.z, margin)) return true;
+                }
+            }
+            return false;
         }
 
         /// <summary>

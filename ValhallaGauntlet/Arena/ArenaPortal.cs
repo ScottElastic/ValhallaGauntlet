@@ -34,6 +34,7 @@ namespace ValhallaGauntlet.Arena
             if (!ZNet.instance.IsServer() && !SynchronizationManager.Instance.PlayerIsAdmin)
                 return "Only the host or an admin can put up the gauntlet's portal.";
 
+            if (ArenaBuilder.RunActive) return "Wait until the run ends to move the entrance.";
             GameObject prefab = ZNetScene.instance.GetPrefab(Prefab);
             if (!prefab) return $"There's no '{Prefab}' in this game to make the portal from.";
 
@@ -43,10 +44,13 @@ namespace ValhallaGauntlet.Arena
             forward.Normalize();
 
             Vector3 spot = player.transform.position + forward * Ahead;
-            if (KnownArenas.Near(spot, ClearOfArena))
+            if (KnownArenas.NearWalls(spot, ClearOfArena))
                 return $"That's at the arena (or within {ClearOfArena:0} m of its walls), which has its own portal, upstairs in the armory. " +
-                       "Put this one up somewhere else (at the world's spawn, say).";
-            if (ZoneSystem.instance.FindFloor(spot + Vector3.up * 2f, out float floor)) spot.y = floor;
+                       "Try placing the entrance near world spawn.";
+            if (!ZoneSystem.instance || !ZoneSystem.instance.FindFloor(spot + Vector3.up * 2f, out float floor) ||
+                floor <= ZoneSystem.instance.m_waterLevel)
+                return "Face clear, dry ground. The entrance goes 4 m ahead of you.";
+            spot.y = floor;
 
             int removed = RemoveAll();
 
@@ -57,10 +61,12 @@ namespace ValhallaGauntlet.Arena
             ArenaPieces.SetPortalTag(zdo);
             ArenaPieces.Harden(portal);
 
+            ArenaDirectory.Forget();
             string old = removed > 0 ? " The old one is gone." : "";
             Jotunn.Logger.LogInfo($"Put up the gauntlet's portal at {spot}.{old}");
-            return $"Put up the gauntlet's portal here.{old} It takes you to the portal in the arena's armory, and back. " +
-                   "An arena built before version 0.14.0 has none yet: type 'arena rebuild' near it.";
+            return ArenaDirectory.Arenas.Count == 0
+                ? $"Entrance placed.{old} Travel to open land away from here, then preview and build the arena."
+                : $"Entrance placed.{old} Walk through to reach the upstairs armory.";
         }
 
         /// <summary><c>arena portal remove</c>.</summary>
@@ -70,7 +76,9 @@ namespace ValhallaGauntlet.Arena
             if (!ZNet.instance.IsServer() && !SynchronizationManager.Instance.PlayerIsAdmin)
                 return "Only the host or an admin can take down the gauntlet's portal.";
 
+            if (ArenaBuilder.RunActive) return "Wait until the run ends to remove the entrance.";
             int removed = RemoveAll();
+            ArenaDirectory.Forget();
             return removed > 0 ? "Took down the gauntlet's portal. The armory's own stays." : "There's no gauntlet portal outside the arena.";
         }
 
@@ -108,6 +116,47 @@ namespace ValhallaGauntlet.Arena
             return removed;
         }
 
+        // A legacy or console-built arena can have no outside portal. Keep recovery local:
+        // never teleport to a distant base, into an unloaded zone, or during a fight.
+        internal static bool CanLeave(Player player, out Run.ArenaSite site)
+        {
+            site = player ? KnownArenas.SiteAt(player.transform.position) : null;
+            if (!player || !ZoneSystem.instance || site == null) return false;
+            ZNetView portal = site.FindPortal();
+            TeleportWorld gate = portal ? portal.GetComponent<TeleportWorld>() : null;
+            bool linked = gate && gate.HaveTarget();
+            return SetupRules.CanExit(site.Contains(player.transform.position), ArenaBuilder.RunActive, linked,
+                player.IsDead() || player.InIntro() || player.IsTeleporting() || player.IsAttached());
+        }
+
+        internal static string Leave()
+        {
+            ArenaDirectory.Forget();
+            Player player = Player.m_localPlayer;
+            if (!CanLeave(player, out Run.ArenaSite site))
+                return "Use the upstairs armory portal once the run ends.";
+
+            // Begin opposite the armory. Avoid pen and armory walls, slopes, water and solid objects.
+            int mask = LayerMask.GetMask("Default", "static_solid", "Default_small", "piece", "terrain", "vehicle");
+            for (int ring = 0; ring < 5; ring++)
+            for (int n = 0; n < 32; n++)
+            {
+                Vector3 direction = Quaternion.Euler(0f, 180f + n * 11.25f, 0f) * Vector3.forward;
+                Vector3 p = site.ToWorld(direction * (site.Layout.Apothem + 6f + ring * 4f));
+                if (KnownArenas.NearWalls(p, 3f) || !ZoneSystem.instance.IsZoneLoaded(p) ||
+                    !Heightmap.GetHeight(p, out float ground) || ground < ZoneSystem.instance.m_waterLevel + 1f) continue;
+                p.y = ground;
+                if (!Physics.Raycast(p + Vector3.up * 3f, Vector3.down, out RaycastHit hit, 4f, mask, QueryTriggerInteraction.Ignore) ||
+                    !hit.collider.GetComponentInParent<Heightmap>() || hit.normal.y < 0.82f ||
+                    Physics.CheckCapsule(hit.point + Vector3.up * 0.65f, hit.point + Vector3.up * 1.9f,
+                        0.42f, mask, QueryTriggerInteraction.Ignore)) continue;
+                Run.GauntletPlayers.MoveLocal(hit.point + Vector3.up * 0.2f, site.Rotation(direction));
+                return null;
+            }
+
+            return "No clear, dry landing found. Try again closer to the walls or ask an admin outside to place the entrance.";
+        }
+
         // ---- Patches, on every game
 
         /// <summary>The gauntlet's portals say where they go, and how to link them if they aren't.</summary>
@@ -125,13 +174,13 @@ namespace ValhallaGauntlet.Arena
                 {
                     __result = "Portal out of the gauntlet\n<size=14>" + (linked
                         ? "Walk through it to its other end, and come back the same way."
-                        : $"It goes nowhere yet. The host puts up its other end (at the world's spawn, say) from the gauntlet panel: [{GauntletConfig.PanelKey.Value}], Arena Setup.") + "</size>";
+                        : $"Unlinked. Between runs, press [{GauntletConfig.PanelKey.Value}] and choose Leave Arena. Try placing the entrance near world spawn.") + "</size>";
                 }
                 else
                 {
                     __result = "Portal to the Valhalla Gauntlet\n<size=14>" + (linked
                         ? "Walk through it to the arena's armory."
-                        : $"It goes nowhere yet: the arena's armory needs its portal. The host rebuilds the arena from the gauntlet panel: [{GauntletConfig.PanelKey.Value}], Arena Setup.") + "</size>";
+                        : $"Waiting for the armory. Host or admin: find open land, then press [{GauntletConfig.PanelKey.Value}] to build the arena.") + "</size>";
                 }
             }
         }

@@ -13,16 +13,16 @@ namespace ValhallaGauntlet.Ui
 {
     /// <summary>
     /// The gauntlet panel: the way in for someone who has just installed the mod. It opens by
-    /// itself once each time a player loads into a world (until they tick "Don't show this again")
+    /// itself once per world on this device (until they tick "Don't show this again")
     /// and with <c>17 - Gauntlet panel / Key</c> (F7) any time. The host and admins set up the
     /// arena and its entrance portal from it, with a preview, instead of the console. Everyone
     /// gets how to play, how to reach an arena, the last run's results and the feedback links.
     /// </summary>
     internal sealed class GauntletPanel : MonoBehaviour
     {
-        private enum Page { Home, Setup, HowTo, Join }
+        private enum Page { Home, Setup, HowTo, Join, ConfirmBuild, ConfirmMove }
 
-        public const string FeedbackUrl = "https://github.com/ScottElastic/ValhallaGauntlet/discussions";
+        public const string FeedbackUrl = "https://github.com/ScottElastic/ValhallaGauntlet/discussions/17";
         public const string BugUrl = "https://github.com/ScottElastic/ValhallaGauntlet/issues/new";
         public const string GuideUrl = "https://github.com/ScottElastic/ValhallaGauntlet/blob/main/docs/player-guide.md";
 
@@ -45,7 +45,12 @@ namespace ValhallaGauntlet.Ui
         private string message = "";
         private float rebuildArmedUntil;
 
-        // The welcome opens once for each world joined: a new ZNet means a new world.
+        private ArenaPlacement.Proposal proposal;
+        private Button portalButton;
+        private bool offerExit;
+        private Vector3 moveFrom, moveForward;
+
+        // Cache the local preference lookup for this session. No character or world data leaves the game.
         private ZNet welcomedIn;
         private float playerSeenAt = -1f;
 
@@ -78,7 +83,7 @@ namespace ValhallaGauntlet.Ui
             {
                 if (!ZNet.instance) welcomedIn = null;
                 playerSeenAt = -1f;
-                if (root) Close();
+                if (root || blocking) Close();
                 return;
             }
 
@@ -86,19 +91,27 @@ namespace ValhallaGauntlet.Ui
 
             if (welcomedIn != ZNet.instance && GauntletConfig.ShowWelcome.Value && Time.time - playerSeenAt >= WelcomeDelay && CanWelcome(player))
             {
-                welcomedIn = ZNet.instance;
-                Open(Page.Home);
+                long world = ZNet.instance.GetWorldUID();
+                if (world != 0)
+                {
+                    if (PlayerPrefs.HasKey(SetupRules.WelcomeKey(world))) welcomedIn = ZNet.instance;
+                    else Open(Page.Home);
+                }
             }
 
             if (KeyPressed())
             {
-                if (root) Close();
+                if (root || blocking) Close();
                 else Open(ArenaPlacement.Active && ArenaBuilder.CanManage ? Page.Setup : Page.Home);
                 return;
             }
 
-            if (!root) return;
-            if (player.IsDead() || PerkPanel.IsOpen || ForgeShopPanel.IsOpen)
+            if (!root)
+            {
+                if (blocking) Close();
+                return;
+            }
+            if (player.IsDead() || player.IsTeleporting() || PerkPanel.IsOpen || ForgeShopPanel.IsOpen)
             {
                 Close();
                 return;
@@ -132,10 +145,16 @@ namespace ValhallaGauntlet.Ui
             PerkPanel.CloseNow();
             ForgeShopPanel.CloseNow();
             if (InventoryGui.IsVisible()) InventoryGui.instance.Hide();
-            welcomedIn = ZNet.instance; // opened by hand: no welcome on top of it later
             ArenaDirectory.Forget();
             Show(to);
             if (!root) return;
+            welcomedIn = ZNet.instance;
+            long world = ZNet.instance.GetWorldUID();
+            if (world != 0 && !PlayerPrefs.HasKey(SetupRules.WelcomeKey(world)))
+            {
+                PlayerPrefs.SetInt(SetupRules.WelcomeKey(world), 1);
+                PlayerPrefs.Save();
+            }
             if (!blocking)
             {
                 GUIManager.BlockInput(true);
@@ -159,11 +178,13 @@ namespace ValhallaGauntlet.Ui
         /// <summary>Builds a page, replacing whatever the panel showed.</summary>
         private void Show(Page to)
         {
-            if (to == Page.Setup && !ArenaBuilder.CanManage) to = Page.Home;
+            if ((to == Page.Setup || to == Page.ConfirmBuild || to == Page.ConfirmMove) && !ArenaBuilder.CanManage)
+                to = Page.Home;
+            offerExit = to == Page.Home && ArenaPortal.CanLeave(Player.m_localPlayer, out _);
             if (root) Destroy(root);
             root = null;
             status = arenaState = previewState = portalState = messageText = joinText = null;
-            previewButton = findButton = buildButton = rebuildButton = mapButton = null;
+            portalButton = previewButton = findButton = buildButton = rebuildButton = mapButton = null;
             previewLabel = rebuildLabel = null;
             page = to;
             rebuildArmedUntil = 0f;
@@ -172,6 +193,8 @@ namespace ValhallaGauntlet.Ui
             {
                 Page.Home => HomeHeight(),
                 Page.Setup => 720f,
+                Page.ConfirmBuild => 400f,
+                Page.ConfirmMove => 400f,
                 Page.HowTo => 690f,
                 _ => 520f,
             };
@@ -185,6 +208,8 @@ namespace ValhallaGauntlet.Ui
             {
                 case Page.Home: BuildHome(); break;
                 case Page.Setup: BuildSetup(); break;
+                case Page.ConfirmBuild: Confirmation(false); break;
+                case Page.ConfirmMove: Confirmation(true); break;
                 case Page.HowTo: BuildHowTo(); break;
                 default: BuildJoin(); break;
             }
@@ -213,7 +238,7 @@ namespace ValhallaGauntlet.Ui
 
         private bool ShowResultsButton => GauntletHud.HasScore;
 
-        private float HomeHeight() => 610f + (ShowResultsButton ? 56f : 0f);
+        private float HomeHeight() => 610f + (offerExit ? 56f : 0f) + (ShowResultsButton ? 56f : 0f);
 
         private void BuildHome()
         {
@@ -223,6 +248,12 @@ namespace ValhallaGauntlet.Ui
             status = Label(Font, 18, GUIManager.Instance.ValheimYellow, 118f, 50f, "");
 
             float y = 178f;
+            if (offerExit) AddButton("Leave Arena", 0f, ref y, () =>
+            {
+                message = ArenaPortal.Leave();
+                if (message == null) Close();
+                else Refresh();
+            });
             if (manage) AddButton(ArenaDirectory.Arenas.Count > 0 ? "Arena Setup" : "Create an Arena", 0f, ref y, () => Show(Page.Setup));
             AddButton("How to Play", 0f, ref y, () => Show(Page.HowTo));
             AddButton("Join an Existing Arena", 0f, ref y, () => Show(Page.Join));
@@ -248,7 +279,7 @@ namespace ValhallaGauntlet.Ui
             Button(-120f, y, 220f, 40f, "Share Feedback", () => OpenUrl(FeedbackUrl));
             Button(120f, y, 220f, 40f, "Report a Bug", () => OpenUrl(BugUrl));
             y += 56f;
-            Toggle(y, "Don't show this when I load a world", !GauntletConfig.ShowWelcome.Value,
+            Toggle(y, "Don't welcome me in new worlds", !GauntletConfig.ShowWelcome.Value,
                 on => GauntletConfig.ShowWelcome.Value = !on);
             y += 36f;
             Label(Font, 15, Faint, y, 22f, $"Press [{KeyName}] any time to open this panel. [Esc] closes it.");
@@ -285,11 +316,21 @@ namespace ValhallaGauntlet.Ui
             Title("Arena Setup", 16f, 42);
 
             float y = 66f;
-            Heading("1 · Build the arena", y);
+            Heading("1 · Place the entrance portal", y);
+            portalState = Label(Font, 17, GUIManager.Instance.ValheimBeige, y + 28f, 24f, "", TextAnchor.MiddleLeft);
+            Label(Font, 15, Faint, y + 52f, 44f,
+                "We recommend world spawn. After a wipe, Vikings without a bed respawn there. Face clear ground. " +
+                "The portal appears 4 m ahead. Leave it here and build the arena elsewhere.",
+                TextAnchor.UpperLeft);
+            y += 102f;
+            portalButton = Button(0f, y, 300f, 42f, "Place Portal Here", PlaceEntrance);
+            y += 58f;
+
+            Heading("2 · Build the arena", y);
             arenaState = Label(Font, 17, GUIManager.Instance.ValheimBeige, y + 28f, 24f, "", TextAnchor.MiddleLeft);
             Label(Font, 15, Faint, y + 52f, 44f,
-                "Stand on open ground away from spawn and look where the armory should go. The preview draws the walls " +
-                "around you: green fits, red says what's in the way. Or let the gauntlet find flat ground near you.",
+                "Keep the walls over 40 m from the entrance. Face the way the armory should go. Green fits, red tells " +
+                $"you what to change. Press [{KeyName}] again to review the site.",
                 TextAnchor.UpperLeft);
             y += 104f;
             previewButton = Button(-240f, y, 220f, 42f, "Preview Here", () =>
@@ -315,9 +356,9 @@ namespace ValhallaGauntlet.Ui
             });
             buildButton = Button(240f, y, 220f, 42f, "Build the Arena", () =>
             {
-                message = string.Join(" ", ArenaPlacement.Build().ToArray());
-                ArenaDirectory.Forget();
-                Refresh();
+                if (!ArenaPlacement.Ready) return;
+                proposal = ArenaPlacement.Review();
+                Show(Page.ConfirmBuild);
             });
             y += 50f;
             previewState = Label(Font, 16, Faint, y, 44f, "");
@@ -329,30 +370,60 @@ namespace ValhallaGauntlet.Ui
                 TextAnchor.MiddleLeft, left: Width / 2f + 20f, right: 40f);
             y += 54f;
 
-            Heading("2 · Place the entrance portal", y);
-            portalState = Label(Font, 17, GUIManager.Instance.ValheimBeige, y + 28f, 24f, "", TextAnchor.MiddleLeft);
-            Label(Font, 15, Faint, y + 52f, 44f,
-                "Go where your friends gather (the world's spawn, say) and put it up there. It links to the portal " +
-                "upstairs in the armory, both ways. Putting it up again moves it.",
-                TextAnchor.UpperLeft);
-            y += 102f;
-            Button(0f, y, 300f, 42f, "Place Portal Here", () =>
-            {
-                message = ArenaPortal.Place();
-                ArenaDirectory.Forget();
-                Refresh();
-            });
-            y += 58f;
-
             Heading("3 · Start a run", y);
             Label(Font, 15, Faint, y + 28f, 44f,
-                "In the arena, press E at the rune stone (Shift+E changes the difficulty). Choose your path with P, " +
-                "gear up in the armory and ring the bell when you're ready.",
+                "From the portal, head downstairs and turn right through the iron gate. Press E at the rune stone " +
+                "once everyone is inside. Choose a path with P, gear up and ring the bell.",
                 TextAnchor.UpperLeft);
             y += 80f;
             messageText = Label(Font, 16, GUIManager.Instance.ValheimYellow, y, 52f, "");
             Button(-120f, 662f, 200f, 40f, "Back", () => Show(Page.Home));
             Button(120f, 662f, 200f, 40f, "Close", Close);
+        }
+
+        private void PlaceEntrance()
+        {
+            Player player = Player.m_localPlayer;
+            if (!player || !ArenaBuilder.CanManage || ArenaBuilder.RunActive) return;
+            ArenaDirectory.Forget();
+            if (ArenaDirectory.EntrancePortals.Count > 0)
+            {
+                moveFrom = player.transform.position;
+                moveForward = player.transform.forward;
+                Show(Page.ConfirmMove);
+                return;
+            }
+            message = ArenaPortal.Place();
+            Refresh();
+        }
+
+        private void Confirmation(bool moving)
+        {
+            Title(moving ? "Move the entrance?" : "Build the arena?", 24f, 42);
+            Label(Font, 22, GUIManager.Instance.ValheimYellow, 92f, 56f, moving
+                ? "The old entrance will disappear for everyone."
+                : $"The center is {Where(proposal.Center)}. The site extends about {proposal.Radius:0} m from it.");
+            Label(Font, 19, GUIManager.Instance.ValheimBeige, 154f, 124f, moving
+                ? "The new entrance will stand 4 m ahead of you. Tell your party where to find it. Their old map pins will stay in place."
+                : "Building permanently levels and paves the ground. It clears trees, rocks and ruins. Removing the arena later won't restore the terrain.\n\nUse a test world if you're unsure.");
+            Button(-149f, 310f, 240f, 48f, "Cancel", () => Show(Page.Setup));
+            Button(149f, 310f, 260f, 48f, moving ? "Move Entrance" : "Confirm Build", () =>
+            {
+                if (page != (moving ? Page.ConfirmMove : Page.ConfirmBuild)) return;
+                Player player = Player.m_localPlayer;
+                if (!player || !ArenaBuilder.CanManage || ArenaBuilder.RunActive) { Close(); return; }
+                if (!moving)
+                {
+                    message = string.Join(" ", ArenaPlacement.Build(proposal).ToArray());
+                    if (!ArenaPlacement.Active) { Show(Page.Home); return; }
+                }
+                else if (Vector3.Distance(moveFrom, player.transform.position) > 0.25f ||
+                    Vector3.Angle(moveForward, player.transform.forward) > 1f)
+                    message = "You moved. Check the new entrance position and try again.";
+                else message = ArenaPortal.Place();
+                ArenaDirectory.Forget();
+                Show(Page.Setup);
+            });
         }
 
         private void Rebuild()
@@ -387,7 +458,7 @@ namespace ValhallaGauntlet.Ui
                 "on an extra curse for more coins and perk picks.\n\n" +
                 "<color=#FFB75E>Spend coins</color> at the forges: upgrades at the Forge, companions and ballistas at the Black Forge.\n\n" +
                 "<color=#FFB75E>Secret portals</color> open after waves 5, 10, 15, 20 and 25. Everyone presses E on it to go in. " +
-                "Win for coins and a perk; lose and the party loses its run coins.\n\n" +
+                "Win 10 coins and a perk pick. A failed objective costs all run coins. A party wipe ends the run.\n\n" +
                 "<color=#FFB75E>Fallen?</color> Watch from the gallery and press 4 for a free ballista. You're back at the next break.\n\n" +
                 "<color=#FFB75E>Done?</color> Shift+E twice at the rune stone ends a run early.";
             Text text = Label(Font, 17, GUIManager.Instance.ValheimBeige, 70f, 520f, body, TextAnchor.UpperLeft);
@@ -418,7 +489,7 @@ namespace ValhallaGauntlet.Ui
             var lines = new List<string>();
             if (KnownArenas.SiteAt(player.transform.position) != null)
             {
-                lines.Add("You're in the arena. Press E at the rune stone to start a run, or wait for the next break to join one.");
+                lines.Add("From upstairs, go down the stairs and through the iron gate. The rune stone is on your right. Press E to start once everyone is here.");
             }
             else
             {
@@ -441,7 +512,8 @@ namespace ValhallaGauntlet.Ui
                 if (!canMark) lines.Add("This game doesn't know where either is yet: they show up here once you've been near them, or once the host has built them.");
             }
 
-            lines.Add("No arena or portal yet? Ask your host or an admin to press " + $"[{KeyName}] and choose Create an Arena.");
+            if (ArenaDirectory.EntrancePortals.Count == 0)
+                lines.Add($"No entrance? Ask your host or admin to press [{KeyName}] near world spawn and choose Place Portal Here in setup.");
             lines.Add($"Everyone in the world needs Valhalla Gauntlet {ValhallaGauntletPlugin.PluginVersion.Substring(0, ValhallaGauntletPlugin.PluginVersion.LastIndexOf('.'))}.x, the host or server too.");
             return string.Join("\n\n", lines.ToArray());
         }
@@ -483,7 +555,8 @@ namespace ValhallaGauntlet.Ui
             Player player = Player.m_localPlayer;
             if (!player) return;
 
-            if (status) status.text = string.IsNullOrEmpty(message) ? HomeStatus() : message;
+            if (status) status.text = !string.IsNullOrEmpty(message) ? message :
+                offerExit && !ArenaBuilder.RunActive ? "No portal out? Leave Arena takes you to clear ground outside the walls." : HomeStatus();
             if (messageText) messageText.text = message;
 
             if (page == Page.Setup)
@@ -508,15 +581,18 @@ namespace ValhallaGauntlet.Ui
                     arenaState.color = GauntletHud.Current != null ? Warn : GUIManager.Instance.ValheimBeige;
                 }
 
-                bool runOn = GauntletHud.Current != null;
+                bool runOn = ArenaBuilder.RunActive;
+                bool entrance = ArenaDirectory.EntrancePortals.Count > 0;
+                portalButton.interactable = !runOn;
+                portalButton.GetComponentInChildren<Text>().text = entrance ? "Move Entrance Here" : "Place Portal Here";
                 string preview = ArenaPlacement.Status;
                 previewState.text = runOn ? "A run is on: arena setup waits until it ends." :
-                    preview != "" ? preview : "The preview is off.";
-                previewState.color = ArenaPlacement.Ready ? Done : ArenaPlacement.Active && !ArenaPlacement.Searching ? Warn : Faint;
+                    !entrance ? SetupRules.NeedsEntrance : preview != "" ? preview : "The preview is off.";
+                previewState.color = runOn || !entrance ? Warn : ArenaPlacement.Ready ? Done : ArenaPlacement.Active && !ArenaPlacement.Searching ? Warn : Faint;
                 previewLabel.text = ArenaPlacement.Active && !ArenaPlacement.Searching ? "Stop Preview" : "Preview Here";
-                previewButton.interactable = !runOn;
-                findButton.interactable = !runOn && !ArenaPlacement.Searching;
-                buildButton.interactable = !runOn && ArenaPlacement.Ready;
+                previewButton.interactable = !runOn && (entrance || ArenaPlacement.Active);
+                findButton.interactable = !runOn && entrance && !ArenaPlacement.Searching;
+                buildButton.interactable = !runOn && entrance && ArenaPlacement.Ready;
                 rebuildButton.gameObject.SetActive(table);
                 rebuildButton.interactable = !runOn;
                 rebuildLabel.text = Time.unscaledTime <= rebuildArmedUntil ? "Click Again to Rebuild" : outdated ? "Rebuild (Needed)" : "Rebuild Nearby Arena";

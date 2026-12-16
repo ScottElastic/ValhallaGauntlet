@@ -41,17 +41,14 @@ empty-arena warning, war horns and biome/boss music, the Golden Fuling, and five
 - Translations
 - Boss Rush (replaced by the multi-boss chance above)
 
-## Getting players to their first wave (1.6.1)
+## Getting players to their first wave
 
-A release with no new gameplay, about accessibility, discoverability and feedback:
-
-- ~~**No console.**~~ Done in 1.6.1: the gauntlet panel (F7, and once on loading a world) with
-  arena setup, a placement preview, a spot finder, the entrance portal and rebuilds.
-- ~~**Feedback invitation.**~~ Done in 1.6.1: links to GitHub Discussions and bug reports on the
-  panel and the results screen. Still to do: a pinned feedback thread in Discussions.
-- ~~**Shareable results.**~~ Done in 1.6.1: bosses, curses, secret rooms, party and awards.
-- **Gameplay trailer** (30–45 seconds): the arena being built, a harpooned wave, Polymorph,
-  Valkyrie, TrollHeim and a secret portal. Not started.
+- **1.6.1** added F7 setup, preview, site search, portal placement, rebuilds, shareable
+  results, feedback and bug reports.
+- **1.6.2** puts the entrance first, previews the site before permanent changes,
+  offers a way out of unlinked arenas and remembers the welcome per world.
+  Follow the [first wave checks](docs/first-wave-onboarding.md) with a new host and a guest.
+- F7 and the README link to [How far did you get?](https://github.com/ScottElastic/ValhallaGauntlet/discussions/17).
 
 ## Release and multiplayer work
 

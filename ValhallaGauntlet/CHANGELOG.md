@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.6.2 (The way in)
+
+- Place the entrance first. We recommend world spawn so Vikings without a bed have a quick way back after a wipe. The F7 preview and site finder check that the arena walls will be more than 40 m away. The upstairs portal links automatically.
+- Confirm permanent terrain changes before building from F7. Moving the entrance also asks for confirmation. The console commands still work immediately.
+- **Leave Arena** appears on the F7 home screen inside an unlinked arena between runs. It looks for clear ground outside the walls.
+- The welcome panel opens once per world on this device. F7 always brings it back. **Share Feedback** opens the [first-run discussion](https://github.com/ScottElastic/ValhallaGauntlet/discussions/17).
+- No rebuild needed for existing 1.6.x arenas.
+
 ## 1.6.1 (First wave)
 
 - No console needed. The gauntlet panel greets you the first time you load into a world, and **F7** opens it any time. Tick "Don't show this when I load a world" to keep it closed.

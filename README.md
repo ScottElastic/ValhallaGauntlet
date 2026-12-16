@@ -4,7 +4,9 @@ An open-source Valheim mod: an arena survival mode. Players fight wave after wav
 in a walled octagon, sometimes chained together and sometimes under random curses (drunk, on
 ice...), restocking gear and food and getting Rested in the armory between waves.
 
-**1.6.1 · First wave** — [Download on Thunderstore](https://thunderstore.io/c/valheim/p/scoot_the_hero/ValhallaGauntlet/) · [Player guide](docs/player-guide.md)
+**1.6.2 · The way in** — [Download on Thunderstore](https://thunderstore.io/c/valheim/p/scoot_the_hero/ValhallaGauntlet/) · [Player guide](docs/player-guide.md)
+
+**Getting started** — Press **F7** to place the entrance near **world spawn**. After a wipe, Vikings without a bed respawn there and can walk straight back through the portal. Preview the arena away from it and confirm the terrain changes. Stuck inside an unlinked arena? Use **F7 → Leave Arena** between runs. [Share your first run](https://github.com/ScottElastic/ValhallaGauntlet/discussions/17).
 
 After waves 5, 10, 15, 20 and 25, the party can step through a portal for a bonus challenge. Each win gives everyone 10 coins and a perk pick. A failed objective costs all run coins. A full party wipe ends the run. Ring the ready bell to skip the portal.
 
@@ -101,7 +103,7 @@ ValhallaGauntlet/              the BepInEx plugin
     RunHighlights.cs           the results screen's awards (MVP, most kills, heaviest hitter, unbroken) and party line; pure, no Unity
   Ui/
     GauntletHud.cs             the wave display at the top of the screen and the results screen at the end of a run
-    GauntletPanel.cs           the gauntlet panel (F7, and once on loading a world): welcome, arena setup without the console, how to play, joining, feedback links
+    GauntletPanel.cs           the gauntlet panel (F7, and once per world): welcome, arena setup without the console, how to play, joining, feedback links
     MessageWrap.cs             makes the game's yellow centre message wrap, so long announcements stay on screen
     ForgeShopPanel.cs          the black forge shop, six offers, coins, damage and capacity
     PerkPanel.cs               the perk panel (P), `arena perks` / `arena perk`, and the pick RPC to the host

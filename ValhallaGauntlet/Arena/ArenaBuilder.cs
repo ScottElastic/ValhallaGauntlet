@@ -54,6 +54,11 @@ namespace ValhallaGauntlet.Arena
         /// <summary>Whether this game may build, rebuild or remove arenas and put up their portal.</summary>
         internal static bool CanManage => Refusal("build the arena") == null;
 
+        internal static bool RunActive =>
+            Run.RunSnapshot.ActiveRun != 0 || Ui.GauntletHud.Current != null ||
+            (Run.GauntletRun.Instance && Run.GauntletRun.Instance.IsActive) ||
+            (Run.RunHost.OnDedicated && Run.RunHost.Uid != 0);
+
         /// <summary>The layout a new arena gets, from the config.</summary>
         internal static ArenaLayout NewLayout() =>
             new ArenaLayout(GauntletConfig.WallSegments.Value, GauntletConfig.WallRows.Value, GauntletConfig.Stations.Value);
@@ -82,7 +87,7 @@ namespace ValhallaGauntlet.Arena
         /// Builds an arena centred on <paramref name="center"/>, its armory towards <paramref name="yaw"/>,
         /// and says how it went. The console's <c>arena build</c> and the gauntlet panel both come here.
         /// </summary>
-        internal static List<string> BuildAt(Vector3 center, float yaw)
+        internal static List<string> BuildAt(Vector3 center, float yaw, bool fromPanel = false)
         {
             var lines = new List<string>();
             string refusal = Refusal("build the arena");
@@ -91,6 +96,10 @@ namespace ValhallaGauntlet.Arena
                 lines.Add(refusal);
                 return lines;
             }
+
+            ArenaDirectory.Forget();
+            string blocked = SetupRules.BuildProblem(RunActive, fromPanel, ArenaDirectory.EntrancePortals.Count);
+            if (blocked != null) return new List<string> { blocked };
 
             ArenaLayout layout = NewLayout();
             string problem = CheckSpot(layout, center, yaw, out float floor, out _);
@@ -114,10 +123,13 @@ namespace ValhallaGauntlet.Arena
                 player.TeleportTo(origin + Vector3.up * 0.2f, player.transform.rotation, distantTeleport: false);
             }
 
+            ArenaDirectory.Forget();
             Jotunn.Logger.LogInfo($"Built an arena at {origin}, its armory towards {yaw:0} degrees.");
             lines.Add($"Built the arena: {placed} pieces, {2f * layout.Apothem:0} m across, floor at {floor:0.0} m. " +
                       $"Cleared {cleared} trees, rocks and plants. The armory is straight ahead, through the iron gate, " +
                       "and its portal out is upstairs.");
+            if (ArenaDirectory.EntrancePortals.Count == 0)
+                lines.Add($"No entrance yet. Press [{GauntletConfig.PanelKey.Value}] inside to leave, then place the portal near world spawn.");
             if (missing.Count > 0) lines.Add($"Missing prefabs (skipped): {string.Join(", ", missing.Distinct())}");
             return lines;
         }
@@ -137,7 +149,7 @@ namespace ValhallaGauntlet.Arena
                 return;
             }
 
-            if (Run.GauntletRun.Instance && Run.GauntletRun.Instance.IsActive)
+            if (RunActive)
             {
                 Print("A run is on. Type 'arena stop' first.");
                 return;
@@ -189,7 +201,7 @@ namespace ValhallaGauntlet.Arena
                 return lines;
             }
 
-            if (Run.GauntletRun.Instance && Run.GauntletRun.Instance.IsActive)
+            if (RunActive)
             {
                 lines.Add("A run is on. End it first: Shift+E twice at the rune stone, or 'arena stop'.");
                 return lines;
@@ -280,6 +292,17 @@ namespace ValhallaGauntlet.Arena
             floor = center.y;
             problem = null;
             unevenness = 0f;
+
+            // Protect the entrance on new builds and rebuilds that expand the arena.
+            Quaternion inverse = Quaternion.Euler(0f, -yaw, 0f);
+            foreach (Vector3 portal in ArenaDirectory.EntrancePortals)
+            {
+                if (layout.NearFootprint(inverse * (portal - center), ArenaPortal.ClearOfArena))
+                {
+                    problem = $"Too close to the entrance. Leave over {ArenaPortal.ClearOfArena:0} m between the portal and the walls.";
+                    return false;
+                }
+            }
 
             Quaternion facing = Quaternion.Euler(0f, yaw, 0f);
             float min = float.MaxValue, max = float.MinValue;

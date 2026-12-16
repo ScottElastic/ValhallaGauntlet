@@ -101,4 +101,33 @@ Check(RunHighlights.Party(2, 1) == "2 Vikings + 1 bot", "One bot");
 Check(RunHighlights.Party(0, 2) == "2 bots", "Only bots");
 Check(RunHighlights.Party(0, 0) == "Nobody", "Nobody");
 
+// Fresh setup and the final confirmation use the same policy. The console remains scriptable.
+Check(SetupRules.BuildProblem(false, true, 0) == SetupRules.NeedsEntrance, "Panel needs an entrance first");
+Check(SetupRules.BuildProblem(false, true, 1) == null, "Placed entrance unlocks building");
+Check(SetupRules.BuildProblem(false, false, 0) == null, "Console can create a standalone test arena");
+foreach (bool viaPanel in new[] { false, true })
+foreach (int count in new[] { 0, 1 })
+    Check(SetupRules.BuildProblem(true, viaPanel, count) != null, "No builds during an active run");
+
+foreach (var (configured, actual) in new[] { (5, 6), (6, 6), (7, 8), (8, 8), (9, 10), (10, 10), (11, 12), (12, 12) })
+    Check(SetupRules.WallSegments(configured) == actual, $"Wall setting {configured} previews and confirms at {actual}");
+Check(SetupRules.SameSite(0, 0, true), "Unchanged preview");
+Check(!SetupRules.SameSite(0.26f, 0, true), "Moved center requires review");
+Check(!SetupRules.SameSite(0, -2, true), "Rotated arena requires review");
+Check(!SetupRules.SameSite(0, 0, false), "Changed settings require review");
+Check(SetupRules.WelcomeKey(7301) == SetupRules.WelcomeKey(7301), "Same world after rejoin");
+Check(SetupRules.WelcomeKey(7301) != SetupRules.WelcomeKey(7302), "World preferences independent");
+
+for (int flags = 0; flags < 16; flags++)
+    Check(SetupRules.CanExit((flags & 1) != 0, (flags & 2) != 0, (flags & 4) != 0, (flags & 8) != 0) ==
+        (flags == 1), "Exit only from inside an unlinked, idle arena with an available player");
+
+// Test distances to side and end segments, not just the center of the arena.
+Check(SetupRules.WithinEdge(53, 46, 13, 30, 13, 55, 40), "Exactly 40 m alongside the armory is refused");
+Check(!SetupRules.WithinEdge(53.1f, 46, 13, 30, 13, 55, 40), "Beyond 40 m");
+Check(SetupRules.WithinEdge(37, 87, 13, 30, 13, 55, 40), "Armory corner at radius");
+Check(!SetupRules.WithinEdge(37, 88, 13, 30, 13, 55, 40), "Beyond the armory corner");
+Check(SetupRules.WithinEdge(0, 0, -4, -4, 4, 4, 0), "Point on a diagonal");
+Check(SetupRules.WithinEdge(3, 4, 0, 0, 0, 0, 5), "Zero length wall");
+
 Console.WriteLine($"PASS: {assertions} onboarding assertions");

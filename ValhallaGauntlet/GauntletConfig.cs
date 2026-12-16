@@ -150,7 +150,7 @@ namespace ValhallaGauntlet
         /// <summary>Each player's own key for the gauntlet panel (welcome, setup, how to play, feedback); not synced.</summary>
         public static ConfigEntry<KeyboardShortcut> PanelKey;
 
-        /// <summary>Whether the gauntlet panel opens by itself once each time this player loads into a world; not synced.</summary>
+        /// <summary>Whether the gauntlet panel opens by itself once per world on this device; not synced.</summary>
         public static ConfigEntry<bool> ShowWelcome;
 
         // 13 - Traps
@@ -504,7 +504,7 @@ namespace ValhallaGauntlet
                 "Opens and closes the gauntlet panel: create an arena and its portal without the console (host and admins), " +
                 "how to play, how to reach an arena, and feedback links. Only your own game.");
             ShowWelcome = cfg.Bind(panel, "ShowOnLoad", true,
-                "Open the gauntlet panel once each time you load into a world. The panel's 'Don't show this again' box " +
+                "Open the gauntlet panel once per world on this device. The panel's 'Don't welcome me in new worlds' box " +
                 "turns it off. Only your own game.");
 
             const string traps = "13 - Traps";

@@ -6,6 +6,7 @@
     <UseAppHost>false</UseAppHost>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../ValhallaGauntlet/Arena/SetupRules.cs" Link="SetupRules.cs" />
     <Compile Include="../../ValhallaGauntlet/Arena/SiteSearch.cs" Link="SiteSearch.cs" />
     <Compile Include="../../ValhallaGauntlet/Run/RunHighlights.cs" Link="RunHighlights.cs" />
   </ItemGroup>
