@@ -438,6 +438,25 @@ namespace ValhallaGauntlet.Run
             if (mirror.enabled != want) mirror.enabled = want;
         }
 
+        // EnemyHud projects these labels afresh each frame. Reflect only their anchors,
+        // leaving the glyphs, boss bar and the rest of the HUD readable.
+        [HarmonyPatch(typeof(EnemyHud), nameof(EnemyHud.UpdateHuds))]
+        private static class MirrorNames
+        {
+            private static void Postfix(EnemyHud __instance)
+            {
+                if (!mirror || !mirror.isActiveAndEnabled) return;
+                foreach (var data in __instance.m_huds.Values)
+                {
+                    if (!data.m_character || data.m_character.IsBoss() || !data.m_gui || !data.m_gui.activeSelf) continue;
+                    Transform label = data.m_gui.transform;
+                    Vector3 p = label.position;
+                    p.x = Screen.width - p.x;
+                    label.position = p;
+                }
+            }
+        }
+
         // ---- Vampire
 
         /// <summary>Vampire: the player and the bots this game runs lose health, down to a quarter of it.</summary>

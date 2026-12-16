@@ -17,7 +17,7 @@ namespace ValhallaGauntlet.Run
         private readonly Dictionary<ZDOID, float> lastBolt = new();
         private int secretWave;
         private SecretTrial trial;
-        private float enteredAt, nextBatch, objectiveTick;
+        private float enteredAt, nextBatch, objectiveTick, missingSince;
         private readonly List<GauntletPlayer> trialPlayers = new();
         private Vector3 Pit => TrialRoom.Floor(site.Center);
 
@@ -46,7 +46,7 @@ namespace ValhallaGauntlet.Run
             if (!GauntletConfig.PutGearAside.Value) return;
             secretWave = wave;
             PerkFx.Broadcast(PerkFxKind.Gate, site.Center);
-            Announce($"{SecretTrial.Name(wave)}! Optional portal at the center. Everyone must agree. {SecretTrial.Risk(wave)}.");
+            Announce($"{SecretTrial.Name(wave)}! Optional portal at the center. Everyone must agree. {SecretTrial.Risk}");
         }
 
         private void ClosePortal()
@@ -85,7 +85,7 @@ namespace ValhallaGauntlet.Run
             Phase = RunPhase.Trial;
             ready.Clear();
             enteredAt = Time.time;
-            nextBatch = objectiveTick = 0;
+            nextBatch = objectiveTick = missingSince = 0;
             SendHud(); // build local collision on every peer before moving anyone
             foreach (Fighter f in volunteers)
             {
@@ -103,7 +103,7 @@ namespace ValhallaGauntlet.Run
             if (nextBatch == 0) return "Entering the vault…";
             int seconds = Mathf.CeilToInt(trial.Limit - trial.Elapsed);
             if (secretWave == 20) return $"{(trial.Occupied ? "Lit" : "Empty")} · {trial.Held:0.0}/{SecretTrial.HoldSeconds}s · {seconds}s left";
-            if (secretWave == 25) return (trial.Lit < 3 ? $"Brazier {trial.Lit + 1}/3" : "Back to the center!") + $" · {seconds}s left";
+            if (secretWave == 25) return (trial.Lit < SecretTrial.RelayStops ? $"Circle {trial.Lit + 1}/{SecretTrial.RelayStops}" : "Back to the center!") + $" · {seconds}s left";
             string supplies = trial.Raid ? $" · {trial.Remaining} barrels · {trial.Integrity} hits left" : "";
             return $"{trial.Left + mobs.Count} foes · {volunteers.Count - knockedOut.Count} standing{supplies}";
         }
@@ -112,7 +112,9 @@ namespace ValhallaGauntlet.Run
         // so running across a relay ring counts without polling the network every frame.
         private void UpdateTrialClock(float dt)
         {
-            if (trial == null || !trial.Timed || nextBatch == 0) return;
+            if (trial == null) return;
+            if (knockedOut.Count == volunteers.Count) { FinishTrial(TrialResult.Wiped); return; }
+            if (!trial.Timed || nextBatch == 0 || missingSince != 0) return;
             objectiveTick += dt;
             if (objectiveTick < .1f) return;
             GauntletPlayers.Collect(trialPlayers);
@@ -141,6 +143,7 @@ namespace ValhallaGauntlet.Run
         private void KnockOut(Fighter f)
         {
             if (!knockedOut.Add(f)) return;
+            f.Deaths++;
             f.Destination = null;
             Announce($"{f.Name} is out of the trial!");
             if (f.WasAlive) SendToArmory(f);
@@ -148,6 +151,8 @@ namespace ValhallaGauntlet.Run
 
         private void MaintainTrial()
         {
+            bool missing = volunteers.Any(f => !knockedOut.Contains(f) &&
+                (!f.WasAlive || !TrialRoom.Contains(Pit, f.Position)));
             if (nextBatch == 0)
             {
                 // Allow network travel and a short landing before the first attack.
@@ -156,11 +161,18 @@ namespace ValhallaGauntlet.Run
                     FinishTrial(TrialResult.Cancelled);
                     return;
                 }
-                if (Time.time - enteredAt < 3 || volunteers.Any(f => !f.WasAlive || !TrialRoom.Contains(Pit, f.Position))) return;
+                if (Time.time - enteredAt < 3 || missing) return;
                 foreach (Fighter f in volunteers) f.Destination = null;
             }
-            foreach (Fighter f in volunteers)
-                if (!f.WasAlive || !TrialRoom.Contains(Pit, f.Position)) KnockOut(f);
+            // A position update can beat the knockout RPC. Only confirmed falls count as a wipe.
+            // Give delayed peers time to catch up before cancelling an interrupted trial.
+            if (missing)
+            {
+                if (missingSince == 0) missingSince = Time.time;
+                else if (Time.time - missingSince >= 3f) FinishTrial(TrialResult.Cancelled);
+                return;
+            }
+            missingSince = 0f;
 
             for (int i = mobs.Count - 1; i >= 0; --i)
             {
@@ -243,11 +255,17 @@ namespace ValhallaGauntlet.Run
 
         private void FinishTrial(TrialResult result)
         {
-            bool raid = trial.Raid;
             int coins = SecretTrial.Reward(secretWave);
             string name = SecretTrial.Name(secretWave);
             Jotunn.Logger.LogInfo($"{name} {result} after {Time.time - enteredAt:0}s, {trial.Spawned}/{trial.Total} spawned, " +
                 $"{volunteers.Count - knockedOut.Count}/{volunteers.Count} standing, {trial.Remaining} barrels.");
+            if (result == TrialResult.Wiped)
+            {
+                // A portal interrupts the next break, so identify the completed wave in the result.
+                // End handles the vault exit, cleanup, personal gear restoration and score screen.
+                End($"Your party fell in {name} after wave {secretWave}. {Kills} kills.");
+                return;
+            }
             DespawnAll();
             ReturnFromTrial();
             ClosePortal();
@@ -267,13 +285,9 @@ namespace ValhallaGauntlet.Run
             }
             else if (result == TrialResult.Lost)
             {
-                foreach (Fighter f in fighters.Where(f => !f.IsBot)) RunCoins.Forfeit(Who(f), runId, raid);
-                if (raid)
-                {
-                    RunCoins.ClearStashes(site, runId);
-                    ForgeShop.LoseCamp();
-                }
-                Announce(raid ? "Camp sacked! All run coins, companions and ballistas lost." : $"{name} lost! Up to five coins lost each.");
+                foreach (Fighter f in fighters.Where(f => !f.IsBot)) RunCoins.Forfeit(Who(f), runId);
+                RunCoins.ClearStashes(site, runId);
+                Announce($"{name} failed! All run coins lost. Your gear and defenses are safe.");
             }
             else Announce("Trial cancelled. No reward or penalty.");
         }

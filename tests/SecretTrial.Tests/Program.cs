@@ -11,16 +11,16 @@ foreach (int wave in Enumerable.Range(1, 100))
 {
     Check(!SecretTrial.Opens(wave, false), "No skipped-wave portal");
     Check(SecretTrial.Opens(wave, true) == (wave <= 25 && wave % 5 == 0), "Only designated clears");
-    Check(SecretTrial.Reward(wave) == (wave <= 25 && wave % 5 == 0 ? wave + 5 : 0), "Rewards");
+    Check(SecretTrial.Reward(wave) == (wave <= 25 && wave % 5 == 0 ? 10 : 0), "Rewards");
 }
-Check(SecretTrial.CoinLoss == 5, "Stakes");
+Check(SecretTrial.Risk.Contains("all run coins") && SecretTrial.Risk.Contains("wipe ends the run"), "Portal stakes");
 foreach (int wave in new[] { 5, 10, 15 })
 foreach (int fighters in Enumerable.Range(1, 10))
 foreach (float size in new[] { .6f, 1f, 1.5f })
 {
     var trial = new SecretTrial(wave, fighters, size);
     int[] counts = new int[3];
-    Check(trial.Result(0, 1) == TrialResult.Lost, "A wipe always loses");
+    Check(trial.Result(0, 1) == TrialResult.Wiped, "A wipe always loses");
     Check(trial.Batch(trial.Raid ? 14 : 24, 500) == 0, "Protect simultaneous creature cap");
     int groups = 0;
     while (trial.Left > 0)
@@ -46,7 +46,7 @@ foreach (float size in new[] { .6f, 1f, 1.5f })
         Check(trial.Raid ? groups == 2 && counts[0] == 8 : groups == 3 &&
             counts.SequenceEqual(wave == 5 ? new[] {8, 8, 8} : new[] {0, 6, 6}), "Normal solo balance");
     Check(trial.Result(1, 1) == TrialResult.Playing && trial.Result(1, 0) == TrialResult.Won, "Kill the last enemy");
-    Check(trial.Result(0, 0) == TrialResult.Lost, "Wipe takes precedence over a simultaneous kill");
+    Check(trial.Result(0, 0) == TrialResult.Wiped, "Wipe takes precedence over a simultaneous kill");
     Check(!trial.Hit(-1) && !trial.Hit(6), "Ignore invalid barrel ids");
     if (!trial.Raid) { Check(!trial.Hit(0), "Boar pit has no barrels"); continue; }
     for (int slot = 5; slot >= 0; slot--)
@@ -65,7 +65,7 @@ foreach (var fighters in new[] { 1, 5, 10 })
 {
     var trial = new SecretTrial(wave, fighters, 1);
     Check(trial.Timed && trial.Result(1, 0) == TrialResult.Playing, "No reward for clearing a pack");
-    Check(trial.Result(0, 0) == TrialResult.Lost, "Timed wipe");
+    Check(trial.Result(0, 0) == TrialResult.Wiped, "Timed wipe");
     Check(trial.Batch(0, 0) == trial.Group, "Immediate first pack");
     trial.Added();
     Check(trial.Batch(0, 5) == 0 && trial.Batch(0, 9) > 0 && trial.Batch(14, 60) == 0, "Timed caps");
@@ -91,9 +91,30 @@ Check(relay.Lit == 0, "Wrong order");
 Visit(-8, -6); Visit(-8, -6); Visit(0, 9);
 Check(relay.Lit == 1, "Must leave the first ring");
 Visit(8, -6); Visit(0, 9);
-Check(relay.Lit == 3 && relay.Result(1, 0) == TrialResult.Playing, "Must return home");
 Visit(0, 0);
-Check(relay.Result(1, 9) == TrialResult.Won && relay.Result(0, 0) == TrialResult.Lost, "Relay finish and wipe");
+Check(relay.Lit == 3 && relay.Result(1, 0) == TrialResult.Playing, "Original route is only halfway");
+Visit(-9, 4); Visit(0, -9); Visit(9, 4);
+Check(relay.Lit == 6 && relay.Display == SecretTrial.RelayStops && relay.Result(1, 0) == TrialResult.Playing,
+    "Six outer rings still require a center finish");
+Visit(0, 0);
+Check(relay.Result(1, 9) == TrialResult.Won && relay.Result(0, 0) == TrialResult.Wiped, "Relay finish and wipe");
+for (int i = 0; i <= SecretTrial.RelayStops; i++)
+{
+    var (x, z) = SecretTrial.Mark(25, i);
+    Check(Math.Abs(x) + SecretTrial.RelayRadius < 12 && Math.Abs(z) + SecretTrial.RelayRadius < 12, "Ring inside walls");
+    for (int j = 0; j < i; j++)
+    {
+        var (u, v) = SecretTrial.Mark(25, j);
+        Check(Math.Pow(x-u, 2) + Math.Pow(z-v, 2) > Math.Pow(2 * SecretTrial.RelayRadius, 2), "Distinct rings");
+    }
+}
+var brokenCamp = new SecretTrial(15, 2, 1);
+for (int i = 0; i < SecretTrial.Barrels; ++i)
+    while (brokenCamp.Hit(i)) { }
+Check(brokenCamp.Result(1, 5) == TrialResult.Lost && brokenCamp.Result(0, 5) == TrialResult.Wiped,
+    "One survivor loses coins, no survivors end the run");
+Check(late.Result(0, 1) == TrialResult.Wiped, "Wipe takes precedence over timeout");
+
 
 Check((int)Curse.VomitingHorde == 22 && (int)Curse.DeepSnow == 23, "Stable curse IDs");
 Check(SnowTracks.FreshHeight(-.1f) == .38f && SnowTracks.FreshHeight(1.1f) == .63f,

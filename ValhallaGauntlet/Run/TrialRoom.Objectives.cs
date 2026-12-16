@@ -6,9 +6,9 @@ namespace ValhallaGauntlet.Run
 {
     internal sealed partial class TrialRoom
     {
-        private static readonly LineRenderer[] rings = new LineRenderer[4];
-        private static readonly Light[] lamps = new Light[4];
-        private static readonly GameObject[] fires = new GameObject[3];
+        private static readonly LineRenderer[] rings = new LineRenderer[SecretTrial.RelayStops + 1];
+        private static readonly Light[] lamps = new Light[SecretTrial.RelayStops + 1];
+        private static readonly GameObject[] fires = new GameObject[SecretTrial.RelayStops];
 
         private static void BuildObjective(int wave)
         {
@@ -19,11 +19,11 @@ namespace ValhallaGauntlet.Run
             }
             if (wave != 20 && wave != 25) return;
             if (wave == 20) TrapModels.OathStone(room.transform);
-            for (int i = 0; i < (wave == 20 ? 1 : 4); i++)
+            for (int i = 0; i < (wave == 20 ? 1 : rings.Length); i++)
             {
                 var (x, z) = SecretTrial.Mark(wave, i);
                 Vector3 at = new Vector3(x, 0, z);
-                if (wave == 25 && i < 3) fires[i] = TrapModels.RelayFlame(room.transform, at);
+                if (wave == 25 && i < fires.Length) fires[i] = TrapModels.RelayFlame(room.transform, at);
                 lamps[i] = Glow(room.transform, at + Vector3.up * 1.6f, Color.red, 6, 1);
                 var ring = rings[i] = lamps[i].gameObject.AddComponent<LineRenderer>();
                 ring.sharedMaterial = PerkFx.LineMaterial();
@@ -40,10 +40,10 @@ namespace ValhallaGauntlet.Run
 
         private static void RefreshMarks(int wave, int value)
         {
-            for (int i = 0; i < (wave == 20 ? 1 : 4); i++)
+            for (int i = 0; i < (wave == 20 ? 1 : rings.Length); i++)
             {
                 bool lit = i < value, next = i == value;
-                if (wave == 25 && i < 3 && fires[i]) fires[i].SetActive(lit);
+                if (wave == 25 && i < fires.Length && fires[i]) fires[i].SetActive(lit);
                 Color c = lit ? new Color(1, .43f, .07f) : next ? new Color(.1f, 1, .93f) : new Color(.27f,.29f,.33f);
                 lamps[i].color = c;
                 lamps[i].intensity = lit ? 3 : next ? 1.6f : 0;

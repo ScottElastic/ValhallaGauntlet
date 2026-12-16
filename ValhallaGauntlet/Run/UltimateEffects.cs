@@ -206,7 +206,9 @@ namespace ValhallaGauntlet.Run
             if (text.Length == 0)
             {
                 string Slot(int id, bool spent, string key) => !GauntletUltimates.Valid(id) ? "" :
-                    $"[{key}] {GauntletUltimates.NameOf(id)} (rank {power.Rank}) · {GauntletUltimates.Effect((Ultimate)id, power)}. " +
+                    $"[{key}] {GauntletUltimates.NameOf(id)}" +
+                    (GauntletUltimates.Scales((Ultimate)id) ? $" (rank {power.Rank})" : "") +
+                    $" · {GauntletUltimates.Effect((Ultimate)id, power)}. " +
                     (spent ? "Spent. Back next wave." : "Ready.") + "\n";
                 string chosen = Slot(hud.Ultimate, hud.UltimateUsed, KeyName) + Slot(hud.SecondUltimate, hud.SecondUsed, SecondKeyName);
                 if (offer.Count == 0 && chosen.Length > 0) return chosen.TrimEnd();

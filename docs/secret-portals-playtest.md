@@ -14,15 +14,15 @@ trap returns on the resumed break without hitting anyone until combat starts.
 | --- | --- | --- |
 | `arena start 5` | Ignore the center portal and ring the bell. | The portal vanishes when wave 6 begins. No penalty. |
 | `arena start 5` | After the clear, press E at the portal. Fight solo on Normal. | Three packs of eight. Eight two-star boars overall. Win 10 coins and one extra perk pick. |
-| `arena start 5` | Enter with coins and let the boars win. | Back in the armory with gear intact, down at most five carried coins. Check that no tombstone appears. |
-| `arena start 10` | Clear the wave, enter the tar and circle the vault. | You slow down. Twelve leeches in three packs swim, pursue and bite. Check they stay visible and hittable at the walls. Win 15 coins and one pick. Movement returns to normal on exit. |
-| `arena start 15` | Defend the camp. Watch one Dvergr shoot, then stand between it and a barrel. | Shots that hit barrels reduce integrity. A barrel turns red at two hits. Protect one through the last kill to earn 20 coins and one pick. |
-| `arena start 15` | Let the barrels break. Separately, let the team fall. | In both cases, wave 16 still follows. Check that gold, purchased animals, wall mounts and bolt ranks are gone. Verify you can buy again. |
-| `arena start 20` | Choose Archer, Loki's Ambush and another ultimate. Try F first, then R. | Both show rank 4. F does not trigger Forsaken power. Each charge works once, both return next wave. Check `arena ult`. |
+| `arena start 5` | Enter with coins and let the boars win. | The run ends. Check the score screen, restored personal gear and absence of a vault tombstone. |
+| `arena start 10` | Clear the wave, enter the tar and circle the vault. | You slow down. Twelve leeches in three packs swim, pursue and bite. Check they stay visible and hittable at the walls. Win 10 coins and one pick. Movement returns to normal on exit. |
+| `arena start 15` | Defend the camp. Watch one Dvergr shoot, then stand between it and a barrel. | Shots that hit barrels reduce integrity. A barrel turns red at two hits. Protect one through the last kill to earn 10 coins and one pick. |
+| `arena start 15` | Let the barrels break. Separately, let the team fall. | Lose all carried and stashed run coins if the barrels break. Wave 16 follows with companions, ballistas and bolt ranks intact. A full wipe ends the run. |
+| `arena start 20` | Choose Archer, Loki's Ambush and Valkyrie. Try F first, then R. | Both show rank 4. Flight lasts 11.5 seconds. F does not trigger Forsaken power. Each charge works once, both return next wave. Check `arena ult`. |
 | `arena start 10` | As Archer, cast Ambush before enemies arrive, then against a group. | No charge lost on an empty arena. Four targets at rank 1. Against bosses, check the shorter pin. |
-| `arena start 20` | Take the portal, step on and off the altar, then let a berserker hit you. | Check the stone model and glow. Hold for 25 seconds total in 60. Knockback should interrupt progress. Two players together earn no extra time. Win 25 coins and one pick. |
-| `arena start 25` | Run past an unmarked brazier first. Then follow the turquoise rings. | Only the next brazier counts. After three, return to the center before 30 seconds. Check wolves and fenrings pursue. Win 30 coins and one pick. |
-| `arena start 20` or `arena start 25` | Stay alive away from the objective until the timer expires. | Lose up to five carried coins each. No extra pick. Continue with your gear and purchased defenses. |
+| `arena start 20` | Take the portal, step on and off the altar, then let a berserker hit you. | Check the stone model and glow. Hold for 25 seconds total in 60. Knockback should interrupt progress. Two players together earn no extra time. Win 10 coins and one pick. |
+| `arena start 25` | Run past an unmarked brazier first. Then follow the turquoise rings. | Only the next brazier counts. After six distinct circles, return to the center before 30 seconds. Check wolves and fenrings pursue. Win 10 coins and one pick. |
+| `arena start 20` or `arena start 25` | Stay alive away from the objective until the timer expires. | Lose all run coins, including stashes. No extra pick. Continue with your gear and purchased defenses. |
 | `arena start 30` | Clear the wave. | No more optional rooms. |
 
 ## Follow-up checks
@@ -59,7 +59,7 @@ return to daylight. Check that the original curse vote and gear survive. If a cr
 stuck, `arena skip` during the trial cancels it without paying or charging the team.
 
 With two players, try withdrawing before the second player agrees. Then enter together,
-let one fall and win with the other. Check both rewards. Try stopping during the fight
+let one fall and win with the other. Check both rewards. Repeat with both falling and verify the run ends. Try stopping during the fight
 and disconnecting the dedicated leader. Everyone should return to solid ground with
 their original gear on run end. Record difficulty, player count, time, remaining health
 and barrels, and the affected client's log for any unexpected result.

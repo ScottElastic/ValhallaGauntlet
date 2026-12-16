@@ -1,4 +1,3 @@
-using System;
 using Jotunn.Entities;
 using Jotunn.Managers;
 using UnityEngine;
@@ -10,13 +9,11 @@ namespace ValhallaGauntlet.Armory
     {
         Fire,
         Frost,
-        Poison,
     }
 
     /// <summary>
     /// The armory's own staves, so a mage can cast from the Meadows on: copies of the Mistlands'
-    /// Staff of Embers (fire) and Staff of Frost (frost, and poison with its damage turned to
-    /// poison), much weaker at 1 star and stronger with each one. The armory hands them out at a
+    /// Staff of Embers (fire) and Staff of Frost (frost), much weaker at 1 star and stronger with each one. The armory hands them out at a
     /// star per biome, so a Mistlands one (6 stars) is about as strong as the real thing. They
     /// don't wear out and can't be crafted, but the Galdr table upgrades them (<see cref="ArenaRecipes"/>).
     /// </summary>
@@ -24,7 +21,6 @@ namespace ValhallaGauntlet.Armory
     {
         public const string FirePrefab = "VG_StaffCinders";
         public const string FrostPrefab = "VG_StaffRime";
-        public const string PoisonPrefab = "VG_StaffVenom";
 
         public const int MaxQuality = 8;
 
@@ -38,11 +34,10 @@ namespace ValhallaGauntlet.Armory
         public static string Prefab(StaffElement element) => element switch
         {
             StaffElement.Fire => FirePrefab,
-            StaffElement.Poison => PoisonPrefab,
             _ => FrostPrefab,
         };
 
-        public static bool IsClone(string prefab) => prefab == FirePrefab || prefab == FrostPrefab || prefab == PoisonPrefab;
+        public static bool IsClone(string prefab) => prefab == FirePrefab || prefab == FrostPrefab || prefab == RockSlinger.Prefab;
 
         /// <summary>The stars a tier's staff has: one more each biome.</summary>
         public static int QualityFor(int tier) => Mathf.Clamp(tier + 1, 1, MaxQuality);
@@ -53,16 +48,14 @@ namespace ValhallaGauntlet.Armory
         {
             PrefabManager.OnVanillaPrefabsAvailable -= Create;
             Make(FirePrefab, "StaffFireball", "Staff of Cinders",
-                "One of the arena's staves: a lesser Staff of Embers, hurling fire that bursts where it lands.", d => d);
+                "One of the arena's staves: a lesser Staff of Embers, hurling fire that bursts where it lands.");
             Make(FrostPrefab, "StaffIceShards", "Staff of Rime",
-                "One of the arena's staves: a lesser Staff of Frost, spraying shards of ice that slow what they hit.", d => d);
-            Make(PoisonPrefab, "StaffIceShards", "Staff of Venom",
-                "One of the arena's staves: its shards carry venom, which keeps hurting long after they hit.",
-                d => new HitData.DamageTypes { m_poison = d.GetTotalDamage() * 1.2f });
+                "One of the arena's staves: a lesser Staff of Frost, spraying shards of ice that slow what they hit.");
+            Make(RockSlinger.Prefab, "StaffFireball", "Rock Slinger",
+                "A bit of the Meadows bound to a staff. Sling a stone in a low arc for a single, heavy blow.");
         }
 
-        private static void Make(string name, string template, string title, string description,
-            Func<HitData.DamageTypes, HitData.DamageTypes> convert)
+        private static void Make(string name, string template, string title, string description)
         {
             if (!PrefabManager.Instance.GetPrefab(template))
             {
@@ -79,7 +72,7 @@ namespace ValhallaGauntlet.Armory
             }
 
             ItemDrop.ItemData.SharedData shared = drop.m_itemData.m_shared;
-            HitData.DamageTypes full = convert(shared.m_damages);
+            HitData.DamageTypes full = shared.m_damages;
             HitData.DamageTypes base1 = full;
             base1.Modify(BaseShare);
             HitData.DamageTypes perStar = full;
@@ -93,6 +86,12 @@ namespace ValhallaGauntlet.Armory
             shared.m_useDurability = false;
             if (shared.m_attack != null) shared.m_attack.m_attackEitr *= EitrShare;
             if (shared.m_secondaryAttack != null) shared.m_secondaryAttack.m_attackEitr *= EitrShare;
+
+            if (name == RockSlinger.Prefab && !RockSlinger.Configure(prefab, shared))
+            {
+                Jotunn.Logger.LogWarning("Missing stone projectile for the Rock Slinger. Keeping the normal mage staff.");
+                return;
+            }
 
             ItemManager.Instance.AddItem(new CustomItem(prefab, false));
             ArenaRecipes.Add(prefab);

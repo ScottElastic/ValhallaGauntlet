@@ -215,7 +215,7 @@ namespace ValhallaGauntlet.Arena
 
         /// <summary>What a run, and 'arena info', say about an arena built to an older layout.</summary>
         internal const string OutdatedLayout =
-            "This arena was built by an older version of the mod, before the armory's lockers and upper floor. " +
+            "This arena needs the updated double gate and inward-facing wardrobes. " +
             "Type 'arena rebuild' near it to bring it up to date (its records are kept).";
 
         /// <summary>
@@ -319,6 +319,8 @@ namespace ValhallaGauntlet.Arena
             return doomed.Count;
         }
 
+        internal static bool Leveling { get; private set; }
+
         /// <summary>
         /// Levels and paves a circle. The game's own terrain operations are sent as a prefab hash,
         /// which can't carry a custom radius, so this applies the operation directly on each
@@ -351,7 +353,9 @@ namespace ValhallaGauntlet.Arena
                 TerrainComp compiler = map.GetAndCreateTerrainCompiler();
                 if (!compiler) continue;
                 if (!compiler.IsOwner()) compiler.m_nview.ClaimOwnership();
-                compiler.DoOperation(target, Vector3.zero, settings);
+                Leveling = true;
+                try { compiler.DoOperation(target, Vector3.zero, settings); }
+                finally { Leveling = false; }
             }
         }
 
@@ -406,7 +410,12 @@ namespace ValhallaGauntlet.Arena
             if (!found.HasValue) return Vector3.zero;
             Bounds b = found.Value;
             // A couple of centimetres off a wall, so the two don't flicker into each other.
-            float back = align == PieceAlign.Back ? 0.02f - b.min.z : -b.center.z;
+            float back = -b.center.z;
+            if (align == PieceAlign.Back)
+            {
+                // Wardrobe doors face local -Z. Keep its +Z back against the same wall after turning it.
+                back = prefab.name == ArenaLayout.Wardrobe ? -0.02f - b.max.z : 0.02f - b.min.z;
+            }
             return new Vector3(-b.center.x, -b.min.y, back);
         }
 
@@ -422,7 +431,7 @@ namespace ValhallaGauntlet.Arena
             string name = prefab.name;
             if (turns.TryGetValue(name, out float turn)) return turn;
             turn = 0f;
-            if (name == ArenaLayout.Stair && !RisesForward(prefab)) turn = 180f;
+            if (name == ArenaLayout.Wardrobe || (name == ArenaLayout.Stair && !RisesForward(prefab))) turn = 180f;
             if (prefab.GetComponentInChildren<Sign>(true) && !ArenaPieces.SignReadsFromFront(prefab)) turn = 180f;
             turns[name] = turn;
             if (turn != 0f) Jotunn.Logger.LogInfo($"'{name}' faces the other way from the arena's plan; it's turned round.");

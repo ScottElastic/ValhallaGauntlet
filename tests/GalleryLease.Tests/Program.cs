@@ -30,4 +30,36 @@ Check(!lease.Allows(43, 29), "A clock reset cannot preserve a lease");
 lease.Clear();
 Check(!lease.Allows(43, 31), "Logout clears permission");
 Check(lease.Accept(43, 43, 1, true, 0), "A fresh world session accepts a fresh sequence");
+Check(GalleryLease.CanDirect(42, 42, 9, 9, 9, false, false, true), "Fallen fighter in this wave");
+Check(!GalleryLease.CanDirect(42, 43, 9, 9, 9, false, false, true), "Reject stale run");
+Check(!GalleryLease.CanDirect(42, 42, 9, 8, 9, false, false, true), "Reject stale request");
+Check(!GalleryLease.CanDirect(42, 42, 9, 9, 8, false, false, true), "Reject earlier death");
+Check(!GalleryLease.CanDirect(42, 42, 9, 9, 9, true, false, true), "Reject living fighter");
+Check(!GalleryLease.CanDirect(42, 42, 9, 9, 9, false, true, true), "Reject revival");
+Check(!GalleryLease.CanDirect(42, 42, 9, 9, 9, false, false, false), "Reject breaks and pauses");
+var seats = new BallistaSeats<object, object>();
+var left = new object();
+var right = new object();
+var alice = new object();
+var bob = new object();
+foreach (bool aliceFirst in new[] { true, false })
+{
+    var first = aliceFirst ? alice : bob;
+    var second = aliceFirst ? bob : alice;
+    Check(seats.TryTake(left, first), "First of two simultaneous requests wins");
+    Check(!seats.TryTake(left, second), "Second request cannot share a mount");
+    Check(seats.Owner(left) == first && seats.Mount(second) == null, "Losing request gets no controls");
+    Check(!seats.TryTake(right, first), "One fighter cannot hold two ballistas");
+    Check(!seats.Release(left, second), "Another fighter cannot release the holder");
+    Check(seats.TryTake(right, second), "Different fighters can use different mounts");
+    Check(seats.Release(left, first) && seats.Mount(first) == null, "Leaving releases the seat");
+    Check(seats.Release(right, second) && seats.TryTake(left, second), "Switch to the vacant mount");
+    Check(!seats.Release(left, first) && seats.Owner(left) == second, "Late release cannot evict the new owner");
+    Check(seats.Release(left, second), "Clean up the final mount");
+}
+Check(BallistaAim.Held(15.99f, 10, true) && !BallistaAim.Held(16, 10, true), "Stale control times out");
+Check(!BallistaAim.Held(10, 10, false) && !BallistaAim.Held(9, 10, true), "Revival and clock reset release control");
+Check(BallistaAim.Valid(0, 0) && BallistaAim.Valid(-70, 80) && BallistaAim.Valid(70, -80), "Full manual arc");
+Check(!BallistaAim.Valid(71, 0) && !BallistaAim.Valid(0, -81), "Reject out-of-bounds aim");
+Check(!BallistaAim.Valid(float.NaN, 0) && !BallistaAim.Valid(0, float.PositiveInfinity), "Reject non-finite aim");
 Console.WriteLine($"Gallery lease: {checks} assertions passed.");

@@ -167,7 +167,7 @@ namespace ValhallaGauntlet.Armory
                     pending = null;
                     Message(bought ? (offer == ForgeOffer.Ballista ? "Ballista purchased! Unlimited ammo for this run." :
                         offer == ForgeOffer.BallistaUpgrade ? "Tempered bolts! All team ballistas upgraded." :
-                        offer == ForgeOffer.Star ? "Star purchased! Your companion with the fewest stars has one more." :
+                        offer == ForgeOffer.Star ? "Star purchased! Your companion gained a star." :
                         $"{ForgeCatalog.Name(offer)} purchased! Waiting in the arena; it's yours for the run.") : message);
                     GameObject forgeObject = ZNetScene.instance ? ZNetScene.instance.FindInstance(forge) : null;
                     if (forgeObject) Refresh(forgeObject.GetComponent<CraftingStation>());
@@ -210,7 +210,7 @@ namespace ValhallaGauntlet.Armory
                 if (!Available(offer, game.ForgeOwner(sender)))
                 { Reject(sender, run, request, offer, forge, $"{ForgeCatalog.Name(offer)} is unavailable in this game. No coins spent."); return; }
                 order = book.Reserve(sender, request, Price(offer), Time.unscaledTime, offer, game.ForgeOwner(sender),
-                    GauntletConfig.TeamCompanions.Value, GauntletConfig.PersonalCompanions.Value);
+                    GauntletConfig.TeamCompanions.Value);
             }
             if (op == Op.Paid && order != null)
             {
@@ -251,13 +251,6 @@ namespace ValhallaGauntlet.Armory
         }
 
         internal static int BoltDamage => ForgeCatalog.BoltDamage(GauntletRun.Instance.Wave, book.Upgrades);
-
-        internal static void LoseCamp()
-        {
-            book.LoseCamp();
-            ArenaBallistas.Sweep(0);
-            ForgeCompanions.LoseCamp();
-        }
 
         private static void SyncRun()
         {

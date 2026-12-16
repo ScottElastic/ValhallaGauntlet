@@ -527,7 +527,7 @@ namespace ValhallaGauntlet.Ui
             string path = FighterPaths.Valid(hud.Path) ? $"the {FighterPaths.Name(hud.Path)}'s ultimates" : "the ultimates";
             Label(rect, titleFont, 42, UltimateColor, new Vector2(0f, -16f), new Vector2(-40f, 46f), GauntletUltimates.Valid(hud.Ultimate) ? "Choose your SECOND ULTIMATE" : "Choose your ULTIMATE");
             Label(rect, font, 20, GUIManager.Instance.ValheimBeige, new Vector2(0f, -66f), new Vector2(-40f, 28f),
-                $"Choose from {path} at rank {power.Rank}. Press [{UltimateEffects.OfferKey(hud)}] once per wave.");
+                $"Choose from {path}. Press [{UltimateEffects.OfferKey(hud)}] once per wave.");
 
             int count = UltimateCount(hud);
             bool small = count > Columns;
@@ -545,7 +545,7 @@ namespace ValhallaGauntlet.Ui
             }
 
             string after = hud.PerkPicks > 0 ? $" Then {GauntletPerks.Picks(hud.PerkPicks)} to spend." : "";
-            Footer(rect, font, UltimateCardsHeight(count), $"Your choice lasts all run and ranks up automatically to rank {UltimatePower.MaxRank}.{after}");
+            Footer(rect, font, UltimateCardsHeight(count), $"Your choice lasts all run. Ranked powers grow to rank {UltimatePower.MaxRank}.{after}");
         }
 
         /// <summary>One ultimate's card, <paramref name="y"/> down from the panel's top. A small card leaves out its headings.</summary>
@@ -574,7 +574,8 @@ namespace ValhallaGauntlet.Ui
             barImage.color = color;
             barImage.raycastTarget = false;
 
-            string effect = Capitalize(GauntletUltimates.Effect(ultimate, power)) + ".";
+            string effect = (GauntletUltimates.Scales(ultimate) ? $"Rank {power.Rank} · " : "") +
+                Capitalize(GauntletUltimates.Effect(ultimate, power)) + ".";
             if (small)
             {
                 Label(card, font, 23, color, new Vector2(0f, -10f), new Vector2(-16f, 32f), GauntletUltimates.Name(ultimate));

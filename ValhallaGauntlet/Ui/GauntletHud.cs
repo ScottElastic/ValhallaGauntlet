@@ -162,7 +162,8 @@ namespace ValhallaGauntlet.Ui
             {
                 string status = !waveOn ? "next wave" : used ? "spent" : "READY";
                 string color = waveOn && !used ? "#FFD479" : "#B7B3AB";
-                return $"<color={color}>[{key}]  {GauntletUltimates.NameOf(id)}  ·  Rank {rank}  ·  {status}</color>";
+                string level = GauntletUltimates.Scales((Ultimate)id) ? $"  ·  Rank {rank}" : "";
+                return $"<color={color}>[{key}]  {GauntletUltimates.NameOf(id)}{level}  ·  {status}</color>";
             }
             ((RectTransform)ultimateRoot.transform).sizeDelta = new Vector2(400f, dual ? 58f : 34f);
             ultimateText.rectTransform.sizeDelta = new Vector2(-12f, dual ? 50f : 26f);

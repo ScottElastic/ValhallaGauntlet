@@ -40,8 +40,8 @@ namespace ValhallaGauntlet.Run
                                    "Perks of blade and brawn come up more often.",
             FighterPath.Archer => "Each biome's bow, a knife, lighter armor, and arrows in your wardrobe every wave. " +
                                   "Perks of the hunt come up more often.",
-            FighterPath.Mage => "A staff from the first wave (fire, frost or poison, a new one each biome), robes, and eitr " +
-                                "food in your wardrobe every wave. Magic perks come up more often.",
+            FighterPath.Mage => "Rock Slinger in the Meadows, a fire or frost staff each biome, robes and eitr food " +
+                                "every wave. Magic perks come up more often.",
             _ => "",
         };
 

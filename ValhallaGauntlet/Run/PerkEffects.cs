@@ -37,9 +37,18 @@ namespace ValhallaGauntlet.Run
 
         private static int undyingWave;
         private static int undyingUsed;
+        private static bool cleansePending;
         private static float untouchableUntil;
-        internal static int Charges => ArtState.Remaining(Steps(Perk.Undying), undyingUsed, undyingWave, wave);
+        internal static int Charges => ArtState.Remaining(Mathf.Min(1, Steps(Perk.Undying)), undyingUsed, undyingWave, wave);
         internal static bool Saved => Time.time < untouchableUntil;
+
+        private static float thunderReady;
+        internal static bool UseThunderhead()
+        {
+            if (Steps(Perk.Thunderhead) == 0 || Time.time < thunderReady) return false;
+            thunderReady = Time.time + GauntletPerks.ThunderSeconds;
+            return true;
+        }
 
         private static int airJumps;
 
@@ -66,8 +75,10 @@ namespace ValhallaGauntlet.Run
             steps = new int[0];
             heardAt = float.NegativeInfinity;
             cryUntil = 0f;
+            thunderReady = 0f;
             undyingUsed = 0;
             untouchableUntil = 0f;
+            cleansePending = false;
         }
 
         public static void RegisterRpc()
@@ -90,6 +101,19 @@ namespace ValhallaGauntlet.Run
         private void Update()
         {
             Player player = Player.m_localPlayer;
+            // Damage can be a tick inside SEMan's status loop. Defer removals until Update,
+            // after RPC_Damage has also applied the triggering hit's fire/poison payload.
+            if (player && (cleansePending || Saved))
+            {
+                cleansePending = false;
+                var se = player.GetSEMan();
+                se.RemoveStatusEffect(SEMan.s_statusEffectBurning);
+                se.RemoveStatusEffect(SEMan.s_statusEffectPoison);
+                se.RemoveStatusEffect(SEMan.s_statusEffectSpirit);
+                se.RemoveStatusEffect(SEMan.s_statusEffectFrost);
+                se.RemoveStatusEffect(SEMan.s_statusEffectLightning);
+                se.RemoveStatusEffect(SEMan.s_statusEffectTared);
+            }
             if (player && player.IsOnGround()) airJumps = 0;
 
             if (Time.time >= scaleAt)
@@ -328,6 +352,8 @@ namespace ValhallaGauntlet.Run
                     hit.m_pushForce *= keep;
                 }
 
+                int stand = Steps(Perk.LastStand);
+                if (stand > 0) hit.m_damage.Modify(1f - GauntletPerks.StandBonus(stand, __instance.GetHealthPercentage()));
                 int n = Steps(Perk.ThickSkin);
                 if (n <= 0) return;
 #if DEBUG
@@ -342,7 +368,7 @@ namespace ValhallaGauntlet.Run
 
         /// <summary>
         /// Undying: the hit that would kill the player leaves them at 1 health instead, and nothing
-        /// hurts them for a moment after. A few times a wave, by its steps.
+        /// hurts them for a moment after. One save per wave.
         /// </summary>
         [HarmonyPatch(typeof(Character), nameof(Character.ApplyDamage))]
         private static class Undying
@@ -356,7 +382,7 @@ namespace ValhallaGauntlet.Run
                     return;
                 }
 
-                int n = Steps(Perk.Undying);
+                int n = Mathf.Min(1, Steps(Perk.Undying));
                 if (n <= 0) return;
                 if (undyingWave != wave)
                 {
@@ -369,12 +395,11 @@ namespace ValhallaGauntlet.Run
                 if (coming <= 0f || health - coming > 0f || undyingUsed >= n) return;
 
                 undyingUsed++;
+                cleansePending = true;
                 untouchableUntil = Time.time + GauntletPerks.UndyingSeconds;
                 hit.m_damage.Modify(Mathf.Max(0f, health - 1f) / coming);
                 PerkFx.Broadcast(PerkFxKind.Undying, __instance.transform.position);
-                int left = n - undyingUsed;
-                __instance.Message(MessageHud.MessageType.Center,
-                    "Undying! The valkyries aren't taking you yet." + (left > 0 ? $" ({left} more this wave)" : ""));
+                __instance.Message(MessageHud.MessageType.Center, "Undying! Cleansed. Immune for 2s. No saves left this wave.");
                 Jotunn.Logger.LogInfo($"Undying saved the player from {coming:0.#} damage at {health:0.#} health.");
             }
         }

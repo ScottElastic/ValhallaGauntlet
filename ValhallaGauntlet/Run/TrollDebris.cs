@@ -9,6 +9,11 @@ namespace ValhallaGauntlet.Run
             "PineTree_Snow_log_half_frost_troll"
         };
 
+        // A snow troll's throw can leave a projectile or spawn a regular TreeLog.
+        // Filter it at impact, never by deleting anonymous wood in the surrounding world.
+        internal static bool ThrownLog(string projectile, bool arena) =>
+            arena && string.Equals(projectile, "trollsnow_throw_projectile", System.StringComparison.OrdinalIgnoreCase);
+
         internal static bool Remove(string prefab, bool inside, bool armory, float height) =>
             inside && !armory && height >= -2f && height <= 10f &&
             System.Array.IndexOf(Prefabs, prefab) >= 0;

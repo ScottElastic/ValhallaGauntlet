@@ -71,6 +71,7 @@ namespace ValhallaGauntlet.Run
                 bool melee = !ranged && !magic && hit.m_skill != Skills.SkillType.None;
 
                 float scale = 1f + Steps(Perk.Berserker) * GauntletPerks.BerserkerDamage + PerkEffects.BattleCryDamage;
+                scale += GauntletPerks.OpeningBonus(Steps(Perk.FirstBlood), __instance.GetHealthPercentage());
                 if (ranged) scale += Steps(Perk.Deadeye) * GauntletPerks.DeadeyeDamage;
                 if (magic) scale += Steps(Perk.Spellweaver) * GauntletPerks.SpellweaverDamage;
                 int execute = Steps(Perk.Executioner);
@@ -83,6 +84,7 @@ namespace ValhallaGauntlet.Run
                 float dealt = hit.GetTotalDamage();
                 if (dealt <= 0f) return;
 
+                if (PerkEffects.UseThunderhead()) hit.m_damage.m_lightning += dealt * GauntletPerks.ThunderDamage;
                 hit.m_damage.m_frost += dealt * Steps(Perk.Frostbite) * GauntletPerks.FrostbiteShare;
                 hit.m_damage.m_poison += dealt * Steps(Perk.Venom) * GauntletPerks.VenomShare;
                 hit.m_damage.m_fire += dealt * Steps(Perk.Firebrand) * GauntletPerks.FirebrandShare;

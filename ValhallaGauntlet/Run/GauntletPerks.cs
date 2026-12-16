@@ -11,7 +11,7 @@ namespace ValhallaGauntlet.Run
     /// </summary>
     internal enum Perk
     {
-        // Common: bigger numbers.
+        // Stable network order. Tier() determines rarity.
         Berserker,
         ThickSkin,
         Hearty,
@@ -23,7 +23,6 @@ namespace ValhallaGauntlet.Run
         Mending,
         EitrWell,
 
-        // Rare.
         Frostbite,
         Venom,
         Firebrand,
@@ -32,7 +31,6 @@ namespace ValhallaGauntlet.Run
         ShieldSlam,
         BattleCry,
 
-        // Epic.
         ChainLightning,
         Yeeter,
         ValkyrieWings,
@@ -41,7 +39,6 @@ namespace ValhallaGauntlet.Run
         JotunnsBlood,
         WolfPack,
 
-        // Legendary.
         LokisTrick,
         Undying,
 
@@ -65,6 +62,9 @@ namespace ValhallaGauntlet.Run
         IronHide,
         ArcaneReserve,
         SplitCast,
+        FirstBlood,
+        LastStand,
+        Thunderhead,
     }
 
     /// <summary>How rare a perk is. The rarer ones are offered less often, and change how you fight.</summary>
@@ -131,6 +131,13 @@ namespace ValhallaGauntlet.Run
         public const float FeatherweightSaving = 0.10f;
         public const float FleetFootedSpeed = 0.05f;
         public const float BloodthirstShare = 0.04f;
+        public const float OpeningDamage = .20f;
+        public const float LastStandBlock = .15f;
+        public const float ThunderSeconds = 6f;
+        public const float ThunderDamage = .75f;
+
+        public static float OpeningBonus(int rank, float targetHealth) => targetHealth >= .8f ? rank * OpeningDamage : 0f;
+        public static float StandBonus(int rank, float health) => health <= .35f ? rank * LastStandBlock : 0f;
         public const float MendingPerSecond = 1f;
         public const float EitrWellEitr = 25f;
 
@@ -210,6 +217,9 @@ namespace ValhallaGauntlet.Run
 
         public static string Name(Perk perk) => perk switch
         {
+            Perk.FirstBlood => "First Blood",
+            Perk.LastStand => "Last Stand",
+            Perk.Thunderhead => "Thunderhead",
             Perk.Berserker => "Berserker",
             Perk.ThickSkin => "Thick Skin",
             Perk.Hearty => "Hearty",
@@ -258,12 +268,13 @@ namespace ValhallaGauntlet.Run
         public static PerkTier Tier(Perk perk) => perk switch
         {
             Perk.Frostbite or Perk.Venom or Perk.Firebrand or Perk.Thorns or Perk.Executioner or Perk.ShieldSlam or Perk.BattleCry
-                or Perk.Juggernaut or Perk.Quickdraw or Perk.ArcaneFlow
+                or Perk.Juggernaut or Perk.Quickdraw or Perk.ArcaneFlow or Perk.FirstBlood or Perk.Yeeter or Perk.Lucky
                 => PerkTier.Rare,
-            Perk.ChainLightning or Perk.Yeeter or Perk.ValkyrieWings or Perk.CorpseBlast or Perk.SplittingShot or Perk.SplitCast or Perk.JotunnsBlood or Perk.WolfPack
+            Perk.ChainLightning or Perk.ValkyrieWings or Perk.SplitCast or Perk.JotunnsBlood or Perk.WolfPack
+                or Perk.Bloodthirst or Perk.LastStand or Perk.LokisTrick
                 or Perk.Cleave or Perk.PinningShot or Perk.SoulSiphon
                 => PerkTier.Epic,
-            Perk.LokisTrick or Perk.Undying or Perk.Polymorph => PerkTier.Legendary,
+            Perk.CorpseBlast or Perk.SplittingShot or Perk.Thunderhead or Perk.Undying or Perk.Polymorph => PerkTier.Legendary,
             _ => PerkTier.Common,
         };
 
@@ -279,7 +290,8 @@ namespace ValhallaGauntlet.Run
             Perk.SecondWind => 5,
             Perk.Featherweight => 4,
             Perk.FleetFooted => 4,
-            Perk.Bloodthirst => 4,
+            Perk.Bloodthirst or Perk.LastStand or Perk.FirstBlood => 2,
+            Perk.Thunderhead => 1,
             Perk.Mending => 3,
             Perk.EitrWell => 4,
             Perk.Lucky or Perk.AllRounder => 5,
@@ -289,7 +301,7 @@ namespace ValhallaGauntlet.Run
             Perk.SplittingShot or Perk.SplitCast => 2,
             Perk.JotunnsBlood => 1,
             Perk.WolfPack => 2,
-            Perk.Undying => 2,
+            Perk.Undying => 1,
             Perk.Bulwark => 4,
             Perk.Juggernaut => 2,
             Perk.Deadeye => 5,
@@ -337,6 +349,9 @@ namespace ValhallaGauntlet.Run
         /// <summary>What the perk does at <paramref name="steps"/> steps, all of them together.</summary>
         public static string Effect(Perk perk, int steps) => perk switch
         {
+            Perk.FirstBlood => $"+{Percent(OpeningDamage * steps)} damage against monsters at 80% health or higher",
+            Perk.LastStand => $"take {Percent(LastStandBlock * steps)} less direct monster damage at 35% health or lower",
+            Perk.Thunderhead => $"every {ThunderSeconds:0} s your next direct hit adds {Percent(ThunderDamage)} lightning damage",
             Perk.Berserker => $"+{Percent(BerserkerDamage * steps)} damage to the arena's monsters",
             Perk.ThickSkin => $"{Percent(ThickSkinBlock * steps)} less damage from the arena's monsters",
             Perk.Hearty => $"+{HeartyHealth * steps:0} health",
@@ -374,8 +389,7 @@ namespace ValhallaGauntlet.Run
             Perk.ArcaneReserve => $"+{Percent(EitrCapacity * steps)} maximum eitr, including food and Eitr Well",
             Perk.SpellSaver => $"everything costs {Percent(EitrSaving * steps)} less eitr",
             Perk.IronHide => $"+{IronHideArmor * steps:0} armor",
-            Perk.Undying => (steps == 1 ? "once a wave" : $"{steps} times a wave") +
-                            $", a killing blow leaves you at 1 health and untouchable for {UndyingSeconds:0} s",
+            Perk.Undying => $"once per wave, survive at 1 HP, cleanse damaging effects and gain {UndyingSeconds:0} s of immunity",
             Perk.Bulwark => $"blocking costs {Percent(Math.Min(0.9f, BulwarkSaving * steps))} less stamina",
             Perk.Juggernaut => $"monsters' hits stagger you and knock you back {Percent(Math.Min(0.9f, JuggernautShare * steps))} less",
             Perk.Cleave => $"your melee hits also strike every other monster within {CleaveRadius:0} m of the one you hit, " +

@@ -83,7 +83,7 @@ foreach (PerkTier t in Enum.GetValues<PerkTier>())
 {
     Check(GauntletPerks.All.Any(p => GauntletPerks.Tier(p) == t), $"{t} has perks");
 }
-Check(GauntletPerks.Count == 42 && (int)Perk.SplitCast == 41, "Split Cast appends to the network perk list");
+Check(GauntletPerks.Count == 45 && (int)Perk.SplitCast == 41, "Split Cast appends to the network perk list");
 Check(GauntletPerks.Cap(Perk.SplitCast) == 2 && GauntletPerks.Tier(Perk.SplitCast) == PerkTier.Epic &&
       GauntletPerks.Effect(Perk.SplitCast, 1).Contains("2 at 75%") &&
       GauntletPerks.Effect(Perk.SplitCast, 2).Contains("3 at 75%"), "Two levels of Split Cast");
@@ -99,7 +99,12 @@ foreach (var ult in GauntletUltimates.All)
 }
 Check(GauntletUltimates.FlingMarkSeconds < GauntletUltimates.MarkSeconds, "Dedicated mark lasts longer than displacement marks");
 Check(GauntletUltimates.BindSeconds > GauntletUltimates.FreezeSeconds, "Single-target binding outlasts mass freeze");
-Check(Enumerable.Range(0, 10).All(i => GauntletPerks.Tier((Perk)i) == PerkTier.Common), "The first ten (by network number) are the Commons");
+Check((int)Perk.FirstBlood == 42 && (int)Perk.Thunderhead == 44, "Append only");
+Check(GauntletPerks.OpeningBonus(2, .8f) == .4f && GauntletPerks.OpeningBonus(2, .79f) == 0 &&
+      GauntletPerks.StandBonus(2, .35f) == .3f && GauntletPerks.StandBonus(1, .36f) == 0, "Health thresholds");
+Check(GauntletPerks.Tier(Perk.Bloodthirst) == PerkTier.Epic && GauntletPerks.Cap(Perk.Bloodthirst) == 2 &&
+      GauntletPerks.Tier(Perk.SplittingShot) == PerkTier.Legendary && GauntletPerks.Tier(Perk.Yeeter) == PerkTier.Rare,
+      "Sustain and multiplicative damage cost rarer picks");
 Check(GauntletPerks.Tier(Perk.Frostbite) == PerkTier.Rare && GauntletPerks.Tier(Perk.ChainLightning) == PerkTier.Epic &&
       GauntletPerks.Tier(Perk.Undying) == PerkTier.Legendary, "Tiers as planned");
 
@@ -115,24 +120,26 @@ for (int rank = 1; rank <= UltimatePower.MaxRank; rank++)
     int wave = 10 + 3 * (rank - 1);
     UltimatePower now = Power(wave);
     Check(now.Rank == rank && Power(wave + 2).Rank == rank, $"Rank {rank} lasts three waves");
-    Check(now.EinherjarLevel == (rank == 1 ? 2 : 3), "Draugr stop at two stars");
+    Check(now.EinherjarLevel == (rank <= 2 ? 2 : 3), "Draugr stop at two stars");
     Check(now.BossFreezeSeconds * 2 == now.FreezeSeconds && now.FreezeSeconds < GauntletUltimates.BindSeconds,
         "Boss thaw and separation of chains and ice");
     Check(now.FlingMarkSeconds < GauntletUltimates.MarkSeconds, "Ravens always outlast displacement marks");
-    if (rank == 1) continue;
-    UltimatePower before = Power(wave - 1);
-    foreach (var ult in GauntletUltimates.All)
-        Check(GauntletUltimates.Effect(ult, now) != GauntletUltimates.Effect(ult, before), $"{ult} shows its upgrade at rank {rank}");
-    Check(now.EinherjarHealth > before.EinherjarHealth && now.EinherjarDamage > before.EinherjarDamage,
-        "Draugr keep growing beyond the star cap");
-    Check(now.ThorShare > before.ThorShare && now.ThorBossShare > before.ThorBossShare && now.ThorShare > now.ThorBossShare,
-        "Lightning improves against both kinds of target");
+    Check(now.ValkyrieSeconds == (19 + rank) / 2f, "Half the old flight at every rank");
+    Check(now.MarkCount == 3 + (rank - 1) / 2 && now.AmbushCount == 4 + (rank - 1) / 2,
+        "Target counts grow every second rank");
+    foreach (var ult in GauntletUltimates.All.Where(ult => !GauntletUltimates.Scales(ult)))
+        Check(GauntletUltimates.Effect(ult, now) == GauntletUltimates.Effect(ult, Power(10)), $"{ult} stays at base strength");
+    Check(now.ThorShare == .12f && now.ThorBossShare == .04f && now.AmbushBossShare == .08f, "Health shares stay fixed");
 }
 var peak = Power(25);
-Check(peak.EinherjarHealth == 1900 && peak.EinherjarDamage == 3.75f && GauntletUltimates.EinherjarCount == 4, "Capped summons");
-Check(peak.AmbushCount == 9 && peak.AmbushBossShare <= .131f && peak.MarkCount == 8 && peak.SurtrRadius == 12f, "Utility caps");
-Check(peak.TrollSeconds == 12.5f && peak.HelGraceSeconds == 13f && peak.UnbindSeconds == 45f, "Protection caps");
-Check(peak.ThorBossShare * GauntletUltimates.ThorStrikes <= .15001f, "At most 15% raw boss lightning across three strikes");
+Check(GauntletUltimates.All.Count(GauntletUltimates.Scales) == 5, "Only five powers still grow");
+foreach (var ult in GauntletUltimates.All)
+    Check(GauntletUltimates.Scales(ult) == (GauntletUltimates.Effect(ult, peak) != GauntletUltimates.Effect(ult, Power(10))),
+        $"Rank label matches actual scaling for {ult}");
+Check(peak.EinherjarHealth == 1275 && peak.EinherjarDamage == 2.5f && GauntletUltimates.EinherjarCount == 4, "Capped summons");
+Check(peak.AmbushCount == 6 && peak.MarkCount == 5 && peak.SurtrRadius == 11f, "Utility caps");
+Check(peak.TrollSeconds == 10f && peak.HelGraceSeconds == 8f && peak.UnbindSeconds == 30f, "Protection caps");
+Check(peak.ValkyrieSeconds == 12.5f && Power(int.MaxValue).ValkyrieSeconds == 12.5f, "Endless flight cap");
 
 var primary = new UltimateSheet();
 var secondary = new UltimateSheet();
@@ -234,7 +241,7 @@ Check(GauntletPerks.Title(Perk.Berserker, 2) == "Berserker II", "Titles use roma
 Check(GauntletPerks.Effect(Perk.Berserker, 3) == "+30% damage to the arena's monsters", "Effects add up the steps");
 Check(GauntletPerks.Effect(Perk.SplittingShot, 2) == "your arrows and bolts split into 5", "Splitting Shot counts its arrows");
 Check(GauntletPerks.Effect(Perk.ChainLightning, 1).StartsWith("your hits arc to 2 more monsters"), "Chain Lightning counts its arcs");
-Check(GauntletPerks.Effect(Perk.Undying, 2).StartsWith("2 times a wave"), "Undying counts its saves");
+Check(GauntletPerks.Cap(Perk.Undying) == 1 && GauntletPerks.Effect(Perk.Undying, 1).Contains("cleanse"), "One cleansing save");
 Check(GauntletPerks.Picks(1) == "1 perk pick" && GauntletPerks.Picks(2) == "2 perk picks", "Picks are counted in words");
 Check(GauntletPerks.List(new int[GauntletPerks.Count]) == "none", "No perks reads as none");
 var some = new int[GauntletPerks.Count];
@@ -265,7 +272,7 @@ Check(new[] { Perk.Polymorph, Perk.Lucky, Perk.AllRounder, Perk.SpellSaver, Perk
 Check(GauntletPerks.PathOnly(Perk.ArcaneFlow) && GauntletPerks.PathOf(Perk.ArcaneFlow) == FighterPath.Mage,
     "Arcane Flow stays the mage's own");
 Check(GauntletPerks.LokiChance == 0.05f && GauntletPerks.PolymorphChance == 0.05f && GauntletPerks.ControlCooldown == 30f,
-    "Both legendary control perks are 5% per stack with a 30-second cooldown");
+    "Both control perks are 5% per stack with a 30-second cooldown");
 Check(GauntletPerks.PolymorphSeconds == 10f && GauntletPerks.Tier(Perk.Polymorph) == PerkTier.Legendary,
     "Polymorph is a 10-second legendary");
 foreach (Perk mage in new[] { Perk.EitrWell, Perk.SpellSaver, Perk.ArcaneReserve })

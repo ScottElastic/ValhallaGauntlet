@@ -274,6 +274,41 @@ namespace ValhallaGauntlet.Arena
             private static bool Prefix(WearNTear __instance) => !IsProtected(__instance.m_nview);
         }
 
+        // Support loss and scripted destruction can bypass the ordinary damage pipeline.
+        // Clear/rebuild and run clean-up remove network objects directly.
+        [HarmonyPatch(typeof(WearNTear), nameof(WearNTear.Destroy), typeof(HitData), typeof(bool))]
+        private static class KeepStructure
+        {
+            private static bool Prefix(WearNTear __instance) => !IsProtected(__instance.m_nview);
+        }
+
+        // The fighting floor is paved terrain, not a WearNTear piece. Guard the compiler
+        // on its owner, including edits from a different peer. The builder levels directly.
+        [HarmonyPatch(typeof(TerrainComp), nameof(TerrainComp.ApplyOperation))]
+        private static class KeepGroundAtSource
+        {
+            // The player seeing the hit can have the table loaded before the terrain owner.
+            private static bool Prefix(TerrainOp __0) =>
+                !__0 || !KnownArenas.Near(__0.transform.position, __0.GetRadius());
+        }
+
+        [HarmonyPatch(typeof(TerrainComp), nameof(TerrainComp.DoOperation))]
+        private static class KeepGround
+        {
+            private static bool Prefix(Vector3 __0, TerrainOp.Settings __2) =>
+                ArenaBuilder.Leveling || !KnownArenas.Near(__0, __2.GetRadius());
+        }
+
+        [HarmonyPatch(typeof(TerrainModifier), nameof(TerrainModifier.Awake))]
+        private static class KeepGroundLegacy
+        {
+            private static void Prefix(TerrainModifier __instance)
+            {
+                if (!KnownArenas.Near(__instance.transform.position, __instance.GetRadius())) return;
+                __instance.m_level = __instance.m_smooth = __instance.m_paintCleared = false;
+            }
+        }
+
         /// <summary>Covers the damage that doesn't come from hits: fire, rain, ash, snow.</summary>
         [HarmonyPatch(typeof(WearNTear), nameof(WearNTear.ApplyDamage))]
         private static class NoDamage

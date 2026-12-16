@@ -164,7 +164,7 @@ namespace ValhallaGauntlet.Run
                 if (!troll && look == 0 && warrior <= 0 && !waveMonster && !ally) continue;
                 bool friendly = ArtState.FriendlyBody(ally, waveMonster, waveMonster && GauntletSpawner.IsJoined(c),
                     waveMonster && c.IsTamed(), z.GetLong(WarriorKey, 0L) != 0);
-                MonsterTrait traits = MonsterTraitEffects.Traits(c);
+                MonsterTrait traits = MonsterTraitEffects.Traits(c) & ~MonsterTrait.Fast;
                 int twin = z.GetInt(TwinKey);
                 float ice = Left(z, IceKey), chain = Left(z, ChainKey), hat = Left(z, HatKey);
                 actors.TryGetValue(c, out Actor a);
@@ -265,12 +265,11 @@ namespace ValhallaGauntlet.Run
             if (a.Look != 0) Hero(a, feet, mid, eyes, right, forward, velocity);
             bool giant = a.Troll || (a.Traits & MonsterTrait.Giant) != 0;
             bool fire = (a.Traits & MonsterTrait.Fiery) != 0;
-            bool fast = (a.Traits & MonsterTrait.Fast) != 0;
-            if ((giant || fire || fast) && speed > 1 && now >= a.Step && c.IsOnGround())
+            if ((giant || fire) && speed > 1 && now >= a.Step && c.IsOnGround())
             {
                 a.Step = now + (giant ? .43f : .26f);
                 Vector3 foot = feet + right * (Sin(phase * 8) > 0 ? .22f : -.22f) + U * .07f;
-                if (giant || fast) Burst(PerkFxKind.Dust, foot, new Vector3(giant ? 1 : .4f, 0, 0));
+                if (giant) Burst(PerkFxKind.Dust, foot, Vector3.right);
                 if (fire) Burst(PerkFxKind.Scorch, foot, forward);
             }
             if (a.Traits != 0 || a.Twin != 0 || a.Hat > 0 || a.Warrior > 0 || !(c is Player))

@@ -65,7 +65,7 @@ namespace ValhallaGauntlet.Arena
         /// table. A run won't start in an arena built to an older layout: 'arena rebuild' brings
         /// it up to date. 2: lockers and the upper floor. 3: three food tables and the Buke Bucket sign.
         /// </summary>
-        public const int Version = 3;
+        public const int Version = 5;
 
         public const string Wall = "stone_wall_4x2";      // 4 x 2 x 1 m, pivot in the middle
         public const string Pillar = "stone_pillar";      // 1 x 2 x 1 m, pivot in the middle
@@ -331,7 +331,7 @@ namespace ValhallaGauntlet.Arena
             }
         }
 
-        /// <summary>The middle 8 m of side 0 below 4 m: a 2 m iron gate in 1 m stone blocks.</summary>
+        /// <summary>The middle 8 m of side 0 below 4 m: two 2 m iron gates in 1 m stone blocks.</summary>
         private void AddArmoryGate()
         {
             for (int level = 0; level < 4; level++)
@@ -340,13 +340,15 @@ namespace ValhallaGauntlet.Arena
                 foreach (float sign in new[] { -1f, 1f })
                 {
                     Add(Block2, OnSide(0, sign * 3f, 0.5f, up), 0f);
-                    Add(Block1, OnSide(0, sign * 1.5f, 0.5f, up), 0f);
+                    if (level == 3) Add(Block1, OnSide(0, sign * 1.5f, 0.5f, up), 0f);
                 }
 
                 if (level == 3) Add(Block2, OnSide(0, 0f, 0.5f, up), 0f); // lintel
             }
 
-            Add(Gate, OnSide(0, 0f, 0.5f, 1f), 0f);
+            // The iron grate hinges on local +X. Leave the full four metres clear between the jambs.
+            Add(Gate, OnSide(0, -1f, 0.5f, 1f), 180f);
+            Add(Gate, OnSide(0,  1f, 0.5f, 1f), 0f);
 
             // In the arena, against the wall either side of the gate and facing the middle: the
             // rune stone that starts a run, and the bell fighters ring when they're ready.
@@ -431,15 +433,15 @@ namespace ValhallaGauntlet.Arena
             // left of the gate; a barrel of Bukeperries (to empty your stomach and eat something
             // else) and the black forge right of it.
             Add(MageTable, OnSide(0, -8.7f, 2.5f, 0f), 0f);
-            Add(Workbench, OnSide(0, -5.3f, 1.7f, 0f), 0f);
-            const float forge = -2.6f, blackForge = 5f;
+            Add(Workbench, OnSide(0, -5.9f, 1.7f, 0f), 0f);
+            const float forge = -3.2f, blackForge = 5.5f;
             Add(Forge, OnSide(0, forge, 1.6f, 0f), 0f);
-            Add(Barrel, OnSide(0, 2.2f, 1.6f, 0f), 0f, RoleBerries);
-            Add(Sign, OnSide(0, 2.2f, 1.6f, 2.2f), 0f, RoleBukeSign);
+            Add(Barrel, OnSide(0, 3f, 1.6f, 0f), 0f, RoleBerries);
+            Add(Sign, OnSide(0, 3f, 1.6f, 2.2f), 0f, RoleBukeSign);
             Add(BlackForge, OnSide(0, blackForge, 1.6f, 0f), 0f);
 
             // One board on the gate wall above each station, under the upper floor.
-            Add(Sign, OnSide(0, -5.3f, 1.06f, 3.3f), 0f, $"{RoleStationSign}:0");
+            Add(Sign, OnSide(0, -5.9f, 1.06f, 3.3f), 0f, $"{RoleStationSign}:0");
             Add(Sign, OnSide(0, forge, 1.06f, 3.3f), 0f, $"{RoleStationSign}:1");
             Add(Sign, OnSide(0, blackForge, 1.06f, 3.3f), 0f, $"{RoleStationSign}:2");
             Add(Sign, OnSide(0, -8.7f, 1.06f, 3.3f), 0f, $"{RoleStationSign}:3"); // the table is 2.7 m tall

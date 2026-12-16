@@ -60,7 +60,7 @@ namespace ValhallaGauntlet.Armory
             // 3 Mountains
             new[] { "BowDraugrFang", "KnifeSilver", "SpearWolfFang", "ArmorFenringChest", "ArmorFenringLegs", "HelmetFenring", "CapeWolf" },
             // 4 Plains: no new bow, so the draugr fang at 3 stars.
-            new[] { "BowDraugrFang*3", "KnifeBlackMetal", "ArmorFenringChest*3", "ArmorFenringLegs*3", "HelmetFenring*3", "CapeLox" },
+            new[] { "BowDraugrFang*3", "KnifeBlackMetal", "ArmorFenringChest*3", "ArmorFenringLegs*3", "HelmetFenring*3", "ArmorLoxChest", "ArmorLoxLegs", "HelmetLox", "CapeLox" },
             // 5 Mistlands
             new[] { "BowSpineSnap", "KnifeSkollAndHati", "SpearCarapace", "ArmorCarapaceChest", "ArmorCarapaceLegs", "HelmetCarapace",
                     "CapeFeather" },
@@ -76,7 +76,7 @@ namespace ValhallaGauntlet.Armory
         public static readonly string[][] MageKit =
         {
             // 0 Meadows
-            new[] { "KnifeFlint", MageRobeClones.Chest + "*1", MageRobeClones.Legs + "*1", MageRobeClones.Hood + "*1", "CapeDeerHide" },
+            new[] { RockSlinger.Prefab, "KnifeFlint", MageRobeClones.Chest + "*1", MageRobeClones.Legs + "*1", MageRobeClones.Hood + "*1", "CapeDeerHide" },
             // 1 Black Forest
             new[] { "KnifeCopper", MageRobeClones.Chest + "*2", MageRobeClones.Legs + "*2", MageRobeClones.Hood + "*2", "CapeTrollHide" },
             // 2 Swamp
@@ -91,7 +91,7 @@ namespace ValhallaGauntlet.Armory
             new[] { "StaffLightning", "StaffGreenRoots", "StaffRedTroll", "ArmorMageChest_Ashlands", "ArmorMageLegs_Ashlands",
                     "HelmetMage_Ashlands", "CapeAsh" },
             // 7 Deep North
-            new[] { "StaffOrbofAhri", "StaffSpiritCaller", "ArmorDeepNorthMageChest", "ArmorDeepNorthMagelegs", "HelmetDNMage",
+            new[] { "StaffThunderBlood", "StaffOrbofAhri", "StaffSpiritCaller", "ArmorDeepNorthMageChest", "ArmorDeepNorthMagelegs", "HelmetDNMage",
                     "CapeDeepNorthMage" },
         };
 
@@ -134,7 +134,7 @@ namespace ValhallaGauntlet.Armory
             var items = new List<string>();
             if (path == FighterPath.Mage && tier >= 0 && tier <= MaxTier)
             {
-                element = (StaffElement)rng.Next(3);
+                element = (StaffElement)rng.Next(2);
                 items.Add(Staff(element.Value, tier));
             }
 
@@ -241,7 +241,7 @@ namespace ValhallaGauntlet.Armory
             new[] { "LoxPie", "FishWraps", "BloodPudding", "Bread" },
             new[] { "MeatPlatter", "HoneyGlazedChicken", "MisthareSupreme", "Salad", "MushroomOmelette", "FishAndBread" },
             new[] { "FierySvinstew", "MashedMeat", "PiquantPie", "RoastedCrustPie", "ScorchingMedley", "SpicyMarmalade" },
-            new[] { "MooseKebab", "SealSoup", "SmokedMooseMeat", "KaleChips", "Lingondricka", "Pancakes" },
+            new[] { "MooseKebab", "SealSoup", "SmokedMooseMeat", "KaleChips", "Lingondricka", "Pancakes", "OatmealLingonberryJam" },
         };
 
         /// <summary>
@@ -259,7 +259,7 @@ namespace ValhallaGauntlet.Armory
             new[] { "YggdrasilPorridge", "SeekerAspic" },
             new[] { "YggdrasilPorridge", "SeekerAspic", "MagicallyStuffedShroom" },
             new[] { "SparklingShroomshake", "MarinatedGreens", "SizzlingBerryBroth" },
-            new[] { "MeatballsMashedPoteitr", "BakedPoteitr", "FishSoup", "SmokedFish", "OvenPancake" },
+            new[] { "MeatballsMashedPoteitr", "BakedPoteitr", "FishSoup", "SmokedFish", "OvenPancake", "OatmealLingonberryJam" },
         };
 
         /// <summary>One per player every intermission.</summary>
@@ -360,8 +360,8 @@ namespace ValhallaGauntlet.Armory
             if (tier < 0 || tier > MaxTier) return "no new gear";
             return string.Join("\n", FighterPaths.All.Select(p =>
             {
-                string staff = p == FighterPath.Mage ? "a fire, frost or poison staff, " : "";
-                return $"  {FighterPaths.Name(p)}: {staff}{string.Join(", ", KitOf(p, tier))}";
+                string staff = p == FighterPath.Mage ? "a fire or frost staff, " : "";
+                return $"  {FighterPaths.Name(p)}: {staff}{string.Join(", ", KitOf(p, tier).Select(n => n == RockSlinger.Prefab ? "Rock Slinger" : n))}";
             }).ToArray());
         }
 
@@ -369,7 +369,7 @@ namespace ValhallaGauntlet.Armory
         public static IEnumerable<string> AllItems()
         {
             IEnumerable<string> staves = Enumerable.Range(0, MaxTier + 1)
-                .SelectMany(t => new[] { StaffElement.Fire, StaffElement.Frost, StaffElement.Poison }.Select(e => Staff(e, t)));
+                .SelectMany(t => new[] { StaffElement.Fire, StaffElement.Frost }.Select(e => Staff(e, t)));
             return WarriorKit.Concat(ArcherKit).Concat(MageKit).SelectMany(kit => kit)
                 .Concat(staves)
                 .Select(e => Prefab(e))

@@ -12,6 +12,64 @@ namespace ValhallaGauntlet.Run
         internal bool BallistasArmed => IsActive && !Paused &&
             (Phase == RunPhase.Spawning || Phase == RunPhase.Fighting);
 
+        private readonly BallistaSeats<Turret, Fighter> seats = new BallistaSeats<Turret, Fighter>();
+
+        private bool CanDirect(Fighter f, int run, int wave) => f != null &&
+            GalleryLease.CanDirect(runId, run, Wave, wave, f.GalleryWave, f.WasAlive, f.Reviving, BallistasArmed);
+
+        private void ReleaseMount(Fighter f)
+        {
+            Turret gun = seats.Mount(f);
+            if (seats.Release(gun, f) && gun) ArenaBallistas.SetOperator(gun, 0L);
+        }
+
+        internal bool Manned(Turret gun)
+        {
+            Fighter f = seats.Owner(gun);
+            if (f == null) return false;
+            if (BallistaAim.Held(Time.time, f.MountRenewed, CanDirect(f, runId, Wave))) return true;
+            ReleaseMount(f);
+            return false;
+        }
+
+        internal void ControlBallista(long sender, int run, int wave, ZDOID mount, bool take)
+        {
+            if (!RunHost.IsMe || run != runId || wave != Wave || !ZNetScene.instance) return;
+            Fighter f = PlayerFighter(sender);
+            if (f == null || mount.IsNone()) return;
+            GameObject obj = ZNetScene.instance.FindInstance(mount);
+            Turret gun = obj ? obj.GetComponent<Turret>() : null;
+            if (!gun || ArenaBallistas.RunOf(gun.m_nview) != runId) return;
+            if (!take)
+            {
+                if (seats.Owner(gun) == f) ReleaseMount(f);
+                return;
+            }
+            if (!CanDirect(f, run, wave)) return;
+            if (Manned(gun))
+            {
+                if (seats.Owner(gun) == f) f.MountRenewed = Time.time;
+                return;
+            }
+            if (!seats.TryTake(gun, f)) return;
+            f.MountRenewed = Time.time;
+            f.NextAim = 0f;
+            ArenaBallistas.SetOperator(gun, sender);
+        }
+
+        internal void AimBallista(long sender, int run, int wave, ZDOID mount, float yaw, float pitch, bool fire)
+        {
+            if (!RunHost.IsMe || !BallistaAim.Valid(yaw, pitch)) return;
+            Fighter f = PlayerFighter(sender);
+            if (!CanDirect(f, run, wave) || (!fire && Time.time < f.NextAim)) return;
+            Turret gun = seats.Mount(f);
+            if (!gun || ArenaBallistas.RunOf(gun.m_nview) != runId || gun.m_nview.GetZDO().m_uid != mount ||
+                !Manned(gun) || !gun.m_nview.IsOwner()) return;
+            if (fire && gun.IsCoolingDown()) return;
+            f.NextAim = Time.time + .05f;
+            ArenaBallistas.Drive(gun, yaw, pitch, fire);
+        }
+
         internal bool CanBuyForge(long sender, int run, ZDOID forgeId, out string reason)
         {
             reason = "Supplies can only be bought between waves at this run's black forge.";

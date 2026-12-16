@@ -17,6 +17,10 @@ namespace ValhallaGauntlet.Run
             long sequence = ++gallerySequence;
             foreach (Fighter fighter in fighters.Where(f => !f.IsBot))
             {
+                Turret mount = seats.Mount(fighter);
+                if (!ReferenceEquals(mount, null) && (!mount || !waveOn ||
+                    !BallistaAim.Held(Time.time, fighter.MountRenewed, CanDirect(fighter, runId, Wave))))
+                    ReleaseMount(fighter);
                 var pkg = new ZPackage();
                 pkg.Write(runId);
                 pkg.Write(sequence);

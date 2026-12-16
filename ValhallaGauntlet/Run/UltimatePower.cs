@@ -17,32 +17,31 @@ namespace ValhallaGauntlet.Run
 
         public int Rank => steps + 1;
 
-        // Keep healing, invulnerability and damage reduction bounded by duration.
-        public float BerserkerSeconds => GauntletUltimates.BerserkerSeconds + steps;
-        public float HornSeconds => GauntletUltimates.HornSeconds + steps;
-        public float ShieldSeconds => GauntletUltimates.ShieldSeconds + steps;
-        public float HelGraceSeconds => GauntletUltimates.HelGraceSeconds + steps;
-        public float TrollSeconds => GauntletUltimates.TrollSeconds + .5f * steps;
-        public float ManaSeconds => GauntletUltimates.ManaSeconds + steps;
-        public float ValkyrieSeconds => GauntletUltimates.ValkyrieSeconds + steps;
-        public float UnbindSeconds => GauntletUltimates.UnbindSeconds + 3 * steps;
+        // Timed buffs and control keep their opening values. Flight is half its old length at every rank.
+        public float BerserkerSeconds => GauntletUltimates.BerserkerSeconds;
+        public float HornSeconds => GauntletUltimates.HornSeconds;
+        public float ShieldSeconds => GauntletUltimates.ShieldSeconds;
+        public float HelGraceSeconds => GauntletUltimates.HelGraceSeconds;
+        public float TrollSeconds => GauntletUltimates.TrollSeconds;
+        public float ManaSeconds => GauntletUltimates.ManaSeconds;
+        public float ValkyrieSeconds => GauntletUltimates.ValkyrieSeconds + .5f * steps;
+        public float UnbindSeconds => GauntletUltimates.UnbindSeconds;
+        public float FlingMarkSeconds => GauntletUltimates.FlingMarkSeconds;
+        public float FreezeSeconds => GauntletUltimates.FreezeSeconds;
+        public float BossFreezeSeconds => GauntletUltimates.BossFreezeSeconds;
+        public float BindSeconds => GauntletUltimates.BindSeconds;
 
-        public float FlingMarkSeconds => GauntletUltimates.FlingMarkSeconds + steps;
-        public float FreezeSeconds => GauntletUltimates.FreezeSeconds + .5f * steps;
-        public float BossFreezeSeconds => GauntletUltimates.BossFreezeSeconds + .25f * steps;
-        public float BindSeconds => GauntletUltimates.BindSeconds + steps;
-        public int MarkCount => GauntletUltimates.MarkCount + steps;
+        // Percentage attacks already benefit from rising enemy health.
+        public float ThorShare => GauntletUltimates.ThorShare;
+        public float ThorBossShare => GauntletUltimates.ThorBossShare;
+        public float AmbushBossShare => .08f;
+        public int AmbushCount => 4 + steps / 2;
+        public int MarkCount => GauntletUltimates.MarkCount + steps / 2;
+        public float SurtrRadius => GauntletUltimates.SurtrRadius + .2f * steps;
 
-        // These already scale with enemy health. Widen the ring and nudge each strike.
-        public float SurtrRadius => GauntletUltimates.SurtrRadius + .4f * steps;
-        public float ThorShare => GauntletUltimates.ThorShare + .005f * steps;
-        public float ThorBossShare => GauntletUltimates.ThorBossShare + .002f * steps;
-        public int AmbushCount => 4 + steps;
-        public float AmbushBossShare => .08f + .01f * steps;
-
-        // Four bodies at every rank. Damage is applied after the native star bonus.
-        public int EinherjarLevel => steps == 0 ? 2 : 3;
-        public int EinherjarHealth => 650 + 250 * steps;
-        public float EinherjarDamage => 1.25f + .5f * steps;
+        // Keep the summons useful against later packs, with half the previous growth.
+        public int EinherjarLevel => steps < 2 ? 2 : 3;
+        public int EinherjarHealth => 650 + 125 * steps;
+        public float EinherjarDamage => 1.25f + .25f * steps;
     }
 }

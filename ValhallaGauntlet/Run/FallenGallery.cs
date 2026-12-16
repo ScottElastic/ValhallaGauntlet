@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using HarmonyLib;
 using Jotunn.Managers;
 using UnityEngine;
@@ -15,7 +16,15 @@ namespace ValhallaGauntlet.Run
     internal sealed class FallenGallery : MonoBehaviour
     {
         public const string Rpc = "ValhallaGauntlet_GalleryV1";
-        private enum View { Seat, Free, Follow }
+        private const string ControlRpc = "ValhallaGauntlet_GalleryControl";
+        private const string AimRpc = "ValhallaGauntlet_ManualAimV1";
+        private enum View { Seat, Free, Follow, Waiting, Ballista }
+        private Turret mount;
+        private Text reticle;
+        private string aimHint;
+        private float hintUntil, nextCommand, nextRenewal, claimUntil, firePending;
+        private Vector2 lastSent;
+        private int mountRun, mountWave;
         private readonly struct Target
         {
             public readonly ZDOID Id;
@@ -48,6 +57,17 @@ namespace ValhallaGauntlet.Run
         {
             Clear();
             if (instance) instance.releasedBody = ZDOID.None;
+            ZRoutedRpc.instance.Register<int, int, ZDOID, bool>(ControlRpc, (sender, run, wave, gun, take) =>
+            {
+                if (RunHost.IsMe && GauntletRun.Instance)
+                    GauntletRun.Instance.ControlBallista(sender, run, wave, gun, take);
+            });
+            ZRoutedRpc.instance.Register<ZPackage>(AimRpc, (sender, pkg) =>
+            {
+                if (RunHost.IsMe && GauntletRun.Instance)
+                    GauntletRun.Instance.AimBallista(sender, pkg.ReadInt(), pkg.ReadInt(), pkg.ReadZDOID(),
+                        pkg.ReadSingle(), pkg.ReadSingle(), pkg.ReadBool());
+            });
             ZRoutedRpc.instance.Register<ZPackage>(Rpc, (sender, pkg) =>
             {
                 if (RunSnapshot.FromHost(sender)) Receive(pkg);
@@ -101,6 +121,7 @@ namespace ValhallaGauntlet.Run
 
         private void Sit()
         {
+            LeaveMount();
             view = View.Seat;
             following = ZDOID.None;
             position = seat;
@@ -116,6 +137,10 @@ namespace ValhallaGauntlet.Run
             if (showing && Player.m_localPlayer && Player.m_localPlayer.IsDead())
                 releasedBody = Player.m_localPlayer.GetZDOID();
             showing = false;
+            LeaveMount();
+            if (reticle) Destroy(reticle.gameObject);
+            reticle = null;
+            hintUntil = nextCommand = firePending = 0f;
             following = ZDOID.None;
             if (caption) Destroy(caption.gameObject);
             caption = null;
@@ -153,11 +178,112 @@ namespace ValhallaGauntlet.Run
                 Target target = targets[(current + n) % targets.Count];
                 if (!Body(target.Id)) continue;
                 following = target.Id;
+                LeaveMount();
                 view = View.Follow;
                 return;
             }
             Sit();
         }
+
+        private void Hint(string message)
+        {
+            aimHint = message;
+            hintUntil = Time.time + 2f;
+        }
+
+        private void SendControl(bool take)
+        {
+            if (!mount || !mount.m_nview || !mount.m_nview.IsValid() || ZRoutedRpc.instance == null ||
+                !Game.instance || Game.instance.IsShuttingDown()) return;
+            ZDOID gun = mount.m_nview.GetZDO().m_uid;
+            if (RunHost.IsMe && GauntletRun.Instance)
+                GauntletRun.Instance.ControlBallista(ZRoutedRpc.instance.m_id, mountRun, mountWave, gun, take);
+            else ZRoutedRpc.instance.InvokeRoutedRPC(RunHost.Address, ControlRpc, mountRun, mountWave, gun, take);
+            nextRenewal = Time.time + 1f;
+        }
+
+        private void LeaveMount()
+        {
+            if (mount) SendControl(false);
+            mount = null;
+            hintUntil = nextCommand = firePending = 0f;
+        }
+
+        private void NextMount()
+        {
+            var guns = UnityEngine.Object.FindObjectsByType<Turret>(FindObjectsSortMode.None)
+                .Where(g => g && g.m_eye && ArenaBallistas.RunOf(g.m_nview) == RunSnapshot.ActiveRun)
+                .OrderBy(g => Arena.ArenaPieces.RoleOf(g.m_nview)).ToList();
+            if (guns.Count == 0) { Hint("Buy a ballista at the Black Forge first"); return; }
+            int wave = Ui.GauntletHud.Current?.Wave ?? 0;
+            if (wave <= 0 || ZRoutedRpc.instance == null) { Hint("Waiting for the host"); return; }
+            int index = mount ? guns.IndexOf(mount) : -1;
+            Turret next = null;
+            for (int i = 1; i <= guns.Count; i++)
+            {
+                Turret gun = guns[(index + i) % guns.Count];
+                long owner = ArenaBallistas.OperatorOf(gun);
+                if (owner != 0L && owner != ZRoutedRpc.instance.m_id) continue;
+                next = gun;
+                break;
+            }
+            if (!next || next == mount) { Hint("No other ballista available"); return; }
+            Sit();
+            mount = next;
+            mountRun = RunSnapshot.ActiveRun;
+            mountWave = wave;
+            view = View.Waiting;
+            claimUntil = Time.time + 4f;
+            SendControl(true);
+        }
+
+        // Stay in the gallery until the host has awarded this very mount to our peer.
+        private void CheckMount()
+        {
+            if (!mount || !mount.m_eye || ArenaBallistas.RunOf(mount.m_nview) != mountRun ||
+                mountRun != RunSnapshot.ActiveRun || ZRoutedRpc.instance == null) { Sit(); return; }
+            long owner = ArenaBallistas.OperatorOf(mount);
+            if (owner != ZRoutedRpc.instance.m_id)
+            {
+                if (owner == 0L && view == View.Waiting && Time.time < claimUntil) return;
+                Sit();
+                Hint(owner == 0L ? "Ballista unavailable" : "Another fighter has this ballista");
+                return;
+            }
+            if (view == View.Waiting)
+            {
+                view = View.Ballista;
+                yaw = mount.transform.eulerAngles.y;
+                pitch = 20f;
+                lastSent = new Vector2(0f, pitch);
+            }
+            if (Time.time >= nextRenewal) SendControl(true);
+        }
+
+        private void SendAim(float offset, bool fire)
+        {
+            Vector2 angles = new Vector2(offset, pitch);
+            if (!fire && (Time.time < nextCommand || (lastSent - angles).sqrMagnitude < .0001f)) return;
+            nextCommand = Time.time + .1f;
+            lastSent = angles;
+            if (fire) firePending = Time.time + .35f;
+            ZDOID gun = mount.m_nview.GetZDO().m_uid;
+            if (RunHost.IsMe && GauntletRun.Instance)
+                GauntletRun.Instance.AimBallista(ZRoutedRpc.instance.m_id, mountRun, mountWave, gun, offset, pitch, fire);
+            else
+            {
+                var pkg = new ZPackage();
+                pkg.Write(mountRun);
+                pkg.Write(mountWave);
+                pkg.Write(gun);
+                pkg.Write(offset);
+                pkg.Write(pitch);
+                pkg.Write(fire);
+                ZRoutedRpc.instance.InvokeRoutedRPC(RunHost.Address, AimRpc, pkg);
+            }
+        }
+
+        private bool Reloading => Time.time < firePending || mount.IsCoolingDown();
 
         private void Render(GameCamera camera, float dt)
         {
@@ -166,17 +292,31 @@ namespace ValhallaGauntlet.Run
             if (input)
             {
                 if (ZInput.GetKeyDown(KeyCode.Alpha1, false)) Sit();
-                if (ZInput.GetKeyDown(KeyCode.Alpha2, false)) view = View.Free;
+                if (ZInput.GetKeyDown(KeyCode.Alpha2, false)) { LeaveMount(); view = View.Free; }
                 if (ZInput.GetKeyDown(KeyCode.Alpha3, false) || ZInput.GetKeyDown(KeyCode.Tab, false)) NextTarget();
-                if (view != View.Seat)
+                if (ZInput.GetKeyDown(KeyCode.Alpha4, false)) NextMount();
+                if (view != View.Seat && view != View.Waiting)
                 {
                     Vector2 mouse = ZInput.GetMouseDelta();
                     yaw += mouse.x;
                     pitch = Mathf.Clamp(pitch - mouse.y, -80f, 80f);
                 }
             }
+            if (view == View.Waiting || view == View.Ballista) CheckMount();
             Quaternion rotation = Quaternion.Euler(pitch, yaw, 0f);
-            if (view == View.Seat) position = seat;
+            if (view == View.Ballista)
+            {
+                float facing = mount.transform.eulerAngles.y;
+                float offset = Mathf.Clamp(Mathf.DeltaAngle(facing, yaw), -BallistaAim.Arc, BallistaAim.Arc);
+                yaw = facing + offset;
+                pitch = Mathf.Clamp(pitch, -BallistaAim.Tilt, BallistaAim.Tilt);
+                rotation = ArenaBallistas.Point(mount, offset, pitch);
+                position = mount.m_eye.transform.position;
+                bool fire = input && !Reloading &&
+                    (ZInput.GetKeyDown(KeyCode.Mouse0, false) || ZInput.GetKeyDown(KeyCode.Space, false));
+                SendAim(offset, fire);
+            }
+            else if (view == View.Seat || view == View.Waiting) position = seat;
             else if (view == View.Free && input)
             {
                 float Axis(KeyCode positive, KeyCode negative) =>
@@ -239,13 +379,35 @@ namespace ValhallaGauntlet.Run
                 caption.raycastTarget = false;
                 caption.supportRichText = false;
                 go.AddComponent<Outline>().effectColor = Color.black;
+                var aim = new GameObject("Aim", typeof(RectTransform));
+                var anchor = (RectTransform)aim.transform;
+                anchor.SetParent(GUIManager.CustomGUIFront.transform, false);
+                anchor.anchorMin = anchor.anchorMax = new Vector2(.5f, .5f);
+                anchor.anchoredPosition = Vector2.zero;
+                reticle = aim.AddComponent<Text>();
+                reticle.font = caption.font;
+                reticle.fontSize = 32;
+                reticle.alignment = TextAnchor.MiddleCenter;
+                reticle.raycastTarget = false;
+                reticle.text = "+";
+                aim.AddComponent<Outline>().effectColor = Color.black;
             }
             if (!caption) return;
+            if (reticle) reticle.gameObject.SetActive(view == View.Ballista);
             string mode = view == View.Free ? "Free camera" : "Gallery seat";
             if (view == View.Follow) mode = "Following " + targets.Find(t => t.Id == following).Name;
+            if (view == View.Waiting) mode = "Ballista • Waiting for the host";
+            if (view == View.Ballista && mount && mount.m_nview && mount.m_nview.IsValid() && ZNet.instance)
+            {
+                bool loading = Reloading;
+                mode = loading ? "Manual ballista • Reloading" : "Manual ballista • Ready";
+                if (reticle) reticle.color = loading ? Color.gray : Color.white;
+            }
+            if (Time.time < hintUntil) mode = aimHint;
             caption.text = "Fallen fighter — " + mode + " — back at the next break\n" +
-                "1: Seat   2: Free camera   3 / Tab: Follow next teammate\n" +
-                "Mouse: Look   WASD: Fly   Q / E: Down / Up   Shift: Faster";
+                "1: Seat   2: Free camera   3 / Tab: Follow   4: Cycle ballistas\n" +
+                (view == View.Ballista ? "Mouse: Aim   Left click / Space: Fire   1: Release to auto" :
+                    "Mouse: Look   WASD: Fly   Q / E: Down / Up   Shift: Faster");
         }
 
         [HarmonyPatch(typeof(Game), "_RequestRespawn")]

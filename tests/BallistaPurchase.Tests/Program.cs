@@ -86,23 +86,25 @@ for (int seed = 0; seed < 200; seed++)
     Check(purchases.Purchased == 0 && purchases.Reserve(0, 1, 50, 0).Slot == 0, "Next run begins with empty mounts");
 }
 
+Check(ForgeCatalog.DefaultPrice(ForgeOffer.Wolf) == 30 && ForgeCatalog.DefaultPrice(ForgeOffer.Asksvin) == 45 &&
+    ForgeCatalog.DefaultPrice(ForgeOffer.Moose) == 60 && ForgeCatalog.PersonalCompanions == 1, "One premium companion per fighter");
 // Mixed purchases share personal/team limits but do not consume ballista mounts.
 book = new ForgePurchases();
 for (int i = 0; i < 3; i++)
 {
     ForgeOffer offer = (ForgeOffer)(i + 1);
-    var pet = book.Reserve(10, i + 1, ForgeCatalog.DefaultPrice(offer), 0, offer, owner: 5);
+    var pet = book.Reserve(10, i + 1, ForgeCatalog.DefaultPrice(offer), 0, offer, owner: 5 + i);
     Check(pet.State == Status.Waiting && pet.Slot == i, "Different species share one companion pool");
     book.Complete(10, i + 1, true, 1, _ => true);
 }
-Check(book.Companions(5) == 3 && book.Ballistas == 0, "Three pets use no ballista mounts");
-Check(book.Reserve(77, 1, 15, 2, ForgeOffer.Wolf, owner: 5).State == Status.Rejected,
+Check(book.Companions(5) == 1 && book.Companions() == 3 && book.Ballistas == 0, "Three pets use no ballista mounts");
+Check(book.Reserve(77, 1, 60, 2, ForgeOffer.Moose, owner: 5).State == Status.Rejected,
     "Reconnect with a new peer ID does not reset the personal limit");
 var mount = book.Reserve(10, 4, 30, 2, owner: 5);
 Check(mount.State == Status.Waiting && mount.Slot == 0, "A full pet roster can still buy a ballista");
 book.Complete(10, 4, true, 3, _ => true);
 book.RetireCompanion(0);
-Check(book.Companions(5) == 2 && book.Ballistas == 1, "Pet death frees its slot without retiring the matching ballista slot");
+Check(book.Companions(5) == 0 && book.Companions() == 2 && book.Ballistas == 1, "Pet death frees its slot without retiring the matching ballista slot");
 var deadReceipt = book.Complete(10, 1, true, 4, _ => throw new Exception("Dead pet respawned"));
 Check(deadReceipt.State == Status.Purchased && !deadReceipt.Active, "Death preserves the paid receipt and never respawns");
 var replacement = book.Reserve(77, 2, 40, 4, ForgeOffer.Moose, owner: 5);
@@ -114,7 +116,7 @@ Check(replacement.Offer == ForgeOffer.Moose && replacement.Cost == 40 && replace
     "Reserved product and price remain frozen");
 book.Complete(77, 2, true, 5, _ => true);
 book.Complete(10, 1, true, 6, _ => throw new Exception("Old receipt replaced the new pet"));
-Check(book.Companions(5) == 3, "Old acknowledgements cannot disturb a replacement");
+Check(book.Companions(5) == 1 && book.Companions() == 3, "Old acknowledgements cannot disturb a replacement");
 Check(book.Reserve(12, 1, 15, 0, (ForgeOffer)999) == null, "Unknown product is rejected");
 book.Clear();
 Check(book.Companions() == 0 && book.Ballistas == 0, "Ending the run clears all product capacity");
@@ -171,7 +173,7 @@ for (int seed = 0; seed < 100; seed++)
             purchases.Complete(buyer, old.Request, true, now, _ => throw new Exception("Replay spawned twice"));
         Check(pets.Count <= 12 && mounts.Count <= 4 && purchases.Companions() <= 12,
             "Team limits hold with concurrent payments, retries and deaths");
-        Check(Enumerable.Range(0, 8).All(o => purchases.Companions(o) <= 3 && pets.Values.Count(p => p == o) <= 3),
+        Check(Enumerable.Range(0, 8).All(o => purchases.Companions(o) <= 1 && pets.Values.Count(p => p == o) <= 1),
             "Personal limits hold across reconnects and species");
     }
 }
@@ -187,9 +189,9 @@ Check(camp.Upgrades == 2 && camp.Ballistas == 1 && camp.Companions() == 0, "Upgr
 Check(ForgeCatalog.BoltDamage(30, 2) == 342 && ForgeCatalog.BoltDamage(int.MaxValue, 99) == 405, "Wave scaling and cap");
 camp.Reserve(5, 1, 15, 3, ForgeOffer.Wolf);
 camp.Complete(5, 1, true, 4, _ => true);
-camp.LoseCamp();
-Check(!camp.CanUpgrade && camp.Upgrades == 0 && camp.Ballistas == 0 && camp.Companions() == 0, "Lost camp frees every slot");
-camp.Complete(1, 1, true, 5, _ => throw new Exception("Lost ballista rebuilt"));
-Check(camp.Reserve(1, 2, 30, 6).Slot == 0, "Mount reusable after the raid");
+camp.Complete(1, 1, true, 5, _ => throw new Exception("Repeated payment rebuilt a mount"));
+Check(camp.Upgrades == 2 && camp.Ballistas == 1 && camp.Companions() == 1, "Receipts keep every active purchase");
+camp.Clear();
+Check(camp.Upgrades == 0 && camp.Ballistas == 0 && camp.Companions() == 0, "Run end resets the shop");
 
 Console.WriteLine($"PASS: {checks} forge purchase checks (ballistas and companions).");

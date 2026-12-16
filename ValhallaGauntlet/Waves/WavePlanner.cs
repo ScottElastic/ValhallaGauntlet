@@ -65,8 +65,8 @@ namespace ValhallaGauntlet.Waves
         public float SizeMultiplier = 1f;
 
         public float StarChancePerWave = 0.04f;
-        /// <summary>The star chance stops climbing here (0.6: 36% of monsters at two stars, before the budget).</summary>
-        public float MaxStarChance = 0.6f;
+        /// <summary>Late ceiling per star roll, before elite bonuses and budget constraints.</summary>
+        public float MaxStarChance = 0.85f;
         public int MaxLevel = 3;
         public float LevelCostFactor = 0.75f;
 
@@ -113,11 +113,11 @@ namespace ValhallaGauntlet.Waves
 
         /// <summary>The random trait chance climbs this much each wave after <see cref="FirstTraitWave"/>, up to <see cref="MaxTraitChance"/>.</summary>
         public float TraitChancePerWave = 0.02f;
-        public float MaxTraitChance = 0.6f;
+        public float MaxTraitChance = 0.9f;
 
         /// <summary>From this wave, a monster with a random trait has <see cref="SecondTraitChance"/> of a second one.</summary>
         public int SecondTraitWave = 10;
-        public float SecondTraitChance = 0.25f;
+        public float SecondTraitChance = 0.5f;
 
         public MonsterTrait ForcedTraits;
 
@@ -151,6 +151,13 @@ namespace ValhallaGauntlet.Waves
         {
             float budget = s.BaseBudget * (float)Math.Pow(s.BudgetGrowth, Math.Max(0, wave - 1));
             budget *= 1f + s.PerExtraPlayer * Math.Max(0, players - 1);
+            // Extra star rolls consume budget. Offset most of that cost, without adding
+            // bodies when stars are disabled or the host keeps the old 60% ceiling.
+            if (s.MaxLevel > 1)
+            {
+                float extra = StarChanceFor(wave, WaveKind.Normal, s) - .60f;
+                budget *= 1f + .8f * Math.Max(0f, extra);
+            }
             if (IsEliteKind(kind)) budget *= s.EliteBudgetMultiplier;
             return budget * Math.Max(0.1f, s.SizeMultiplier);
         }
@@ -159,9 +166,24 @@ namespace ValhallaGauntlet.Waves
         public static int SpawnCap(WaveSettings s) =>
             Math.Max(1, (int)Math.Round(Math.Max(1, s.MaxSpawnsPerWave) * Math.Max(0.1f, s.SizeMultiplier)));
 
+        // Preserve the old odds through wave 20. The configurable ceilings open up
+        // gradually, so extra stars and extra traits don't all arrive on one wave.
+        public static float LateRamp(int wave) => Math.Min(1f, Math.Max(0, wave - 20) / 10f);
+        public static float LateCeiling(int wave, float original, float maximum) =>
+            maximum <= original ? maximum : original + (maximum - original) * LateRamp(wave);
+
+        public static float DoubleChance(int wave, float chance, bool environment)
+        {
+            if (chance <= 0f || chance >= 1f) return chance;
+            float extra = (environment ? .5f : 0f) + .25f * LateRamp(wave);
+            return chance + (1f - chance) * extra;
+        }
+
+        public static float HordeWeight(int wave) => 1f + 1.5f * LateRamp(wave);
+
         public static float StarChanceFor(int wave, WaveKind kind, WaveSettings s)
         {
-            float chance = Math.Min(s.MaxStarChance, s.StarChancePerWave * wave);
+            float chance = Math.Min(LateCeiling(wave, .60f, s.MaxStarChance), s.StarChancePerWave * wave);
             if (IsEliteKind(kind)) chance = Math.Min(0.95f, chance + s.EliteStarBonus);
             return Math.Max(0f, chance);
         }

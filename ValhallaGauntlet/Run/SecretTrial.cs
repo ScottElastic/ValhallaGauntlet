@@ -2,16 +2,15 @@ using System;
 
 namespace ValhallaGauntlet.Run
 {
-    internal enum TrialResult { Playing, Won, Lost, Cancelled }
+    internal enum TrialResult { Playing, Won, Lost, Wiped, Cancelled }
 
     /// <summary>One optional fight, never a numbered wave. Only the run leader mutates this.</summary>
     internal sealed class SecretTrial
     {
         public const int Barrels = 6;
         public const int HitsPerBarrel = 5;
-        public const int CoinLoss = 5;
         public const int HoldSeconds = 25;
-        public const int RelayStops = 3;
+        public const int RelayStops = 6;
         public const float HoldRadius = 3f, RelayRadius = 2f;
         public static bool Opens(int beatenWave, bool cleared) => cleared && beatenWave is 5 or 10 or 15 or 20 or 25;
         public static string Name(int wave) => wave switch
@@ -19,22 +18,17 @@ namespace ValhallaGauntlet.Run
             5 => "The Boar Pit", 10 => "The Black Mire", 15 => "Camp Raid",
             20 => "Blood Oath", 25 => "The Last Light", _ => ""
         };
-        public static int Reward(int wave) => Opens(wave, true) ? wave + 5 : 0;
+        public static int Reward(int wave) => Opens(wave, true) ? 10 : 0;
         public static string Goal(int wave) => wave switch
         {
             5 => "Survive the stampede",
             10 => "Kill the leeches. Tar slows you down",
             15 => "Keep at least one barrel standing",
             20 => "Hold the platform for 25 seconds in total",
-            25 => "Light three braziers in order and return to the center",
+            25 => "Light all six circles in order and return to the center",
             _ => ""
         };
-        public static string Risk(int wave) => wave switch
-        {
-            15 => "Wipe or lose every barrel: lose all run coins, companions and ballistas",
-            20 or 25 => "Wipe or time out: lose up to 5 coins each",
-            _ => "Wipe: lose up to 5 coins each"
-        };
+        public const string Risk = "Fail the objective and lose all run coins. A party wipe ends the run.";
 
         public readonly int Wave, Total, Group;
         public bool Timed => Wave is 20 or 25;
@@ -47,12 +41,15 @@ namespace ValhallaGauntlet.Run
         public int Display => Raid ? Supplies : Wave == 20 ? (Occupied ? 1 : 0) : Lit;
         private bool Complete => Wave == 20 ? Held >= HoldSeconds : Lit > RelayStops;
 
-        // The leader scores the same mark that clients render. Stop three is the return home.
+        // The leader scores the same mark that clients render. After the six outer rings, the center is the finish.
         public static (float X, float Z) Mark(int wave, int step) => wave != 25 ? (0, 0) : step switch
         {
             0 => (-8, -6),
             1 => (8, -6),
             2 => (0, 9),
+            3 => (-9, 4),
+            4 => (0, -9),
+            5 => (9, 4),
             _ => (0, 0)
         };
 
@@ -145,7 +142,8 @@ namespace ValhallaGauntlet.Run
 
         public TrialResult Result(int standing, int live)
         {
-            if (standing == 0 || (Raid && Remaining == 0)) return TrialResult.Lost;
+            if (standing <= 0) return TrialResult.Wiped;
+            if (Raid && Remaining == 0) return TrialResult.Lost;
             if (Timed) return Complete ? TrialResult.Won : Elapsed >= Limit ? TrialResult.Lost : TrialResult.Playing;
             return Left == 0 && live == 0 ? TrialResult.Won : TrialResult.Playing;
         }

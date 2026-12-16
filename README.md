@@ -4,9 +4,9 @@ An open-source Valheim mod: an arena survival mode. Players fight wave after wav
 in a walled octagon, sometimes chained together and sometimes under random curses (drunk, on
 ice...), restocking gear and food and getting Rested in the armory between waves.
 
-**1.5.1 · Secret Portals** — [Download on Thunderstore](https://thunderstore.io/c/valheim/p/scoot_the_hero/ValhallaGauntlet/) · [Player guide](docs/player-guide.md)
+**1.6.0 · Co-op balance** — [Download on Thunderstore](https://thunderstore.io/c/valheim/p/scoot_the_hero/ValhallaGauntlet/) · [Player guide](docs/player-guide.md)
 
-After waves 5, 10, 15, 20 and 25, the party can step through a portal for a bonus challenge. Win extra coins and a perk pick, or skip the risk and ring the ready bell.
+After waves 5, 10, 15, 20 and 25, the party can step through a portal for a bonus challenge. Each win gives everyone 10 coins and a perk pick. A failed objective costs all run coins. A full party wipe ends the run. Ring the ready bell to skip the portal.
 
 Features include support for up to ten players on a player-hosted world or a dedicated server, waves, bosses, warrior, archer and mage paths with their own gear and perks, bots, a wardrobe and obliterator for each player,
 repair stations, gear and skills put aside for the run, death rules, harpooned waves whose chains
@@ -88,7 +88,7 @@ ValhallaGauntlet/              the BepInEx plugin
     Hazards.cs                 traps and lava hurt players as much as they say, armor or not
     PerchGuard.cs              every game's own player: no standing up high during a wave (pricks and pushes them down)
     Polymorph.cs               the Polymorph curse on every game: draws fighters as a neck, chicken or boar on the shared clock, no attacking or blocking meanwhile
-    FallenGallery.cs           every game's side of the gallery: holds the respawn, the overlook, free and follow cameras
+    FallenGallery.cs           every game's side of the gallery: holds respawn, controls the overlook, free and follow cameras, and lets fallen fighters direct a purchased ballista
     GalleryLease.cs            the host's short, ordered permission to watch; pure, no Unity
     GoldenFuling.cs            the coin runner: fleeing AI, gold appearance and network tags
     GauntletSounds.cs          generated horns, bell and treasure effects, biome and boss music
@@ -106,7 +106,8 @@ ValhallaGauntlet/              the BepInEx plugin
     ForgeCatalog.cs            offers, names, defaults and creature prefabs
     ArmoryCatalog.cs           each path's gear, the mages' staves, spoils, arrows, food and meads per biome tier
     RunCoins.cs                coins: paid by the host to each player's game, and upgrades priced in coins at the armory's stations during a run
-    StaffClones.cs             the arena's own fire, frost and poison staves: weaker copies of the Mistlands' that gain a star each biome
+    StaffClones.cs             registers the arena's upgradeable mage staves
+    RockSlinger.cs             the Meadows mage's stone projectile, blunt damage, staff appearance and icon
     ArmoryStock.cs             puts it in each player's wardrobe (gear, arrows, eitr food, an even share of spoils), on the table and in the Bukeperry barrel; names the lockers
   Bots/
     BotPrefab.cs               the bot Viking: a Player clone with Humanoid + MonsterAI instead of Player

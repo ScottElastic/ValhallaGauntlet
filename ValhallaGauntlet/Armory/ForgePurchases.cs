@@ -34,16 +34,6 @@ namespace ValhallaGauntlet.Armory
         public bool CanUpgrade => orders.Values.Any(o => o.Offer == ForgeOffer.Ballista && o.Active) &&
             orders.Values.Count(o => o.Offer == ForgeOffer.BallistaUpgrade && InUse(o)) < ForgeCatalog.MaxBallistaUpgrades;
 
-        // Keep terminal receipts. Replayed payments must never rebuild a lost defense.
-        public void LoseCamp()
-        {
-            foreach (Order o in orders.Values)
-            {
-                o.Active = false;
-                if (o.State == Status.Waiting) o.State = Status.Rejected;
-            }
-        }
-
         public void Clear() => orders.Clear();
         public void Expire(double now)
         {
@@ -52,7 +42,7 @@ namespace ValhallaGauntlet.Armory
         }
 
         public Order Reserve(long buyer, int request, int cost, double now, ForgeOffer offer = ForgeOffer.Ballista,
-            long owner = -1, int teamLimit = ForgeCatalog.TeamCompanions, int personalLimit = ForgeCatalog.PersonalCompanions)
+            long owner = -1, int teamLimit = ForgeCatalog.TeamCompanions)
         {
             Expire(now);
             Order existing = Find(buyer, request);
@@ -68,7 +58,7 @@ namespace ValhallaGauntlet.Armory
                 var busy = new HashSet<int>(orders.Values.Where(o => InUse(o) && !ForgeCatalog.Upgrade(o.Offer) &&
                     ForgeCatalog.Companion(o.Offer) == companion).Select(o => o.Slot));
                 slot = Enumerable.Range(0, capacity).Where(i => !busy.Contains(i)).DefaultIfEmpty(-1).First();
-                if (busy.Count >= capacity || (companion && Companions(owner) >= personalLimit)) slot = -1;
+                if (busy.Count >= capacity || (companion && Companions(owner) >= ForgeCatalog.PersonalCompanions)) slot = -1;
             }
             if (orders.Values.Any(o => o.Owner == owner && o.State == Status.Waiting)) slot = -1;
             var order = new Order

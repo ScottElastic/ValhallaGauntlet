@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.6.0 (Co-op balance)
+
+- Install on all peers. After ending a run, empty arena containers and use `arena rebuild` once. This fits a double gate with outer hinges, turns wardrobes toward the aisle and repairs the terrain while keeping records.
+- Every portal now pays 10 coins and one perk pick per fighter. A missed objective costs all run coins. A full party wipe ends the run. Camp Raid no longer confiscates companions, ballistas or upgrades.
+- The Last Light now gives you 30 seconds to light six circles and return to the center.
+- Halved Valkyrie flight to 10–12.5 seconds. Reduced rank bonuses for Einherjar, Huginn's Mark, Loki's Ambush and Surtr's Ring. The other twelve ultimates retain their starting strength throughout the run.
+- Guard the arena floor and structures against combat damage. Prevent thrown Gammeltroll logs from leaving wood on impact.
+- Fallen fighters can press 4 to take a free ballista, aim with the mouse and fire with left-click or Space. Each mount seats one fighter. Leaving restores automatic targeting.
+- Each fighter can buy one companion at a time. Wolves cost 30, asksvin 45 and moose 60. Companion stars still cost 10.
+- Added lox armor for Plains archers, Deep North oatmeal and the Thunder Blood lightning staff. Early mages roll fire or frost.
+- Meadows mages also get the Rock Slinger. It casts a single stone for 8 eitr and deals 40 base blunt damage. Each Galdr table upgrade adds 14 blunt damage.
+- Added First Blood, Last Stand and Thunderhead. Rebalanced perk rarities and limited Bloodthirst to two ranks. Undying clears harmful effects and saves you once per wave.
+- Mirror moves nameplates with their characters. Fast keeps its speed boost without dust or afterimages.
+- Waves 21–30 ramp up stars, random traits and horde curses. Environmental curses more often bring a second curse.
+
 ## 1.5.1 (Forge Signs)
 
 - Both forges have overhead signs. Look at them for repair, upgrade and shop controls.

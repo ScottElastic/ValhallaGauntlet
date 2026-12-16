@@ -315,7 +315,7 @@ namespace ValhallaGauntlet.Run
             string perk = GauntletConfig.Perks.Value ? " + 1 perk pick" : "";
             string goal = SecretTrial.Goal(wave);
             return ArenaProps.Localize($"<color=orange>{SecretTrial.Name(wave)}</color> · {SecretTrial.Reward(wave)} coins{perk}\n" +
-                goal + "\n" + SecretTrial.Risk(wave) + $"\n{ArenaProps.Key(false)} {action} · Everyone must join");
+                goal + "\n" + SecretTrial.Risk + $"\n{ArenaProps.Key(false)} {action} · Everyone must join");
         }
         public bool Interact(Humanoid user, bool hold, bool alt)
         {

@@ -59,7 +59,7 @@ namespace ValhallaGauntlet.Arena
                 return;
             }
             if (!AddOffers(lines, ForgeShop.Price, ArenaProps.Key(true))) return;
-            lines.Add(Small($"Companion limits · {GauntletConfig.PersonalCompanions.Value} per player · {GauntletConfig.TeamCompanions.Value} per team"));
+            lines.Add(Small($"Companion limits · {ForgeCatalog.PersonalCompanions} per player · {GauntletConfig.TeamCompanions.Value} per team"));
             if (GauntletConfig.CompanionGrowth.Value > 0f)
                 lines.Add(Small($"Each biome past a companion's home multiplies its health and damage by {1f + GauntletConfig.CompanionGrowth.Value:0.##}."));
         }
@@ -80,7 +80,7 @@ namespace ValhallaGauntlet.Arena
                 {
                     ForgeOffer.Ballista => $"Unlimited bolts. {ForgeCatalog.Mounts} shared mounts.",
                     ForgeOffer.BallistaUpgrade => ForgeCatalog.Description(offer),
-                    ForgeOffer.Star => $"Upgrade your companion with the fewest stars, up to {ForgeCatalog.MaxStars}. Each adds 100% base health and 50% base damage.",
+                    ForgeOffer.Star => $"Upgrade your companion, up to {ForgeCatalog.MaxStars}. Each adds 100% base health and 50% base damage.",
                     _ => $"Available from {ForgeCatalog.FirstBiome(offer)} onward."
                 };
                 lines.Add(Small($"<color=orange>{ForgeCatalog.Name(offer)}</color> · {price} coins · {what}"));

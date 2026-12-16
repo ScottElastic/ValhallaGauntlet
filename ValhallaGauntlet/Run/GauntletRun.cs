@@ -103,6 +103,7 @@ namespace ValhallaGauntlet.Run
             public bool InFight;
             public bool WasAlive;
             public int GalleryWave;
+            public float MountRenewed, NextAim;
             public Vector3 Position;
 
             /// <summary>A player's character while it's alive.</summary>
@@ -342,6 +343,7 @@ namespace ValhallaGauntlet.Run
             lastDeathTime = float.NegativeInfinity;
             maintenanceTimer = 0f;
 
+            foreach (Fighter seated in fighters) ReleaseMount(seated);
             fighters.Clear();
             foreach (GauntletPlayer p in joining)
             {
@@ -392,7 +394,7 @@ namespace ValhallaGauntlet.Run
             ArmoryStock.SetOwners(site, fighters.ToDictionary(f => f.Station, f => f.Name));
             int stale = ArmoryStock.RemoveLeftovers(site, runItems: true);
             if (stale > 0) Jotunn.Logger.LogInfo($"Cleared {stale} item(s) and tombstone(s) an earlier run left behind.");
-            ArenaGate.Set(site.FindGate(), open: true, locked: false);
+            site.SetGate(open: true, locked: false);
             TakeIntoRun();
             ArmoryCatalog.BossMead bossMead = Restock(spoils: false);
             SendToArmory();
@@ -646,7 +648,7 @@ namespace ValhallaGauntlet.Run
             {
                 $"Curses: {GauntletCurses.Names()}.",
                 $"From wave {GauntletConfig.FirstCursedWave.Value}, a wave is cursed {GauntletConfig.CurseChance.Value:0%} of the time, " +
-                $"and a cursed wave has a second curse {GauntletConfig.DoubleCurseChance.Value:0%} of the time ('8 - Curses' in the config).",
+                $"with {GauntletConfig.DoubleCurseChance.Value:0%} base chance of a second curse, higher for environmental curses and after wave 20 ('8 - Curses' in the config).",
                 $"Apart from the curses, from wave {GauntletConfig.FirstHarpoonedWave.Value} a wave is harpooned (fighters chained together in pairs) " +
                 $"{GauntletConfig.HarpoonedChance.Value:0%} of the time ('7 - Harpooned'). 'arena chain' harpoons the next wave.",
             };
@@ -893,6 +895,7 @@ namespace ValhallaGauntlet.Run
                 if (!IsActive) return;
                 if (Phase == RunPhase.Trial) MaintainTrial();
                 else Maintain();
+                if (!IsActive) return;
                 MaintainPerks();
                 if (Chained) MaintainChains();
                 if (activeCurses.Count > 0 && !Unbound) MaintainCurses();
@@ -962,7 +965,7 @@ namespace ValhallaGauntlet.Run
         {
             ClosePortal();
             ResolveCurseVote();
-            ArenaGate.Set(site.FindGate(), open: false, locked: true);
+            site.SetGate(open: false, locked: true);
             GauntletSounds.Broadcast(GauntletSound.WarHorn, site.Center);
             SendOutOfArmory();
             RollFuling();
@@ -1074,7 +1077,7 @@ namespace ValhallaGauntlet.Run
             if (ChallengeCoins() <= 0 && ChallengePicks() <= 0) return;
             List<Curse> pool = GauntletCurses.All.Where(OfferStillValid).ToList();
             if (pool.Count == 0) return;
-            offeredCurse = pool[rng.Next(pool.Count)];
+            offeredCurse = PickCurse(pool);
             curseBallot.Begin(++ballotSequence, CurseVoters());
         }
 
@@ -1539,7 +1542,8 @@ namespace ValhallaGauntlet.Run
             if (dice && Wave >= GauntletConfig.FirstCursedWave.Value && rng.NextDouble() < GauntletConfig.CurseChance.Value)
             {
                 AddRandomCurse();
-                if (rng.NextDouble() < GauntletConfig.DoubleCurseChance.Value) AddRandomCurse();
+                if (nextCurses.Count > 0 && rng.NextDouble() < WavePlanner.DoubleChance(Wave,
+                    GauntletConfig.DoubleCurseChance.Value, GauntletCurses.Kind(nextCurses[0]) == 0)) AddRandomCurse();
             }
 
             foreach (Curse curse in forcedCurses)
@@ -1559,10 +1563,23 @@ namespace ValhallaGauntlet.Run
             forcedCurses.Clear();
         }
 
+        private Curse PickCurse(List<Curse> pool)
+        {
+            float weight = WavePlanner.HordeWeight(Wave);
+            if (weight == 1f) return pool[rng.Next(pool.Count)];
+            double roll = rng.NextDouble() * (pool.Count + (weight - 1f) * pool.Count(GauntletCurses.OnHorde));
+            foreach (Curse curse in pool)
+            {
+                roll -= GauntletCurses.OnHorde(curse) ? weight : 1f;
+                if (roll < 0) return curse;
+            }
+            return pool[pool.Count - 1];
+        }
+
         private void AddRandomCurse()
         {
             List<Curse> pool = GauntletCurses.All.Where(c => !nextCurses.Contains(c) && CanCurse(c, out _)).ToList();
-            if (pool.Count > 0) nextCurses.Add(pool[rng.Next(pool.Count)]);
+            if (pool.Count > 0) nextCurses.Add(PickCurse(pool));
         }
 
         /// <summary>
@@ -1903,7 +1920,7 @@ namespace ValhallaGauntlet.Run
             challengeTaken = waveHarpooned = false;
             Wave++;
             LiftCurses();
-            ArenaGate.Set(site.FindGate(), open: true, locked: false);
+            site.SetGate(open: true, locked: false);
             ArmoryCatalog.BossMead bossMead = Restock(spoils: true);
             string challenge = beaten ? PayCurseReward(Wave - 1) : "";
             curseReward = 0;
@@ -1963,6 +1980,7 @@ namespace ValhallaGauntlet.Run
                 if (element.HasValue && !f.IsBot)
                 {
                     GauntletPlayers.Message(new GauntletPlayer { PeerId = f.PeerId, Name = f.Name }, MessageHud.MessageType.Center,
+                        tier == 0 ? $"Your wardrobe holds a Rock Slinger and a {element.Value.ToString().ToLowerInvariant()} staff." :
                         $"The armory has a {element.Value.ToString().ToLowerInvariant()} staff for you this biome.");
                 }
             }
@@ -2083,6 +2101,7 @@ namespace ValhallaGauntlet.Run
                 if (!found)
                 {
                     ready.Remove(f);
+                    ReleaseMount(f);
                     if (f.InFight) Announce($"{f.Name} has left.");
                     f.InFight = false;
                     f.WasAlive = false;
@@ -2428,7 +2447,7 @@ namespace ValhallaGauntlet.Run
             foreach (Fighter bot in fighters.Where(f => f.IsBot)) GauntletBot.Despawn(bot.Body);
             if (site != null)
             {
-                ArenaGate.Set(site.FindGate(), open: true, locked: false);
+                site.SetGate(open: true, locked: false);
                 ArmoryStock.ClearStations(site);
                 ArmoryStock.ClearChests(site);
                 int left = ArmoryStock.RemoveLeftovers(site, runItems: true);
@@ -2619,6 +2638,7 @@ namespace ValhallaGauntlet.Run
             allies.Clear();
             charmed.Clear();
             ClearUltimates();
+            foreach (Fighter seated in fighters) ReleaseMount(seated);
             fighters.Clear();
             openPens.Clear();
             ready.Clear();

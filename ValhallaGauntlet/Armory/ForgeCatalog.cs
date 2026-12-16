@@ -9,7 +9,7 @@ namespace ValhallaGauntlet.Armory
     {
         public const int Mounts = 4;
         public const int TeamCompanions = 12;
-        public const int PersonalCompanions = 3;
+        public const int PersonalCompanions = 1;
 
         /// <summary>The most stars a companion can have, as in the game (see <see cref="Description"/>).</summary>
         public const int MaxStars = 2;
@@ -40,14 +40,14 @@ namespace ValhallaGauntlet.Armory
         };
         public static int DefaultPrice(ForgeOffer offer) => offer switch
         {
-            ForgeOffer.Ballista => 30, ForgeOffer.Wolf => 15, ForgeOffer.Asksvin => 25, ForgeOffer.Moose => 40,
+            ForgeOffer.Ballista => 30, ForgeOffer.Wolf => 30, ForgeOffer.Asksvin => 45, ForgeOffer.Moose => 60,
             ForgeOffer.Star => 10, ForgeOffer.BallistaUpgrade => 20, _ => 0
         };
         public static string Description(ForgeOffer offer) => offer switch
         {
             ForgeOffer.BallistaUpgrade => "All current and future ballistas gain 25% of base damage per rank. Two team ranks.",
             ForgeOffer.Ballista => "Unbreakable wall defense. Unlimited ammo for this run.",
-            ForgeOffer.Star => $"One more star for your companion with the fewest, up to {MaxStars}: each adds its own health again and half its damage.",
+            ForgeOffer.Star => $"One more star for your companion, up to {MaxStars}: each adds its own health again and half its damage.",
             _ => $"Tamed ally, sold from {FirstBiome(offer)} on. Joins each wave, comes back each break if killed, grows stronger past {HomeBiome(offer)}.",
         };
 

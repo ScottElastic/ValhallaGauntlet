@@ -29,9 +29,9 @@ namespace ValhallaGauntlet.Armory
 
         public static void RegisterRpc()
         {
-            ZRoutedRpc.instance.Register<int, bool>(LossRpc, (sender, run, raid) =>
+            ZRoutedRpc.instance.Register<int>(LossRpc, (sender, run) =>
             {
-                if (RunSnapshot.FromHost(sender)) Lose(run, raid);
+                if (RunSnapshot.FromHost(sender)) Lose(run);
             });
             ZRoutedRpc.instance.Register<int, string>(CoinsRpc, (sender, amount, why) =>
             {
@@ -39,27 +39,29 @@ namespace ValhallaGauntlet.Armory
             });
         }
 
-        internal static void Forfeit(GauntletPlayer player, int run, bool raid)
+        internal static void Forfeit(GauntletPlayer player, int run)
         {
-            if (player.IsLocal) Lose(run, raid);
-            else ZRoutedRpc.instance?.InvokeRoutedRPC(player.PeerId, LossRpc, run, raid);
+            if (player.IsLocal) Lose(run);
+            else ZRoutedRpc.instance?.InvokeRoutedRPC(player.PeerId, LossRpc, run);
         }
 
-        private static void Lose(int run, bool raid)
+        private static void Lose(int run)
         {
             if (run == 0 || RunSnapshot.ActiveRun != run || !RunSnapshot.GearPutAside) return;
-            int limit = raid ? int.MaxValue : SecretTrial.CoinLoss;
-            int held = System.Math.Min(limit, owed);
-            owed -= held;
-            if (Player.m_localPlayer) Take(Player.m_localPlayer.GetInventory(), limit - held);
+            owed = 0;
+            if (Player.m_localPlayer) TakeAll(Player.m_localPlayer.GetInventory());
         }
 
-        private static void Take(Inventory inventory, int limit)
+        private static void TakeAll(Inventory inventory)
         {
             var coin = ArmoryStock.MakeItem(CoinPrefab, 1);
-            if (coin == null || inventory == null) return;
-            int count = System.Math.Min(limit, inventory.CountItems(coin.m_shared.m_name));
-            if (count > 0) inventory.RemoveItem(coin.m_shared.m_name, count);
+            if (coin != null && inventory != null) RemoveCoins(inventory, coin.m_shared.m_name);
+        }
+
+        private static void RemoveCoins(Inventory inventory, string name)
+        {
+            int count = inventory.CountItems(name);
+            if (count > 0) inventory.RemoveItem(name, count);
         }
 
         // The arena lockers are emptied on entry. Other containers need this run's tombstone tag.
@@ -78,7 +80,7 @@ namespace ValhallaGauntlet.Armory
                 Container stash = view.GetComponentInChildren<Container>();
                 if (!stash || !stash.m_nview || !stash.m_nview.IsValid()) continue;
                 if (!stash.m_nview.IsOwner()) stash.m_nview.ClaimOwnership();
-                Take(stash.GetInventory(), int.MaxValue);
+                TakeAll(stash.GetInventory());
             }
         }
 

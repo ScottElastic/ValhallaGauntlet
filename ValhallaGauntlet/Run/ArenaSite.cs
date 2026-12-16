@@ -112,18 +112,16 @@ namespace ValhallaGauntlet.Run
         public ZNetView FindObliterator(Dictionary<string, ZNetView> roles, int station) =>
             roles.TryGetValue($"{ArenaLayout.RoleObliterator}:{station}", out ZNetView v) && v ? v : null;
 
-        /// <summary>The armory gate, if it's loaded.</summary>
-        public Door FindGate()
+        /// <summary>Operate both leaves, including the single gate on older sites.</summary>
+        public void SetGate(bool open, bool locked)
         {
             Vector3 gate = ToWorld(Layout.GateFront);
             foreach (ZNetView nview in ArenaBuilder.Within(gate, 6f))
             {
                 if (!ArenaPieces.IsArena(nview)) continue;
                 Door door = nview.GetComponent<Door>();
-                if (door) return door;
+                if (door) ArenaGate.Set(door, open, locked);
             }
-
-            return null;
         }
 
         private ZNetView Find(string role)

@@ -5,7 +5,7 @@ after wave of monsters pours through the gates. Some waves chain you all togethe
 cursed: drunk, on ice, swapping places. Between waves, the armory restocks with better gear,
 three dining tables fill with food and meads, and the break room gets you Rested.
 
-**Version 1.5.1.** You can build the arena and run the gauntlet, for up to
+**Version 1.6.0.** You can build the arena and run the gauntlet, for up to
 ten players: waves, bosses, an armory that restocks gear, staves and food into each player's own
 wardrobe, an obliterator each for what you don't want, stations to repair
 your gear, a break room to rest in, a portal to it from wherever you like, bots to fill out your
@@ -20,6 +20,10 @@ every skill starts at 25 and grows with each wave, and you get it all back when 
 Made for co-op: host the world from your own game and friends join it, or play on a dedicated
 server (see [Dedicated servers](#dedicated-servers)).
 
+**Upgrading an existing arena to 1.6.0**
+
+End any active run and empty the arena containers first. Have the host or admin stand near the arena and enter `arena rebuild` once. This replaces the pieces, levels and paves the ground again, keeps arena records and fits the double gate with outer hinges and turns wardrobes toward the aisle. All players and the dedicated server need the new version.
+
 ## Quick start with friends
 
 1. Everyone installs Valhalla Gauntlet in a fresh r2modman or Thunderstore Mod Manager profile.
@@ -29,7 +33,7 @@ server (see [Dedicated servers](#dedicated-servers)).
 3. The host finds open ground away from the world spawn and types `arena build` in F5.
    For an existing arena, use `arena rebuild` once between runs to add the three food tables
    and Buke Bucket sign, and the signs that explain the workbench, forge, black forge and Galdr table.
-   Everyone needs the same 1.5.x version.
+   Everyone needs the same 1.6.x version.
 4. Gather everyone in the arena or armory, then press E at the rune stone to start.
    Choose your path in the panel that opens (or press P), take your gear and food during the
    break, and ring the ready bell when you're ready.
@@ -64,7 +68,7 @@ console (F5) and type `arena build`. You get:
 - A flat, paved stone octagon about 58 m across, with 12 m walls, marble columns with points on
   top and low walls for cover, and a brazier in every corner.
 - Four walled pens on the diagonals, where the waves come from.
-- The armory behind an iron gate, 24 m wide: three long dining tables, a locker for each of up to
+- The armory behind a double iron gate, 24 m wide: three long dining tables, a locker for each of up to
   ten players along its side walls (a wardrobe and an obliterator, with the player's name on
   them during a run), a barrel of Bukeperries, and a workbench, forge, black forge and galdr
   table for repairs. Look at the signs above each station for controls and prices.
@@ -137,13 +141,18 @@ Press **E** there to join. Everyone in the run must agree and stay near the port
 or walk away to withdraw while waiting for friends. Ignore it or ring the bell to carry on as usual.
 Skipping a wave earns no portal. Trials require `PutGearAside` so your own gold stays safe.
 
-| After | Trial on Normal, solo | Win, per player | Loss |
-| --- | --- | --- | --- |
-| 5 | **The Boar Pit** brings 24 boars in three packs, eight each at zero, one and two stars. | 10 coins and 1 perk pick | A wipe costs each player up to 5 carried coins. |
-| 10 | **The Black Mire** slows you in tar. Kill three packs of four leeches, half with one star and half with two. | 15 coins and 1 perk pick | A wipe costs each player up to 5 carried coins. |
-| 15 | **Camp Raid** brings eight Dvergr in two groups. Defend six barrels, five hits each. | 20 coins and 1 perk pick | A wipe or losing all six barrels costs all run coins, bought companions, ballistas and bolt upgrades. |
-| 20 | **Blood Oath** gives you 60 seconds to hold the platform for a total of 25 seconds. Fuling berserkers and trolls try to knock you off. | 25 coins and 1 perk pick | A wipe or timeout costs each player up to 5 carried coins. |
-| 25 | **The Last Light** gives you 30 seconds to light three braziers in order and reach the center while wolves and fenrings chase you. | 30 coins and 1 perk pick | A wipe or timeout costs each player up to 5 carried coins. |
+**All five portals have the same stakes.** A win gives everyone **10 coins and one perk pick**.
+Losing every barrel or running out of time costs the team **all current run coins**, including
+coins stashed in the arena. You keep your equipment, companions, ballistas and upgrades.
+**A full party wipe ends the run**, including a solo death. You can enter with zero coins.
+
+| After wave | Trial on Normal, solo |
+| --- | --- |
+| 5 | **The Boar Pit** brings 24 boars in three packs, eight each at zero, one and two stars. |
+| 10 | **The Black Mire** slows you in tar. Kill three packs of four leeches, half with one star and half with two. |
+| 15 | **Camp Raid** brings eight Dvergr in two groups. Defend six barrels, five hits each. |
+| 20 | **Blood Oath** gives you 60 seconds to hold the platform for a total of 25 seconds. Fuling berserkers and trolls try to knock you off. |
+| 25 | **The Last Light** gives you 30 seconds to light six circles in order and reach the center while wolves and fenrings chase you. |
 
 Fight by torchlight in a smaller stone vault. More players and higher difficulty bring more foes.
 In the raid, rush a Dvergr to draw its attention or intercept shots. A red glow means a barrel
@@ -151,14 +160,14 @@ has two hits or fewer left. Kill every raider with at least one barrel left to w
 
 In Blood Oath, one Viking on the platform lights it. Stepping off pauses the count.
 Take turns or defend the holder. In The Last Light, run through the turquoise ring.
-Each lit brazier turns orange. Any teammate can take the next one. After the third,
+Each lit brazier turns orange. Any teammate can take the next one. After the sixth,
 touch the center ring to win. Neither timed room requires killing the entire horde.
 
 Only human fighters enter. Bots, forge animals and wall defenses stay upstairs. Save ultimates
 for the numbered waves. A knockout sends you back to the armory with your gear. If a teammate
-wins, you share the reward. A loss still lets you continue. The same break resumes with at least
+wins, you share the reward. If anyone survives, the same break resumes with at least
 30 seconds left and the same gear, traps and curse vote. Each portal opens just once.
-Perk rewards require perks to be enabled. No arena rebuild is needed.
+Perk rewards require perks to be enabled.
 
 ### Wave variants
 
@@ -188,11 +197,14 @@ perks and music follow the normal biome progression. The HUD and break announcem
 coming Ragnarök; its starting announcement and `arena plan 10` list the actual biome mixture.
 Use `2 - Waves / RagnarokEvery` to change the interval (0 disables it), and `RagnarokBiomes`
 to choose between two and eight biomes. If the budget or cap cannot fit two biomes, the planner
-falls back to an ordinary wave. No arena rebuild is needed.
+falls back to an ordinary wave.
 
 **Monster traits.** From wave 4, each non-boss wave monster has a chance of a random trait: 20%
-on wave 4, climbing 2% a wave (30% by wave 9, 50% by wave 19) to 60%. From wave 10, a monster
-that gets one has a 25% chance of a second, different one. The traits appear beside its name,
+on wave 4, climbing two percentage points a wave through wave 20. From wave 10, a monster
+that gets one has a 25% chance of a second, different one. Over waves 21–30, these chances
+climb to 90% and 50%. The base roll for each star rises from 60% to 85% over the same period.
+The planner adds up to 20% to the budget to cover the extra stars. The spawn cap stays the same.
+The traits appear beside the monster's name,
 and the wave announcement lists how many have each trait:
 
 | Trait | Effect |
@@ -226,7 +238,7 @@ when the wave ends. Players outside the run are unaffected by bursts.
 second trait. Horde curses work even with random traits off or before that wave.
 Their five switches in `9 - Curse list` control random curse/vote eligibility as usual.
 `arena plan` shows sample trait tags, including guaranteed traits already set for the current
-intermission. No arena rebuild is needed.
+intermission.
 
 Some monsters bring company: the Elder raises roots, and a Gjall spits out ticks. They fight
 for the wave, but they aren't counted: not in the monsters left, and not as kills. The wave is
@@ -272,9 +284,9 @@ one for the whole run (P brings the panel back, or type `arena path warrior|arch
 bell waits until you've chosen; whoever hasn't by the 10-second warning is a Warrior.
 
 - **Warrior:** each biome's heaviest armor, its melee weapons, shields and a backup bow with 20 arrows per wave by default.
-- **Archer:** each biome's bow, a knife, lighter armor, and arrows in your wardrobe every wave.
+- **Archer:** each biome's bow, a knife, lighter armor, and arrows in your wardrobe every wave. In the Plains, choose between upgraded Fenris and a full lox set.
 - **Mage:** a staff from the very first wave, robes and a knife, and eitr food in your wardrobe every
-  wave. Each biome rolls your staff's element: fire, frost or poison.
+  wave. Each biome rolls fire or frost. In the Meadows you also get the **Rock Slinger**. The Ashlands lightning staff stays in the kit, and the Deep North adds Lightning Strike.
 
 Your path's perks come up three times as often as any other of their tier, and each path has
 perks of its own that only it is offered (see the table below). From wave 10 your ultimate comes
@@ -286,11 +298,11 @@ During a wave you watch from the **fallen fighters' gallery**, an overlook above
 - **1:** return to the gallery seat.
 - **2:** free camera. Mouse to look, WASD to fly, Q/E down/up, Shift to move faster.
 - **3 or Tab:** follow the next living teammate, including bots. Mouse to orbit them.
+- **4** cycles through unoccupied ballistas. The host gives each seat to the first fighter who requests it. Aim with the mouse and **left-click** or press **Space** to fire a single bolt. You can shoot anywhere in the firing arc, including ahead of moving targets. The crosshair turns gray during the three-second reload. Switch mounts or leave the ballista view with **1**, **2** or **3** to restore automatic targeting.
 
 The free camera stays near the arena and stops at walls. If a followed fighter dies, disconnects
 or leaves the loaded area, the camera switches to another teammate, or returns to the seat.
 Camera keys pause while menus, chat or the console are open. These are keyboard/mouse controls.
-The gallery is a camera view, so existing arenas do not need a rebuild.
 
 You stay dead while watching. At the next break, normal respawning resumes and you return to
 the armory to gear up or fetch your tombstone. Deaths between waves respawn normally. If nobody
@@ -313,8 +325,10 @@ sweeps; if only you run, the half nearest you does. A jog is enough, and a monst
 the chain makes it easier, but a chain held still knocks nothing down. The same monster can't be
 knocked down again for a few seconds, and bosses take longer.
 
-**Curses.** From wave 2 on, every wave is also cursed (by default), and a third of them get a
-second curse. The harpoon and the curses are rolled apart, so a wave can
+**Curses.** A wave gets a curse from wave 2 by default. The chance of a second is 33%, or
+66.5% when an environmental curse such as Rain comes first. By wave 30 these odds rise to
+49.75% and 83.25%. Each eligible horde curse carries 2.5 times its original weight by wave 30,
+including in challenge votes. Only one horde curse can roll per wave. The harpoon and the curses are rolled apart, so a wave can
 be both. You're told at the start of the intermission before it, and the curse lifts when the
 wave is beaten. The four signs inside the armory gate explain them: how curses come and the
 challenge vote, then the weather and world curses, the fighter curses and the Horde curses, each
@@ -336,7 +350,7 @@ with the coming wave's marked.
 | Gale | A howling wind pushes everyone along, monsters too: walk into it and you barely move, run with it and you fly. It comes slowly round the compass, so it's in your face, then at your back, then from the side. |
 | Glass Cannon | Hits on fighters and arena creatures do double damage. |
 | Blackout | A dark night falls over the arena. Use the braziers, or take a torch from the table before the wave. |
-| Mirror | The world is mirrored left to right, so turning and strafing feel reversed. The HUD stays readable. |
+| Mirror | The world is mirrored left to right, so turning and strafing feel reversed. Nameplates follow their characters and text stays readable. |
 | Vampire | Fighters lose 1.5% of maximum health per second, down to a quarter of it. Hits on arena creatures heal the attacker by 33% of the damage dealt. |
 | Floor is Lava | Every 18 seconds, glowing cracks give you 3 seconds to get off the ground before the arena and pen floors turn molten for 4 seconds. The first eruption comes 9 to 27 seconds into the wave. The HUD counts down to each one. The armory stays safe. Anything standing on the ground (the terrain) takes fire damage twice a second, monsters too, and armor doesn't soften it. Jump, or stand on something built: a low wall, a step. |
 | Polymorph | Every 20 seconds, every fighter (bots too) turns into a neck, a chicken or a boar for 3 seconds, a different one each time. You can still run, but you can't attack or block. The HUD counts down to it. |
@@ -385,10 +399,10 @@ towards the rarer tiers.
 | Second Wind | Common | Stamina comes back 20% faster | 5 |
 | Featherweight | Common | Everything costs 10% less stamina | 4 |
 | Fleet-footed | Common | +5% jog and run speed | 4 |
-| Bloodthirst | Common | Heal 4% of the damage you deal to the arena's monsters | 4 |
+| Bloodthirst | Epic | Heal 4% of the damage you deal to the arena's monsters | 2 |
 | Mending | Common | Heal 1 health a second | 3 |
 | Eitr Well | Common | +25 eitr (offered from the Mistlands waves on, and from the start to mages) | 4 |
-| Lucky | Common | +10% weight for Rare, Epic and Legendary cards in your own offers | 5 |
+| Lucky | Rare | +10% weight for Rare, Epic and Legendary cards in your own offers | 5 |
 | All-rounder | Common | +10 to every skill, even past 100, for the run; your own skills are untouched | 5 |
 | Arcane Reserve | Common | +10% eitr, food and Eitr Well included (Mistlands on, or from the start for mages) | 4 |
 | Spell Saver | Common | 10% less eitr spent (Mistlands on, or from the start for mages) | 4 |
@@ -401,30 +415,33 @@ towards the rarer tiers.
 | Shield Slam | Rare | A perfect parry knocks down every monster around you (4.5 m, +1.5 m a step) and deals 40% of the parried hit | 3 |
 | Battle Cry | Rare | Your kills give you and fighters within 15 m 20 stamina and +10% damage for 6 s | 3 |
 | Chain Lightning | Epic | Your hits arc to one more monster nearby (two at first), each struck for 30% of the hit as lightning | 3 |
-| Yeeter | Epic | 20% of your hits launch their target into the air (not bosses) | 3 |
+| Yeeter | Rare | 20% of your hits launch their target into the air (not bosses) | 3 |
 | Valkyrie Wings | Epic | Jump once more in the air | 2 |
-| Corpse Blast | Epic | Monsters you kill explode, dealing 25% of their health to monsters within 4 m | 3 |
-| Splitting Shot | Epic | Your arrows and bolts split: two more arrows, fanned out | 2 |
+| Corpse Blast | Legendary | Monsters you kill explode, dealing 25% of their health to monsters within 4 m | 3 |
+| Splitting Shot | Legendary | Your arrows and bolts split: two more arrows, fanned out | 2 |
 | Jotunn's Blood | Epic | Grow 30% bigger: +50 health and 25% more reach, but 8% slower | 1 |
 | Wolf Pack | Epic | A tame wolf fights beside you every wave, tougher in later biomes; no loot | 2 |
-| Loki's Trick | Legendary | 5% chance per stack per direct damaging hit to turn a monster for up to 10 s. Excludes bosses and the last enemy. The 30 s cooldown per monster is shared by all players. | 3 |
+| Loki's Trick | Epic | 5% chance per stack per direct damaging hit to turn a monster for up to 10 s. Excludes bosses and the last enemy. The 30 s cooldown per monster is shared by all players. | 3 |
 | Polymorph | Legendary | 5% chance per stack per direct damaging hit to turn a monster into a chicken for 10 s; keeps health, no loot, separate 30 s cooldown per monster (not bosses) | 3 |
-| Undying | Legendary | Once a wave, a killing blow leaves you at 1 health and untouchable for 2 s | 2 |
+| Undying | Legendary | Survive one killing blow per wave at 1 HP. Clear poison, burning, spirit, frost, lightning and tar and become immune for 2 seconds. | 1 |
+| First Blood | Rare | +20% damage against monsters at 80% health or higher | 2 |
+| Last Stand | Epic | Take 15% less direct monster damage when at 35% health or lower | 2 |
+| Thunderhead | Legendary | Every 6 seconds, the next direct hit deals 75% extra lightning damage | 1 |
 | Bulwark (warrior) | Common | Blocking costs 15% less stamina | 4 |
 | Juggernaut (warrior) | Rare | Monsters' hits stagger you and knock you back 40% less | 2 |
 | Cleave (warrior) | Epic | Your melee hits also strike every other monster within 3 m of the one you hit, for 25% of the hit | 3 |
 | Deadeye (archer) | Common | +8% damage with bows and crossbows | 5 |
 | Quickdraw (archer) | Rare | Bows draw 15% faster | 3 |
-| Pinning Shot (archer) | Epic | Your arrows and bolts stagger twice as hard and deal 10% more as frost, which slows | 2 |
+| Pinning Shot (archer) | Epic | Your arrows and bolts gain 100% stagger and 10% frost damage per rank | 3 |
 | Spellweaver (mage) | Common | +8% damage with staves | 5 |
 | Arcane Flow (mage) | Rare | Eitr comes back 20% faster | 4 |
 | Soul Siphon (mage) | Epic | Your staves' hits give you back 5% of their damage as eitr | 3 |
 | Split Cast (mage) | Epic | Each elemental staff projectile splits into two, then three at rank II. Each deals 75% damage, with no extra eitr cost. | 2 |
 
 The last ten are their path's own, offered only on it. Of the rest, Berserker, Thick Skin, Hearty,
-Bloodthirst, Thorns, Executioner, Shield Slam, Battle Cry, Yeeter and Jotunn's Blood are the
+Bloodthirst, Thorns, Executioner, Shield Slam, Battle Cry, Yeeter, Iron Hide and Jotunn's Blood are the
 warrior's; Featherweight, Fleet-footed, Venom, Valkyrie Wings and Splitting Shot the archer's; and
-Eitr Well, Frostbite, Firebrand, Chain Lightning, Corpse Blast and Loki's Trick the mage's.
+Eitr Well, Frostbite, Firebrand, Chain Lightning, Corpse Blast, Loki's Trick, Polymorph, Spell Saver and Arcane Reserve the mage's. First Blood, Last Stand and Thunderhead have equal weight across paths.
 
 **Ultimates.** Before wave 10, open **P** and choose your first ultimate from your path.
 Before wave 20, choose a different one from that path. Both stay with you for the run.
@@ -435,35 +452,34 @@ stamina bar tracks each separately. R takes over from holstering in the arena. F
 Forsaken power during wave combat in the arena once you have a second ultimate. Both keys can
 be changed locally. A cast that has no valid target leaves the charge ready.
 
-**Ultimate ranks.** All fighters gain a rank together on waves **10, 13, 16, 19, 22 and 25**.
+**Ultimate ranks.** Only Valkyrie, Call of the Einherjar, Huginn's Mark, Loki's Ambush and Surtr's Ring scale. They gain ranks on waves **10, 13, 16, 19, 22 and 25**.
 Starting at a later wave gives you its rank immediately. The first rank comes at `FirstWave`,
 then you gain one every `WavesPerTier` waves until rank 6. You keep all your perk picks.
-The HUD shows your rank. Type `arena ult` for the current numbers. The table shows rank 1 → rank 6.
+The HUD shows a rank only for these five powers. Type `arena ult` for the current numbers. The table shows rank 1 → rank 6.
 
 Look for ravens above Huginn's targets, ice cracking before a thaw, and feathers falling
-during Valkyrie's last two seconds. Each gold rune behind a shoulder is a spare Undying
-charge. A green horned helmet means a monster fights for you. When it flickers, stand back.
+during Valkyrie's last two seconds. A gold rune behind your shoulder means Undying is ready. A green horned helmet means a monster fights for you. When it flickers, stand back.
 Twin bosses have Sun and Moon markings so you can call out which one to focus on.
 
 | Path | Ultimate | What it does |
 | --- | --- | --- |
-| Warrior | Berserker | For 14 → 19 s your stamina never runs out and you heal 5% of your health every second |
-| Warrior | Berserk Shout | A roar that flings every monster in the arena away from you, to land by the wall behind it (bosses are shoved back). Marks them for 5 → 10 s, doubling damage taken (+50% for bosses) |
-| Warrior | Skjaldborg | A shield wall: you and every player within 15 m take 75% less damage for 12 → 17 s |
-| Warrior | Gjallarhorn | Heimdall's horn: every fighter in the arena goes berserk for 9 → 14 s, with endless stamina and fast healing. Only offered with another player in the run |
-| Warrior | Call of the Einherjar | Four draugr fight for 25 s each. Each has 650 → 1,900 HP and deals 1.25× → 3.75× its usual damage. They start with one star and get a second at rank 2 |
-| Warrior | TrollHeim | For 10 → 12.5 s you're a two-star troll carrying a log, nearly twice your size, unhurt by anything, hitting 50% harder, and every hit knocks its target and the monsters round it flat |
-| Archer | Ginnungagap | The void pulls every monster in the arena into a heap a few metres in front of you (bosses are dragged closer). Marks them for 5 → 10 s, doubling damage taken (+50% for bosses) |
-| Archer | Gleipnir | The biggest monster in the arena, boss or not, is bound in chains for 12 → 17 s and unable to move or attack |
-| Archer | Huginn's Mark | Odin's ravens mark the 3 → 8 monsters with the most health left. For 15 s they take double damage from everything (bosses 50% more), and their names say MARKED |
-| Archer | Valkyrie | Fly for 20 → 25 s. Jump to rise, crouch to sink. You can't fly out over the walls or higher than 12 m, and the landing never hurts |
-| Archer | Loki's Ambush | Spectral arrows pin the 4 → 9 strongest targets for 4 s and deal 55% of max health before modifiers. Bosses take 8% → 13% and are pinned for 2 s. |
-| Mage | Fimbulwinter | Every monster in the arena freezes solid for 5 → 7.5 s (bosses for 2.5 → 3.75 s) and can't move or attack |
-| Mage | Hel's Bargain | The first friend to fall this wave comes back at their tombstone, untouchable for 8 → 13 s to grab their gear. Hel takes 30% of your current health for it. Only offered with another player in the run |
-| Mage | Thor's Wrath | Lightning strikes every monster in the arena three times, a second apart, each strike for 12% → 14.5% of its maximum health (4% → 5% on bosses) |
-| Mage | Mana Hoarder | Your staffs cast for free for 16 → 21 s |
-| Mage | Surtr's Ring | A ring of fire with a 10 → 12 m radius follows you for 12 s. Every monster inside burns each second (4% of its health, 1% for bosses, and the burning on top) |
-| Mage | Rune of Unbinding | This wave's curses lift and its traps go harmless for 30 → 45 s, then come back. Monsters a Horde curse changed stay changed. Not spent on a wave with no curse or trap |
+| Warrior | Berserker | For 14 s your stamina never runs out and you heal 5% of your health every second |
+| Warrior | Berserk Shout | A roar that flings every monster in the arena away from you, to land by the wall behind it (bosses are shoved back). Marks them for 5 s, doubling damage taken (+50% for bosses) |
+| Warrior | Skjaldborg | A shield wall: you and every player within 15 m take 75% less damage for 12 s |
+| Warrior | Gjallarhorn | Heimdall's horn: every fighter in the arena goes berserk for 9 s, with endless stamina and fast healing. Only offered with another player in the run |
+| Warrior | Call of the Einherjar | Four draugr fight for 25 s each. Each has 650 → 1,275 HP and deals 1.25× → 2.5× its usual damage. They start with one star and get a second at rank 3 |
+| Warrior | TrollHeim | For 10 s you're a two-star troll carrying a log, nearly twice your size, unhurt by anything, hitting 50% harder, and every hit knocks its target and the monsters round it flat |
+| Archer | Ginnungagap | The void pulls every monster in the arena into a heap a few metres in front of you (bosses are dragged closer). Marks them for 5 s, doubling damage taken (+50% for bosses) |
+| Archer | Gleipnir | The biggest monster in the arena, boss or not, is bound in chains for 12 s and unable to move or attack |
+| Archer | Huginn's Mark | Odin's ravens mark the 3 → 5 monsters with the most health left. For 15 s they take double damage from everything (bosses 50% more), and their names say MARKED |
+| Archer | Valkyrie | Fly for 10 → 12.5 s. Jump to rise, crouch to sink. You can't fly out over the walls or higher than 12 m, and the landing never hurts |
+| Archer | Loki's Ambush | Spectral arrows pin the 4 → 6 strongest targets for 4 s and deal 55% of max health before modifiers. Bosses take 8% and are pinned for 2 s. |
+| Mage | Fimbulwinter | Every monster in the arena freezes solid for 5 s (bosses for 2.5 s) and can't move or attack |
+| Mage | Hel's Bargain | The first friend to fall this wave comes back at their tombstone, untouchable for 8 s to grab their gear. Hel takes 30% of your current health for it. Only offered with another player in the run |
+| Mage | Thor's Wrath | Lightning strikes every monster in the arena three times, a second apart, each strike for 12% of its maximum health (4% on bosses) |
+| Mage | Mana Hoarder | Your staffs cast for free for 16 s |
+| Mage | Surtr's Ring | A ring of fire with a 10 → 11 m radius follows you for 12 s. Every monster inside burns each second (4% of its health, 1% for bosses, and the burning on top) |
+| Mage | Rune of Unbinding | This wave's curses lift and its traps go harmless for 30 s, then come back. Monsters a Horde curse changed stay changed. Not spent on a wave with no curse or trap |
 
 Frost, fire, poison and lightning go through the monsters' own resistances: frost does little to
 the Deep North's creatures, fire nothing to the Ashlands', and poison nothing to skeletons or
@@ -513,11 +529,11 @@ solid; the rest you can walk into, and get hurt. The host can add a trap with
 `arena trap vent` or clear them with `arena trap none`.
 
 **Black forge shop.** Between waves, alternate-use the arena black forge (Shift+E with
-default keyboard controls) to open a menu. Choose a tame wolf for **15 gold coins**,
-an asksvin for **25**, a moose for **40**, or a wall ballista for **30**. Normal use still
+default keyboard controls) to open a menu. Choose a tame wolf for **30 gold coins**,
+an asksvin for **45**, a moose for **60**, or a wall ballista for **30**. Normal use still
 opens crafting. Purchases require personal gear to be put aside.
 
-A **companion star** (**10 coins**) gives your companion with the fewest stars one more, up
+A **companion star** (**10 coins**) gives your companion one more star, up
 to two, as the game's own starred creatures have: each star adds its own health again and half
 its damage (one star: twice the health, 1.5x the damage; two: three times, twice). A companion
 that's out gets it at once, with its health filled; one that was killed comes back with it.
@@ -527,11 +543,10 @@ those belonging to teammates. Monsters turned by Loki's Trick share that look on
 they fight for you. Watch for the flickering horns as the charm wears off.
 
 Companions wait inside the arena and join each wave. They seek out nearby wave enemies
-and follow their buyer when they have no target. Unless you lose the Camp Raid,
-they return at full health each break, even after being killed.
+and follow their buyer when they have no target. They return at full health each break, even after being killed.
 They disappear when the run ends. They remain fed, drop no loot, cannot breed, and
-cannot damage players or other tame allies. The default limits are three companions per
-player and twelve for the team, counting killed ones waiting to come back. To make room
+cannot damage players or other tame allies. Each fighter can buy one companion at a time across all species.
+It keeps its slot while waiting to come back. Wolf Pack and ultimate summons are separate. To make room
 for a different one, look at your own companion and press **Shift+E twice**: it leaves for
 good, with no coins back, and its place is free for another purchase.
 
@@ -543,13 +558,13 @@ the Mountains), **asksvin from the Plains** (the Ashlands) and **moose from the 
 and their bolts hit harder each wave through wave 36.
 
 There are four shared wall mounts; each ballista is unbreakable, has unlimited ammunition,
-and lasts until the run ends or you lose the Camp Raid. It fires only at wave enemies.
+and lasts until the run ends. It fires only at wave enemies.
 **Tempered bolts** cost **20 coins** per team rank once you have a ballista.
 Base pierce damage starts at 25 and grows by 7 per wave through wave 36. The first rank adds
 25% of base damage and the second brings the total bonus to 50%, rounded down. Both apply to
 existing ballistas and new ones. At wave 20 that's 158, 197 or 237 damage per bolt.
 The host can change prices and companion limits under `4 - Armory`; a price of zero
-disables that offer. All players need 1.5.x.
+disables that offer. All players need 1.6.x.
 
 **Golden Fuling.** From wave 2 on, each wave has a 25% chance of a glowing gold Fuling appearing
 partway through. It runs away from fighters and never attacks. Kill it within 30 seconds and
@@ -577,11 +592,14 @@ round. Eat one to throw up your food, then eat something better from the table.
   weapons, armor, arrows and food are easy to find: put what you've outgrown in your obliterator and use it.
   If your wardrobe is full, the rest goes on the floor in front of it, and is cleared away at
   the next restock.
+- **Oatmeal with lingonberry jam** can appear both on the Deep North food table and in mage wardrobes.
 - **Staves** for mages from wave 1. Before the Mistlands they're the arena's own: the Staff of
-  Cinders (fire, a lesser Staff of Embers), the Staff of Rime (frost, a lesser Staff of Frost) and
-  the Staff of Venom (poison). They start at a fifth of the real thing's damage and gain a star
-  (+15%) each biome, so they're about as strong by the Mistlands; they cost 40% less eitr and
+  Cinders (fire) or the Staff of Rime (frost). They start at 30% of their Mistlands counterparts'
+  damage and gain 13 percentage points per star. They cost 40% less eitr and
   don't wear out. From the Mistlands on, mages get the biome's own staves as well.
+- **Rock Slinger** comes with your first Meadows mage kit. Spend 8 eitr to sling a stone in a low arc.
+  Each cast hits one target for 40 base blunt damage. Aim a little higher at range. Galdr table
+  upgrades add 14 blunt damage per star. The staff uses Elemental Magic and works with Split Cast.
 - **Apprentice robes** for mages before the Mistlands: a robe, trousers and hood at one star
   per biome. Each piece has 2/4/6/8/10 armor from Meadows through Plains, and +5% eitr
   regeneration (15% for the set). They do not wear out. Mistlands and later use the existing
@@ -701,7 +719,7 @@ chooses their own, and they are not synced from the host.
 | `2 - Waves / PerExtraPlayer` | 0.5 | Extra wave size per player after the first. |
 | `2 - Waves / MaxStars` | 2 | Most stars a monster can have. |
 | `2 - Waves / StarChancePerWave` | 0.04 | Chance per wave number of each extra star, up to `MaxStarChance`. |
-| `2 - Waves / MaxStarChance` | 0.6 | Where the star chance stops climbing (wave 15 by default): about a third of late monsters have two stars. Higher: fewer, tougher monsters that hit harder. Boss waves add 0.15. |
+| `2 - Waves / MaxStarChance` | 0.85 | Base ceiling per star roll. Values above 60% phase in over waves 21–30. Boss waves add 15 percentage points up to 95%. |
 | `2 - Waves / MaxSpawnsPerWave` | 60 | Most monsters in a wave (Easy and Hard scale it by `EasyWaveSize` and `HardWaveSize`); budget beyond that buys stars instead. |
 | `2 - Waves / Difficulty` | Normal | What a run starts on when `arena start` doesn't say. `arena difficulty` sets it in game. |
 | `2 - Waves / HardWaveSize` | 1.5 | How many times more monsters a Hard wave has. |
@@ -725,8 +743,8 @@ chooses their own, and they are not synced from the host.
 | `4 - Armory / BallistaCoins` | 30 | Run coins per wall ballista; four shared mounts. 0 disables buying. |
 | `4 - Armory / BallistaUpgradeCoins` | 20 | Coins per team bolt rank. Set to 0 to disable. |
 | `4 - Armory / StarCoins` | 10 | Run coins per companion star: one more star (up to two) for your companion with the fewest. 0 disables buying. |
-| `4 - Armory / WolfCoins`, `AsksvinCoins`, `MooseCoins` | 15 / 25 / 40 | Run coins per tame companion, which stays for the run and comes back at the next break if killed. 0 disables the offer. |
-| `4 - Armory / PersonalCompanions`, `TeamCompanions` | 3 / 12 | Companions across all species, per player and for the team, counting killed ones waiting to come back. |
+| `4 - Armory / WolfCoins`, `AsksvinCoins`, `MooseCoins` | 30 / 45 / 60 | Run coins per tame companion, which stays for the run and comes back at the next break if killed. 0 disables the offer. |
+| `4 - Armory / TeamCompanions` | 12 | Team ceiling. Each player has one companion slot, even when the animal is waiting to return. |
 | `4 - Armory / CompanionGrowth` | 0.5 | Health and damage a bought companion gains for each biome past its home, compounding (wolves: the Mountains, asksvin: the Ashlands, moose: the Deep North). Each is sold from two biomes before its home. 0: its own strength everywhere. |
 | `4 - Armory / CreatureLoot` | false | Monsters drop their usual loot. |
 | `5 - Bots / BotDamageTaken` | 0.5 | Share of the damage bots take from monsters. Raise it to make them more fragile. |
@@ -742,7 +760,7 @@ chooses their own, and they are not synced from the host.
 | `7 - Harpooned / ClotheslineDamage` | 0.05 | Damage of a knockdown, as a share of the monster's full health. |
 | `8 - Curses / CurseChance` | 1 | Chance that a wave is cursed. 0 turns curses off, 1 curses every wave. |
 | `8 - Curses / FirstCursedWave` | 2 | The first wave that can be cursed. |
-| `8 - Curses / DoubleCurseChance` | 0.33 | Chance that a cursed wave gets a second curse. |
+| `8 - Curses / DoubleCurseChance` | 0.33 | Base chance of a second curse. Set to zero to disable automatic doubles. |
 | `8 - Curses / FirstHordeCurseWave` | 7 | First wave a curse on the horde (the five Horde curses and Seeing Stars) can be rolled or offered in the vote. A wave gets one of them at most; `arena curse` still adds any. |
 | `8 - Curses / CurseVote` | true | The curse challenge: an extra curse each break that the players can vote to take on for coins and perk picks. |
 | `8 - Curses / CurseVoteFirstWave` | 2 | The first wave the curse challenge is offered for. |
@@ -777,11 +795,11 @@ chooses their own, and they are not synced from the host.
 | `14 - Monster traits / Chance` | 0.2 | Chance on `FirstWave` that a non-boss wave monster gets a random trait (Fast, Armored, Explosive, Vampiric, Giant, Regenerating, Fiery, Unstoppable or Vomiting). 0 turns random traits off; the Horde curses still work. |
 | `14 - Monster traits / FirstWave` | 4 | The first wave with random traits. The Horde curses can bring traits earlier. |
 | `14 - Monster traits / ChancePerWave` | 0.02 | How much the chance climbs each wave after `FirstWave`. 0 keeps it at `Chance`. |
-| `14 - Monster traits / MaxChance` | 0.6 | The most the chance climbs to. |
+| `14 - Monster traits / MaxChance` | 0.9 | The most the chance climbs to. |
 | `14 - Monster traits / SecondTraitWave` | 10 | From this wave, a monster with a random trait can get a second one. |
-| `14 - Monster traits / SecondTraitChance` | 0.25 | Chance of that second trait. 0: never. |
+| `14 - Monster traits / SecondTraitChance` | 0.5 | Late chance of a second trait. Zero disables it. |
 | `15 - Ultimates / Ultimates` | true | Ultimates: a big move each player chooses once and uses once a wave. False turns them off. |
-| `15 - Ultimates / FirstWave` | 10 | Choose your ultimate before this wave. It gains a rank every `WavesPerTier` waves from here, up to rank 6. |
+| `15 - Ultimates / FirstWave` | 10 | Choose your ultimate before this wave. Scaling ultimates gain a rank every `WavesPerTier` waves from here, up to rank 6. |
 | `15 - Ultimates / SecondWave` | 20 | Choose a different ultimate from your path once the first one is chosen. |
 | `15 - Ultimates / SecondUltimateKey` | F | Second ultimate during combat. Local to your game. |
 | `15 - Ultimates / UltimateKey` | R | Unleashes your ultimate in the fight. In the arena it takes the key over from the game. Local to your game. |

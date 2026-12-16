@@ -47,12 +47,6 @@ namespace ValhallaGauntlet.Run
         private static int currentRun;
         private static RunPhase previousPhase = RunPhase.Idle;
 
-        internal static void LoseCamp()
-        {
-            foreach (ZDOID id in live.Values) GauntletSpawner.Destroy(ZDOMan.instance.GetZDO(id));
-            Reset();
-        }
-
         internal static void Reset()
         {
             live.Clear(); bought.Clear(); fallen.Clear(); currentRun = 0; previousPhase = RunPhase.Idle;

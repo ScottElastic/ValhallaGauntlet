@@ -72,7 +72,7 @@ namespace ValhallaGauntlet.Ui
             int coins = ForgeShop.Balance();
             balance.text = $"Gold coins: <color=#FFD479>{coins}</color>";
             counts.text = fresh
-                ? $"Your companions: {stock.Own}/{GauntletConfig.PersonalCompanions.Value}     Team: {stock.Team}/{GauntletConfig.TeamCompanions.Value}     Ballistas: {stock.Ballistas}/{ForgeCatalog.Mounts}   Bolts {stock.Upgrades}/2 · {ForgeCatalog.BoltDamage(GauntletHud.Current?.Wave ?? 1, stock.Upgrades)} dmg"
+                ? $"Your companions: {stock.Own}/{ForgeCatalog.PersonalCompanions}     Team: {stock.Team}/{GauntletConfig.TeamCompanions.Value}     Ballistas: {stock.Ballistas}/{ForgeCatalog.Mounts}   Bolts {stock.Upgrades}/2 · {ForgeCatalog.BoltDamage(GauntletHud.Current?.Wave ?? 1, stock.Upgrades)} dmg"
                 : "Checking available places...";
             status.text = ForgeShop.Busy ? "Processing your purchase..." : !fresh ? "Waiting for the host..." :
                 !stock.Allowed ? stock.Reason : ForgeShop.LastMessage;
@@ -82,7 +82,7 @@ namespace ValhallaGauntlet.Ui
                 bool available = fresh && (stock.Available & (1 << (int)offer)) != 0;
                 bool room = fresh && (offer == ForgeOffer.Ballista ? stock.Ballistas < ForgeCatalog.Mounts :
                     ForgeCatalog.Upgrade(offer) ||
-                    stock.Own < GauntletConfig.PersonalCompanions.Value && stock.Team < GauntletConfig.TeamCompanions.Value);
+                    stock.Own < ForgeCatalog.PersonalCompanions && stock.Team < GauntletConfig.TeamCompanions.Value);
                 string action = cost <= 0 ? "Disabled" : !fresh ? "Checking..." : !stock.Allowed ? $"{cost} coins" :
                     !available ? (offer == ForgeOffer.BallistaUpgrade ? (stock.Ballistas == 0 ? "Buy ballista first" : "At limit") :
                         offer == ForgeOffer.Star ? "No companion" :

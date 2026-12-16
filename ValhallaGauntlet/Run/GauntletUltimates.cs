@@ -101,7 +101,7 @@ namespace ValhallaGauntlet.Run
         public const float ManaSeconds = 16f;
 
         /// <summary>Valkyrie: how long the flight lasts, and how high over the arena floor it goes.</summary>
-        public const float ValkyrieSeconds = 20f;
+        public const float ValkyrieSeconds = 10f;
         public const float ValkyrieCeiling = 12f;
 
         /// <summary>Surtr's Ring: how long, how far round the fighter, and each second's fire, as a share of a monster's most health (less on bosses).</summary>
@@ -144,6 +144,9 @@ namespace ValhallaGauntlet.Run
         /// <summary>"Berserker", or "none".</summary>
         public static string NameOf(int id) => Valid(id) ? Name((Ultimate)id) : "none";
 
+        public static bool Scales(Ultimate ultimate) => ultimate is Ultimate.Valkyrie or Ultimate.Einherjar
+            or Ultimate.HuginnsMark or Ultimate.LokisAmbush or Ultimate.SurtrsRing;
+
         public static string Effect(Ultimate ultimate, UltimatePower power) => ultimate switch
         {
             Ultimate.Berserker => $"for {power.BerserkerSeconds:0} s your stamina never runs out and you heal " +
@@ -167,7 +170,7 @@ namespace ValhallaGauntlet.Run
             Ultimate.TrollHeim => $"for {power.TrollSeconds:0.##} s you're a troll: huge, unhurt by anything, hitting {Percent(TrollDamage)} harder, " +
                                   "and every hit knocks monsters flat",
             Ultimate.ManaHoarder => $"endless eitr for {power.ManaSeconds:0} s: your staffs cast for free",
-            Ultimate.Valkyrie => $"fly for {power.ValkyrieSeconds:0} s (jump to rise, crouch to sink), and land softly",
+            Ultimate.Valkyrie => $"fly for {power.ValkyrieSeconds:0.#} s (jump to rise, crouch to sink), and land softly",
             Ultimate.SurtrsRing => $"a ring of fire {power.SurtrRadius:0.##} m round you for {SurtrSeconds:0} s: every monster inside burns",
             Ultimate.RuneOfUnbinding => $"this wave's curses lift and its traps go harmless for {power.UnbindSeconds:0} s",
             Ultimate.LokisAmbush => $"pin the {power.AmbushCount} strongest foes for 4 s and strike for {Percent(AmbushShare)} of max health " +

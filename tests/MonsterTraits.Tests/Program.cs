@@ -12,6 +12,9 @@ foreach (string name in new[] { "TrollFrost_Dead", "TrollFrost_Frac", "TrollFros
 foreach (string name in new[] { "TrollFrost", "PineTree_Snow_log_half", "PineTree_Snow_log_XL", "Stone",
     "TrophyFrostTroll", "trollsnow_throw_projectile", "wood_pole_log", "TrollFrost_Dead_custom" })
     Check(!TrollDebris.Remove(name, true, false, 0), "Preserve unrelated objects and live attacks");
+Check(TrollDebris.ThrownLog("trollsnow_throw_projectile", true) &&
+    !TrollDebris.ThrownLog("trollsnow_throw_projectile", false) &&
+    !TrollDebris.ThrownLog("PineTree_Snow_log_half", true), "Only stop arena troll wood at impact");
 void Check(bool condition, string scenario)
 {
     if (!condition) throw new Exception(scenario);
@@ -89,10 +92,37 @@ Check(WavePlanner.Describe(Plan(1, forcedOnly)).Contains("[Explosive]"), "Previe
 var ramp = new WaveSettings();
 Check(MonsterTraits.ChanceFor(3, ramp) == 0f && Math.Abs(MonsterTraits.ChanceFor(4, ramp) - 0.2f) < 1e-5f, "No random traits before FirstWave, Chance on it");
 Check(Math.Abs(MonsterTraits.ChanceFor(9, ramp) - 0.3f) < 1e-5f && Math.Abs(MonsterTraits.ChanceFor(19, ramp) - 0.5f) < 1e-5f, "The chance climbs ChancePerWave a wave");
-Check(Math.Abs(MonsterTraits.ChanceFor(40, ramp) - 0.6f) < 1e-5f, "The chance stops at MaxChance");
-Check(MonsterTraits.ChanceFor(40, new WaveSettings { TraitChance = 0.8f }) == 0.8f, "A MaxChance below Chance doesn't lower it");
+Check(Math.Abs(MonsterTraits.ChanceFor(40, ramp) - 0.9f) < 1e-5f, "The chance stops at MaxChance");
+Check(MonsterTraits.ChanceFor(40, new WaveSettings { TraitChance = 0.8f, MaxTraitChance = .6f }) == 0.8f, "A MaxChance below Chance doesn't lower it");
 Check(MonsterTraits.ChanceFor(40, new WaveSettings { TraitChancePerWave = 0f }) == 0.2f, "No climb keeps Chance");
 Check(MonsterTraits.ChanceFor(40, new WaveSettings { TraitChance = 0f }) == 0f, "Chance 0 turns random traits off at every wave");
+
+Check(Math.Abs(WavePlanner.StarChanceFor(20, WaveKind.Normal, ramp) - .6f) < .0001f &&
+    Math.Abs(WavePlanner.StarChanceFor(30, WaveKind.Normal, ramp) - .85f) < .0001f &&
+    Math.Abs(WavePlanner.StarChanceFor(30, WaveKind.Boss, ramp) - .95f) < .0001f, "Late star ramp and elite cap");
+Check(WavePlanner.DoubleChance(10, .33f, false) == .33f && WavePlanner.DoubleChance(10, .33f, true) > .66f &&
+    WavePlanner.DoubleChance(30, .33f, true) > .83f && WavePlanner.DoubleChance(30, 0, true) == 0 &&
+    WavePlanner.HordeWeight(30) == 2.5f, "Environmental doubles, opt-out and horde weights");
+int latePairs = Enumerable.Range(0, 5000).Count(i => Bits(MonsterTraits.Roll(30, false, ramp, new Random(i))) == 2);
+Check(latePairs > 2100 && latePairs < 2400, "About 45% of late regulars get two random traits");
+// Compare the same 2-player Normal encounter at the old and new caps.
+foreach (int wave in new[] { 20, 29, 30, 32 })
+{
+    SpawnOrder[] Sample(WaveSettings s) => Enumerable.Range(0, 250)
+        .SelectMany(seed => Plan(wave, s, seed, 2).Orders).Where(o => !o.Boss).ToArray();
+    var old = Sample(new WaveSettings { MaxSpawnsPerWave = 60, MaxTraitChance = .6f, MaxStarChance = .6f, SecondTraitChance = .25f });
+    var now = Sample(new WaveSettings { MaxSpawnsPerWave = 60 });
+    float Share(SpawnOrder[] rows, Func<SpawnOrder, bool> test) => (float)rows.Count(test) / rows.Length;
+    float Stars(SpawnOrder[] rows) => Share(rows, m => m.Stars == 2);
+    float Pairs(SpawnOrder[] rows) => Share(rows, m => Bits(m.Traits) == 2);
+    Console.WriteLine($"Wave {wave} • regulars {old.Length/250f:F1} → {now.Length/250f:F1}, two stars {Stars(old):P1} → {Stars(now):P1}, two traits {Pairs(old):P1} → {Pairs(now):P1}");
+    if (wave == 20) Check(Stars(now) == Stars(old) && Pairs(now) == Pairs(old), "Initial campaign curve preserved");
+    else
+    {
+        Check(Stars(now) > Stars(old) && Pairs(now) > Pairs(old), "Stronger endgame rolls");
+        Check(now.Length >= old.Length * .90 && now.Length <= 250 * 60, "Keep late-wave crowds without raising the cap");
+    }
+}
 
 // A second trait, from SecondTraitWave.
 var both = new WaveSettings { TraitChance = 1f, FirstTraitWave = 1, SecondTraitWave = 10, SecondTraitChance = 1f };

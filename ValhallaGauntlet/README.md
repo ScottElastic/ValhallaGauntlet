@@ -1,6 +1,6 @@
 # Valhalla Gauntlet
 
-**Arena survival for 1–10 Vikings** · Solo, co-op, bots and dedicated servers · v1.5.1
+**Arena survival for 1–10 Vikings** · Solo, co-op, bots and dedicated servers · v1.6.0
 
 ![The portal opens in the middle of the arena](https://raw.githubusercontent.com/ScottElastic/ValhallaGauntlet/main/docs/media/portal.webp)
 
@@ -8,7 +8,7 @@ The gates open. Your archer takes flight. Your warrior turns into a troll. Three
 
 Fight through waves of Valheim’s monsters and bosses. Pick a perk after every win. Between waves, grab a meal, spend your coins and vote on whether the next fight needs another curse.
 
-**Bring a companion.** Press **Shift + E** at the **Black Forge** during a break to buy a wolf, an asksvin or a moose. Buy **Companion Stars** to upgrade your companion with the fewest stars, up to two. Each star costs **10 coins** by default.
+**Bring a companion.** Press **Shift + E** at the **Black Forge** during a break to buy a wolf (30 coins), an asksvin (45) or a moose (60). Each Viking has one companion slot. Buy **Companion Stars** to upgrade your animal up to two stars. Each star costs **10 coins** by default.
 
 [Player guide](https://github.com/ScottElastic/ValhallaGauntlet/blob/main/docs/player-guide.md) · [Server setup](https://github.com/ScottElastic/ValhallaGauntlet/blob/main/docs/player-guide.md#dedicated-servers) · [Commands](https://github.com/ScottElastic/ValhallaGauntlet/blob/main/docs/player-guide.md#console-commands) · [Configuration](https://github.com/ScottElastic/ValhallaGauntlet/blob/main/docs/player-guide.md#configuration)
 
@@ -16,47 +16,51 @@ Fight through waves of Valheim’s monsters and bosses. Pick a perk after every 
 
 Clear wave **5, 10, 15, 20 or 25**. Meet at the portal and press **E**. Everyone has to agree. Walk away to back out, or ring the ready bell to keep the run moving.
 
+**Every portal puts all your run coins at stake.** Win and each Viking earns **10 coins and a perk pick**. Lose the barrels or run out of time and everyone loses their run coins. You keep your gear, companions and ballistas. **A party wipe ends the run.** If one Viking survives, they can still win for everyone.
+
 ### Wave 5 · The Boar Pit
 
 ![Boars charge through a torchlit vault](https://raw.githubusercontent.com/ScottElastic/ValhallaGauntlet/main/docs/media/boar-pit.webp)
 
-Alone on Normal, you get **24 boars** in three packs. Eight of them have two stars. Clear the pit for **10 coins and a perk pick** each. A wipe costs up to five coins each.
+Alone on Normal, you get **24 boars** in three packs. Eight of them have two stars.
 
 ### Wave 10 · The Black Mire
 
-The tar slows you down. The leeches can swim. Clear three packs for **15 coins and a perk pick** each.
+The tar slows you down. The leeches can swim. Clear three packs before the leeches corner you.
 
 ### Wave 15 · Camp Raid
 
 ![Dvergr raiders closing in on the camp barrels](https://raw.githubusercontent.com/ScottElastic/ValhallaGauntlet/main/docs/media/camp-raid.webp)
 
-Six barrels. Keep **one** standing and finish off the Dvergr for **20 coins and a perk pick** each. Lose the last barrel or the whole team and you forfeit all your run coins, purchased companions, ballistas and bolt upgrades.
+Six barrels. Keep **one** standing until the last Dvergr falls.
 
 ### Wave 20 · Blood Oath
 
-One Viking lights the altar. The others keep the trolls and berserkers off it. Hold for **25 seconds** in a minute to earn **25 coins and a perk pick** each. Getting knocked off pauses your progress.
+One Viking lights the altar. The others keep the trolls and berserkers off it. Hold for **25 seconds** in a minute. Getting knocked off pauses your progress.
 
 ### Wave 25 · The Last Light
 
-Three braziers, a pack of wolves and **30 seconds**. Chase the turquoise light from one brazier to the next. Sprint back to the center for **30 coins and a perk pick** each.
+Six circles, a pack of wolves and **30 seconds**. Follow the turquoise light, then race back to the center. Any teammate can light the next circle.
 
-Outside Camp Raid, a wipe or timeout costs up to five coins each. The run continues either way. Portals require the default gear protection setting.
+Portals require the default gear protection setting.
 
 ## Pick your path
 
-**Warrior, Archer or Mage?** Your path shapes your gear, perks and ultimates. Choose a power before wave **10** and a second before wave **20**. Use **R** and **F** once each per wave.
+**Fallen in battle?** Press **4** to take a free ballista. Aim with the mouse and **left-click** or press **Space** to fire. Lead moving monsters and watch the crosshair turn white when the next bolt is ready. Press **1** to return to the gallery and restore automatic targeting.
+
+**Warrior, Archer or Mage?** Your path shapes your gear, perks and ultimates. Meadows mages get a **Rock Slinger** alongside their fire or frost staff. Choose a power before wave **10** and a second before wave **20**. Use **R** and **F** once each per wave.
 
 ### Valkyrie · Archer
 
 ![An archer summons a pair of radiant wings](https://raw.githubusercontent.com/ScottElastic/ValhallaGauntlet/main/docs/media/valkyrie.webp)
 
-Take the high ground with you. Jump to climb, crouch to dive. Prefer to keep your feet on the ground? **Loki’s Ambush** pins the strongest targets under a volley of spectral arrows.
+Take the high ground for **10 to 12.5 seconds**. Jump to climb, crouch to dive. Prefer to keep your feet on the ground? **Loki’s Ambush** pins the strongest targets under a volley of spectral arrows.
 
 ### TrollHeim · Warrior
 
 ![A warrior transforms into a two-star troll](https://raw.githubusercontent.com/ScottElastic/ValhallaGauntlet/main/docs/media/trollheim.webp)
 
-At rank one, ten seconds of invulnerability, a tree trunk and a crowd to knock flat. Mages can freeze the horde, call down lightning or bring back a fallen friend.
+Ten seconds of invulnerability, a tree trunk and a crowd to knock flat. Mages can freeze the horde, call down lightning or bring back a fallen friend.
 
 ## You’re taking your partner with you
 
@@ -104,6 +108,8 @@ On a **Harpooned** wave, you share eight metres of chain. Run in opposite direct
 1. Everyone installs **Valhalla Gauntlet** with **BepInExPack Valheim** and **Jötunn** in a fresh mod manager profile. Use matching versions on all clients and the server.
 2. Launch modded with `-console`. On open ground away from spawn, the host or server admin presses **F5** and runs `arena build`. An up-to-date 1.4 arena already works.
 3. Gather in the arena or armory. Press **E** at the rune stone, choose your path with **P**, gear up and ring the bell.
+
+**Upgrading from 1.5.x?** Everyone needs 1.6.0, including the server. End the run, empty the arena containers and have the host or admin use `arena rebuild` once for the wider double gate and inward-facing wardrobes. Arena records carry over.
 
 By default, your own gear and skills are put aside until the run ends. Look at the signs above both forges for controls and prices. The **Forge** repairs and upgrades metal gear. The **Black Forge** also sells companions, wall ballistas and two team upgrades for their bolts. Ballistas grow stronger through wave 36.
 

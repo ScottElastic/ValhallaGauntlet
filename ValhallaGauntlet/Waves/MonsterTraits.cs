@@ -56,8 +56,8 @@ namespace ValhallaGauntlet.Waves
         public static float ChanceFor(int wave, WaveSettings s)
         {
             if (wave < s.FirstTraitWave || s.TraitChance <= 0f) return 0f;
-            float ceiling = Math.Max(s.TraitChance, s.MaxTraitChance);
-            float chance = s.TraitChance + Math.Max(0f, s.TraitChancePerWave) * (wave - s.FirstTraitWave);
+            float ceiling = Math.Max(s.TraitChance, WavePlanner.LateCeiling(wave, .6f, s.MaxTraitChance));
+            float chance = s.TraitChance + Math.Max(0f, s.TraitChancePerWave) * (wave - s.FirstTraitWave + 10f * WavePlanner.LateRamp(wave));
             return Math.Min(ceiling, Math.Min(1f, chance));
         }
 
@@ -75,8 +75,10 @@ namespace ValhallaGauntlet.Waves
             if (chance < 1f && rng.NextDouble() >= chance) return forced;
 
             MonsterTrait result = forced | Pick(forced, rng);
-            if (wave >= settings.SecondTraitWave && settings.SecondTraitChance > 0f && result != All &&
-                (settings.SecondTraitChance >= 1f || rng.NextDouble() < settings.SecondTraitChance))
+            float second = settings.SecondTraitChance == 1f ? 1f :
+                WavePlanner.LateCeiling(wave, .25f, settings.SecondTraitChance);
+            if (wave >= settings.SecondTraitWave && second > 0f && result != All &&
+                (second >= 1f || rng.NextDouble() < second))
             {
                 result |= Pick(result, rng);
             }

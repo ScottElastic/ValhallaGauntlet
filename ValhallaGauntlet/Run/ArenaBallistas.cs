@@ -14,6 +14,8 @@ namespace ValhallaGauntlet.Run
         internal const string Ammo = "TurretBoltWood";
         internal const string Role = "ballista";
         internal static readonly int RunKey = "ValhallaGauntlet.BallistaRun".GetStableHashCode();
+        private static readonly int AimKey = "ValhallaGauntlet.BallistaAim".GetStableHashCode();
+        private static readonly int OperatorKey = "ValhallaGauntlet.BallistaOperator".GetStableHashCode();
         private static readonly int RangeKey = "ValhallaGauntlet.BallistaRange".GetStableHashCode();
         private static readonly int SightMask = LayerMask.GetMask("Default", "static_solid", "Default_small", "piece", "terrain", "vehicle");
 
@@ -87,7 +89,7 @@ namespace ValhallaGauntlet.Run
             turret.m_targetTamed = false;
             turret.m_targetTamedConfig = false;
             turret.m_targetEnemies = true;
-            turret.m_horizontalAngle = 70f;
+            turret.m_horizontalAngle = BallistaAim.Arc;
             turret.m_viewDistance = turret.m_nview.GetZDO().GetFloat(RangeKey, 70f);
             turret.m_attackCooldown = 3f;
             return turret.m_defaultAmmo;
@@ -110,7 +112,64 @@ namespace ValhallaGauntlet.Run
             GauntletRun.Instance && GauntletRun.Instance.BallistasArmed &&
             RunOf(turret.m_nview) == GauntletRun.Instance.BallistaRun;
 
-        private static bool ClearShot(Turret turret, Character target)
+        internal static long OperatorOf(Turret gun) => gun && gun.m_nview && gun.m_nview.IsValid()
+            ? gun.m_nview.GetZDO().GetLong(OperatorKey, 0L) : 0L;
+
+        internal static void SetOperator(Turret gun, long peer)
+        {
+            if (!IsBallista(gun)) return;
+            if (peer != 0L) gun.m_nview.GetZDO().Set(AimKey, new Vector3(20f, 0f, 0f));
+            gun.m_nview.GetZDO().Set(OperatorKey, peer);
+            gun.m_aimDiffToTarget = -1f;
+            gun.m_updateTargetTimer = 0f;
+        }
+
+        // The camera and host use exactly the same local angles. The operator sees their own
+        // movements immediately, even when the host hasn't received the next aim update yet.
+        internal static Quaternion Point(Turret gun, float yaw, float pitch)
+        {
+            float heading = gun.transform.eulerAngles.y + yaw;
+            Quaternion look = Quaternion.Euler(pitch, heading, 0f);
+            gun.m_turretNeck.transform.rotation = gun.m_baseNeckRotation * Quaternion.Euler(0f, heading, 0f);
+            gun.m_turretBody.transform.rotation = gun.m_baseBodyRotation * look;
+            gun.m_lastRotation = gun.m_turretBody.transform.rotation;
+            return look;
+        }
+
+        private static Turret manualShot;
+        private static Vector3 manualDirection;
+
+        // Executed only for an authenticated operator on the host. A click always includes
+        // its own aim sample, even if the previous movement update hasn't arrived.
+        internal static void Drive(Turret gun, float yaw, float pitch, bool fire)
+        {
+            gun.m_nview.GetZDO().Set(AimKey, new Vector3(pitch, yaw, 0f));
+            Quaternion look = Point(gun, yaw, pitch);
+            if (!fire || !Armed(gun) || gun.IsCoolingDown() || !gun.HasAmmo()) return;
+            manualShot = gun;
+            manualDirection = look * Vector3.forward;
+            try { gun.ShootProjectile(); }
+            finally { manualShot = null; }
+        }
+
+        [HarmonyPatch(typeof(Turret), "UpdateTurretRotation")]
+        private static class ManualRotation
+        {
+            private static bool Prefix(Turret __instance)
+            {
+                if (!IsBallista(__instance)) return true;
+                long peer = OperatorOf(__instance);
+                if (peer == 0L) return true;
+                if (ZRoutedRpc.instance == null || peer != ZRoutedRpc.instance.m_id)
+                {
+                    Vector3 aim = __instance.m_nview.GetZDO().GetVec3(AimKey, Vector3.zero);
+                    Point(__instance, aim.y, aim.x);
+                }
+                return false;
+            }
+        }
+
+        internal static bool ClearShot(Turret turret, Character target)
         {
             Vector3 from = turret.m_eye.transform.position;
             Vector3 to = target.GetCenterPoint();
@@ -138,7 +197,8 @@ namespace ValhallaGauntlet.Run
             {
                 if (!IsBallista(__instance)) return true;
                 Character target = null;
-                if (Armed(__instance))
+                if (RunHost.IsMe && GauntletRun.Instance &&
+                    !GauntletRun.Instance.Manned(__instance) && Armed(__instance))
                 {
                     __instance.m_updateTargetTimer -= __0;
                     bool valid = GauntletRun.Instance.BallistaEnemy(__instance.m_target);
@@ -148,8 +208,12 @@ namespace ValhallaGauntlet.Run
                         .Where(c => GauntletRun.Instance.BallistaEnemy(c) && ClearShot(__instance, c))
                         .OrderBy(c => (c.transform.position - __instance.transform.position).sqrMagnitude).FirstOrDefault();
                 }
-                if (target != __instance.m_target)
+                if (target != __instance.m_target || (!target && __instance.m_haveTarget))
+                {
+                    // Vanilla rotated before UpdateTarget. Never fire using the previous enemy's aim.
+                    __instance.m_aimDiffToTarget = -1f;
                     __instance.m_nview.InvokeRPC(ZNetView.Everybody, "RPC_SetTarget", target ? target.GetZDOID() : ZDOID.None);
+                }
                 return false;
             }
         }
@@ -158,7 +222,7 @@ namespace ValhallaGauntlet.Run
         private static class OnlyDuringWaves
         {
             private static bool Prefix(Turret __instance) => !IsBallista(__instance) ||
-                (Armed(__instance) && GauntletRun.Instance.BallistaEnemy(__instance.m_target) && ClearShot(__instance, __instance.m_target));
+                (Armed(__instance) && OperatorOf(__instance) == 0L && GauntletRun.Instance.BallistaEnemy(__instance.m_target) && ClearShot(__instance, __instance.m_target));
         }
 
         private static int firingRun;
@@ -169,7 +233,12 @@ namespace ValhallaGauntlet.Run
             {
                 __state = firingRun;
                 if (!IsBallista(__instance)) return true;
-                if (!Armed(__instance) || !GauntletRun.Instance.BallistaEnemy(__instance.m_target) ||
+                if (!Armed(__instance)) return false;
+                if (manualShot == __instance)
+                {
+                    if (!GauntletRun.Instance.Manned(__instance) || __instance.IsCoolingDown()) return false;
+                }
+                else if (OperatorOf(__instance) != 0L || !GauntletRun.Instance.BallistaEnemy(__instance.m_target) ||
                     !ClearShot(__instance, __instance.m_target)) return false;
                 firingRun = RunOf(__instance.m_nview);
                 return true;
@@ -180,9 +249,17 @@ namespace ValhallaGauntlet.Run
         [HarmonyPatch(typeof(Projectile), nameof(Projectile.Setup))]
         private static class MarkShot
         {
-            private static void Prefix(Projectile __instance, HitData __3)
+            private static void Prefix(Projectile __instance, ref Vector3 __1, HitData __3)
             {
                 if (firingRun == 0 || __3 == null) return;
+                if (manualShot)
+                {
+                    // Replace vanilla random spread with the reticle direction. Keep normal bolt speed,
+                    // collision and travel time. Misses expire at the arena mount's range.
+                    float speed = __1.magnitude;
+                    __1 = manualDirection * speed;
+                    if (speed > 0f) __instance.m_ttl = manualShot.m_viewDistance / speed;
+                }
                 __3.m_damage = new HitData.DamageTypes { m_pierce = ForgeShop.BoltDamage };
                 __3.m_hitType = PerkHit.ArenaBallista;
                 __instance.m_aoe = 0f;

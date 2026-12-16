@@ -73,7 +73,7 @@ namespace ValhallaGauntlet
         public static ConfigEntry<int> UpgradeCoins;
         public static ConfigEntry<int> BallistaCoins, BallistaUpgradeCoins, StarCoins;
         public static ConfigEntry<int> WolfCoins, AsksvinCoins, MooseCoins;
-        public static ConfigEntry<int> PersonalCompanions, TeamCompanions;
+        public static ConfigEntry<int> TeamCompanions;
         public static ConfigEntry<float> CompanionGrowth;
         public static ConfigEntry<bool> CreatureLoot;
 
@@ -179,12 +179,12 @@ namespace ValhallaGauntlet
             MonsterTraitChancePerWave = Synced(cfg, traits, "ChancePerWave", 0.02f, new AcceptableValueRange<float>(0f, 0.2f),
                 "How much the random trait chance climbs each wave after FirstWave: 0.02 takes 20% on wave 4 to 30% on " +
                 "wave 9 and 50% on wave 19. 0 keeps it at Chance.");
-            MaxMonsterTraitChance = Synced(cfg, traits, "MaxChance", 0.6f, new AcceptableValueRange<float>(0f, 1f),
-                "The most the random trait chance climbs to.");
+            MaxMonsterTraitChance = Synced(cfg, traits, "MaxChance", 0.9f, new AcceptableValueRange<float>(0f, 1f),
+                "Random trait cap. Above 60% opens on waves 21–30 as the climb accelerates.");
             SecondMonsterTraitWave = Synced(cfg, traits, "SecondTraitWave", 10, new AcceptableValueRange<int>(1, 100),
                 "From this wave, a monster that gets a random trait can get a second, different one.");
-            SecondMonsterTraitChance = Synced(cfg, traits, "SecondTraitChance", 0.25f, new AcceptableValueRange<float>(0f, 1f),
-                "Chance that a monster with a random trait gets a second one, from SecondTraitWave on. 0: never.");
+            SecondMonsterTraitChance = Synced(cfg, traits, "SecondTraitChance", 0.50f, new AcceptableValueRange<float>(0f, 1f),
+                "Second trait ceiling. Above 25% opens on waves 21–30. 0 disables, 1 guarantees.");
             WavesPerTier = Synced(cfg, waves, "WavesPerTier", 3, new AcceptableValueRange<int>(1, 10),
                 "Waves in each biome before the next biome's creatures (and gear) arrive. 3 means waves 1-3 are the Meadows, 4-6 the Black Forest, and so on.");
             BossWaves = Synced(cfg, waves, "BossWaves", true, null,
@@ -228,9 +228,16 @@ namespace ValhallaGauntlet
                 "Most stars a creature can have.");
             StarChancePerWave = Synced(cfg, waves, "StarChancePerWave", 0.04f, new AcceptableValueRange<float>(0f, 0.5f),
                 "Chance per wave number of each extra star, up to MaxStarChance.");
-            MaxStarChance = Synced(cfg, waves, "MaxStarChance", 0.6f, new AcceptableValueRange<float>(0f, 0.95f),
-                "Where the star chance stops climbing (reached at wave 15 by default). At 0.6 about a third of late monsters " +
-                "have two stars; higher makes late waves fewer, tougher monsters that hit harder. Boss waves add 0.15.");
+            MaxStarChance = Synced(cfg, waves, "MaxStarChance", 0.85f, new AcceptableValueRange<float>(0f, 0.95f),
+                "Late star roll cap. Caps above 60% open gradually on waves 21–30. Boss waves add 15 percentage points up to 95%.");
+            var lateBalance = cfg.Bind(waves, "LateBalanceVersion", 0, "Late-wave defaults migration version.");
+            if (lateBalance.Value < 1)
+            {
+                if (MaxStarChance.Value == .6f) MaxStarChance.Value = .85f;
+                if (MaxMonsterTraitChance.Value == .6f) MaxMonsterTraitChance.Value = .9f;
+                if (SecondMonsterTraitChance.Value == .25f) SecondMonsterTraitChance.Value = .5f;
+                lateBalance.Value = 1;
+            }
             MaxSpawnsPerWave = Synced(cfg, waves, "MaxSpawnsPerWave", 60, new AcceptableValueRange<int>(1, 200),
                 "Most creatures in one wave on Normal (Easy and Hard scale it by EasyWaveSize and HardWaveSize). Budget beyond that buys stars instead.");
             DefaultDifficulty = Synced(cfg, waves, "Difficulty", Difficulty.Normal, null,
@@ -295,10 +302,17 @@ namespace ValhallaGauntlet
             MooseCoins = Synced(cfg, armory, "MooseCoins", Armory.ForgeCatalog.DefaultPrice(Armory.ForgeOffer.Moose),
                 new AcceptableValueRange<int>(0, 1000), "Coins for a tamed moose. Stays for the run, back to full health each break; if killed, it comes back then. 0 disables buying.");
             StarCoins = Synced(cfg, armory, "StarCoins", Armory.ForgeCatalog.DefaultPrice(Armory.ForgeOffer.Star),
-                new AcceptableValueRange<int>(0, 1000), "Coins for one more star on your companion with the fewest, up to 2: each adds its own " +
+                new AcceptableValueRange<int>(0, 1000), "Coins for one more star on your companion, up to 2: each adds its own " +
                 "health again and half its damage, and stays when it comes back. 0 disables buying.");
-            PersonalCompanions = Synced(cfg, armory, "PersonalCompanions", Armory.ForgeCatalog.PersonalCompanions,
-                new AcceptableValueRange<int>(1, 10), "Maximum purchased companions per fighter, shared across all animal types, counting killed ones waiting to come back.");
+            // Existing profiles keep hand-tuned prices and disabled offers.
+            var petBalance = cfg.Bind(armory, "CompanionBalanceVersion", 0, "Companion price migration version.");
+            if (petBalance.Value < 1)
+            {
+                if (WolfCoins.Value == 15) WolfCoins.Value = Armory.ForgeCatalog.DefaultPrice(Armory.ForgeOffer.Wolf);
+                if (AsksvinCoins.Value == 25) AsksvinCoins.Value = Armory.ForgeCatalog.DefaultPrice(Armory.ForgeOffer.Asksvin);
+                if (MooseCoins.Value == 40) MooseCoins.Value = Armory.ForgeCatalog.DefaultPrice(Armory.ForgeOffer.Moose);
+                petBalance.Value = 1;
+            }
             TeamCompanions = Synced(cfg, armory, "TeamCompanions", Armory.ForgeCatalog.TeamCompanions,
                 new AcceptableValueRange<int>(1, 30), "Maximum purchased companions for the whole team, counting killed ones waiting to come back. Wolf Pack summons do not use these places.");
             CompanionGrowth = Synced(cfg, armory, "CompanionGrowth", 0.5f, new AcceptableValueRange<float>(0f, 2f),
@@ -366,7 +380,7 @@ namespace ValhallaGauntlet
             FirstCursedWave = Synced(cfg, curses, "FirstCursedWave", 2, new AcceptableValueRange<int>(1, 100),
                 "The first wave that can be cursed.");
             DoubleCurseChance = Synced(cfg, curses, "DoubleCurseChance", 0.33f, new AcceptableValueRange<float>(0f, 1f),
-                "Chance that a cursed wave gets a second curse on top of the first.");
+                "Base chance of a second curse. Higher for environmental openers and waves 21–30. 0 disables double rolls.");
             FirstHordeCurseWave = Synced(cfg, curses, "FirstHordeCurseWave", 7, new AcceptableValueRange<int>(1, 100),
                 "The first wave the curses on the horde (Fast, Armored, Explosive, Vampiric and Vomiting Horde, Seeing Stars) can be rolled " +
                 "or offered in the vote. A wave gets one of them at most. 'arena curse' still adds any.");
@@ -464,7 +478,7 @@ namespace ValhallaGauntlet
                 "to use once a wave in the fight with UltimateKey. Bots don't get one.");
             FirstUltimateWave = Synced(cfg, ultimates, "FirstWave", 10, new AcceptableValueRange<int>(1, 100),
                 "The first wave ultimates can be used in. They're chosen in the break before it; a run started at or past it " +
-                "chooses them at once. Every WavesPerTier waves after this, all ultimates gain a rank, up to rank 6.");
+                "chooses them at once. Every WavesPerTier waves after this, scaling ultimates gain a rank, up to rank 6.");
             UltimateKey = cfg.Bind(ultimates, "UltimateKey", new KeyboardShortcut(UnityEngine.KeyCode.R),
                 "Unleashes your ultimate, once a wave, in the fight. In the arena it takes the key over from the game " +
                 "(R normally puts your weapons away); anywhere else the key works as usual. Only your own game.");

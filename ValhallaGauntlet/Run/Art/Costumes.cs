@@ -184,8 +184,7 @@ namespace ValhallaGauntlet.Run
                 }
 
                 bool rage = (a.Look & ArtState.Rage) != 0 && a.Attacking;
-                bool fast = (a.Traits & MonsterTrait.Fast) != 0 && c.GetVelocity().sqrMagnitude > 5;
-                if ((rage || fast) && time >= a.Echo && (c.transform.position - instance.eye).sqrMagnitude < 900)
+                if (rage && time >= a.Echo && (c.transform.position - instance.eye).sqrMagnitude < 900)
                 {
                     a.Echo = time + .19f;
                     if (!source) source = c.m_visual.GetComponentInChildren<SkinnedMeshRenderer>();
@@ -199,7 +198,7 @@ namespace ValhallaGauntlet.Run
                 }
                 if (echo && echoEnd > time)
                 {
-                    Material trail = Pigment(Fade((a.Look & ArtState.Rage) != 0 ? Blood : Ice, echoEnd - time > .08f ? .23f : .11f));
+                    Material trail = Pigment(Fade(Blood, echoEnd - time > .08f ? .23f : .11f));
                     for (int i = 0; i < echo.subMeshCount; i++) Graphics.DrawMesh(echo, pose, trail, 0, null, i, null, false, false);
                 }
             }

@@ -49,6 +49,19 @@ Assembly plugin = AssemblyLoadContext.Default.LoadFromAssemblyPath(pluginPath);
 Type Catalog(string name) => plugin.GetType("ValhallaGauntlet." + name, true)!;
 object Field(Type type, string name) => type.GetField(name, BindingFlags.Public | BindingFlags.Static)!.GetValue(null)!;
 
+// Failed trials empty every stack of run gold, including a wardrobe stash, while keeping the rest.
+var removeCoins = Catalog("Armory.RunCoins").GetMethod("RemoveCoins", BindingFlags.Static | BindingFlags.NonPublic)!;
+foreach (var stacks in new[] { Array.Empty<int>(), new[] { 1 }, new[] { 999, 80, 9 } })
+{
+    var vault = new Inventory("Trial stash", null, 8, 4);
+    var keepsake = new ItemDrop.ItemData { m_shared = new ItemDrop.ItemData.SharedData { m_name = "helmet" } };
+    vault.GetAllItems().Add(keepsake);
+    foreach (int count in stacks)
+        vault.GetAllItems().Add(new ItemDrop.ItemData { m_shared = new ItemDrop.ItemData.SharedData { m_name = "coins" }, m_stack = count });
+    removeCoins.Invoke(null, new object[] { vault, "coins" });
+    Check(vault.NrOfItems() == 1 && vault.GetAllItems()[0] == keepsake, "Forfeit every coin and keep gear");
+}
+
 // Read the same sign copy as the game, using catalog prices without starting Unity.
 Type signs = Catalog("Arena.StationSigns");
 string Board(int number) => (string)signs.GetMethod("Title")!.Invoke(null, new object[] { number })!;
@@ -59,7 +72,7 @@ var prices = Catalog("Armory.ForgeCatalog").GetMethod("DefaultPrice")!.CreateDel
 var shop = new List<string>();
 Check((bool)addOffers.Invoke(null, new object[] { shop, prices, "[Alternate use]" })!, "Default shop sells companions");
 Check(shop[0].Contains("[Alternate use]") && shop[0].Contains("between waves"), "Shop sign shows mapped controls");
-Check(shop.Any(s => s.Contains("Companion star") && s.Contains("10 coins") && s.Contains("fewest stars")), "Star price and target");
+Check(shop.Any(s => s.Contains("Companion star") && s.Contains("10 coins") && s.Contains("Upgrade your companion")), "Star price and target");
 Check(shop.Any(s => s.Contains("Tempered bolts") && s.Contains("20 coins") && s.Contains("ballistas")), "Bolts upgrade team ballistas");
 
 // Round-trip the production HUD, including variable-sized offers before the new fields.
@@ -102,6 +115,44 @@ for (int tier = 0; tier < 5; tier++)
     Check(robeNames.All(n => mage[tier].Contains(n + "*" + (tier + 1))), "Early mage robe quality matches biome");
     Check(eitr[tier].Length > 0, "Mage eitr food exists before Mistlands");
 }
+Check(mage[7].Contains("StaffThunderBlood") && mage[6].Contains("StaffLightning"), "Both lightning staves");
+Check(((string[][])Field(catalog, "Food"))[7].Contains("OatmealLingonberryJam") &&
+    eitr[7].Contains("OatmealLingonberryJam"), "Deep North oatmeal on both menus");
+Check(new[] {"ArmorLoxChest", "ArmorLoxLegs", "HelmetLox"}.All(((string[][])Field(catalog, "ArcherKit"))[4].Contains),
+    "Plains archers can take the full lox set");
+Check(Enum.GetNames(Catalog("Armory.StaffElement")).SequenceEqual(new[] {"Fire", "Frost"}), "Two starting elements");
+Type slinger = Catalog("Armory.RockSlinger");
+string slingName = (string)Field(slinger, "Prefab");
+Check(mage[0].Count(name => name == slingName) == 1 && mage.Skip(1).All(kit => !kit.Contains(slingName)),
+    "Only Meadows mages receive a Rock Slinger");
+Check(!((List<string>)catalog.GetMethod("TierGear")!.Invoke(null, new object[] { 0 })!).Contains(slingName),
+    "The Rock Slinger never rolls as starred spoils");
+var rolled = new HashSet<string>();
+for (int seed = 0; seed < 32; seed++)
+{
+    var kit = (List<string>)catalog.GetMethod("Kit")!.Invoke(null, new object[] {
+        Enum.Parse(Catalog("Run.FighterPath"), "Mage"), 0, new Random(seed), null! })!;
+    Check(kit.Count(n => n == slingName) == 1 && kit[0] is "VG_StaffCinders*1" or "VG_StaffRime*1",
+        "Rock Slinger accompanies the normal mage roll");
+    rolled.Add(kit[0]);
+}
+Check(rolled.Count == 2, "Both fire and frost remain available");
+var rockItem = new ItemDrop.ItemData { m_shared = new ItemDrop.ItemData.SharedData() };
+// Attack's constructor allocates a native animation curve. Only use its data fields outside Unity.
+rockItem.m_shared.m_attack = (Attack)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(Attack));
+rockItem.m_shared.m_skillType = Skills.SkillType.ElementalMagic;
+rockItem.m_shared.m_damages.m_fire = 75f;
+rockItem.m_shared.m_damagesPerLevel.m_fire = 15f;
+slinger.GetMethod("Tune", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null, new object[] { rockItem.m_shared });
+for (int star = 1; star <= 8; star++)
+{
+    var damage = rockItem.GetDamage(star, 0f);
+    Check(damage.m_blunt == 40 + (star - 1) * 14 && damage.GetTotalDamage() == damage.m_blunt,
+        "Pure blunt stone at star " + star);
+}
+Check(rockItem.m_shared.m_skillType == Skills.SkillType.ElementalMagic &&
+    rockItem.m_shared.m_attack.m_attackEitr == 8f && rockItem.m_shared.m_attack.m_projectiles == 1 &&
+    rockItem.m_shared.m_attack.m_projectileBursts == 1, "One stone per cast, mage skill and eitr");
 Check(mage[5].Contains("ArmorMageChest") && !mage[5].Any(n => n.StartsWith("VG_")), "Mistlands uses real robes");
 int Supply(string path, int amount) => (int)catalog.GetMethod("ArrowCount")!.Invoke(null,
     new object[] { Enum.Parse(Catalog("Run.FighterPath"), path), amount })!;
