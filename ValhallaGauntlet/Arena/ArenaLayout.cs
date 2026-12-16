@@ -60,12 +60,10 @@ namespace ValhallaGauntlet.Arena
     /// </summary>
     internal sealed class ArenaLayout
     {
-        /// <summary>
-        /// Goes up whenever the armory changes in a way a run depends on, and is stored on the
-        /// table. A run won't start in an arena built to an older layout: 'arena rebuild' brings
-        /// it up to date. 2: lockers and the upper floor. 3: three food tables and the Buke Bucket sign.
-        /// </summary>
-        public const int Version = 5;
+        // Layout 5 has the inner double gate and wardrobes. Layout 6 adds an optional way in.
+        public const int MinimumPlayableVersion = 5;
+        public const int OutsideDoorVersion = 6;
+        public const int Version = OutsideDoorVersion;
 
         public const string Wall = "stone_wall_4x2";      // 4 x 2 x 1 m, pivot in the middle
         public const string Pillar = "stone_pillar";      // 1 x 2 x 1 m, pivot in the middle
@@ -115,6 +113,9 @@ namespace ValhallaGauntlet.Arena
         public const string RoleObliterator = "obliterator"; // "obliterator:<station>"
         public const string RoleSign = "sign";               // "sign:<n>", see ArenaSigns
         public const string RoleStationSign = "station-sign"; // "station-sign:<n>", see StationSigns
+        public const string RoleOutsideLeft = "outside-left";
+        public const string RoleOutsideRight = "outside-right";
+        public const string RoleEntranceSign = "armory-entrance";
         public const string RolePortal = "portal";
         public const string RoleBerries = "berries";
 
@@ -137,6 +138,12 @@ namespace ValhallaGauntlet.Arena
         /// <summary>The stairs up: along the back wall, from here (a little left of the middle, seen from the gate) rising to the right, a metre a step.</summary>
         private const float StairsFrom = -4f;
         private const int StairSteps = 5;
+        // The clear four-metre bay ends where the first stair begins.
+        private const float DoorX = StairsFrom - 2f;
+        public static Vector3 OutsideDoor(int segments) =>
+            new Vector3(DoorX, 0f, ApothemFor(SetupRules.WallSegments(segments)) + ArmoryBack + 0.5f);
+
+        private static float ApothemFor(int segments) => 4f * segments / (2f * Tan22);
 
         /// <summary>The lockers: half along each side wall, from front to back, this far apart.</summary>
         private const float FirstLocker = 5.4f;
@@ -187,7 +194,7 @@ namespace ValhallaGauntlet.Arena
         /// <summary>Height of the arena's walls.</summary>
         public float WallHeight => 2f * Rows;
 
-        public ArenaLayout(int segments, int rows, int stations)
+        public ArenaLayout(int segments, int rows, int stations, int version = Version)
         {
             // An even count puts a seam in the middle of every side, where gates and pens go. Six
             // makes side 0 as wide as the armory behind it.
@@ -198,7 +205,7 @@ namespace ValhallaGauntlet.Arena
             Stations = Mathf.Clamp(stations, 1, MaxStations);
 
             SideLength = 4f * Segments;
-            Apothem = SideLength / (2f * Tan22);
+            Apothem = ApothemFor(Segments);
             CornerRadius = Apothem / Cos22;
 
             for (int side = 0; side < 8; side++)
@@ -207,7 +214,7 @@ namespace ValhallaGauntlet.Arena
                 AddCorner(side);
             }
 
-            AddArmory();
+            AddArmory(version);
             AddCover();
 
             foreach (Placement p in Pieces)
@@ -432,6 +439,31 @@ namespace ValhallaGauntlet.Arena
             PenMouths.Add(OnSide(side, 0f, -4f, 0f));
         }
 
+        // The same 2 x 3 m iron leaves as the inner gate. Keep the stair landing and the
+        // locker aisle clear, and put the lights outside both leaves' swing arcs.
+        internal static IEnumerable<Placement> BackWall(int rows, float apothem, int version)
+        {
+            float z = apothem + ArmoryBack + 0.5f;
+            bool entrance = version >= OutsideDoorVersion;
+            for (int row = 0; row < rows; row++)
+            for (float x = 2f - ArmoryHalfWidth; x < ArmoryHalfWidth; x += 4f)
+            {
+                if (entrance && x == DoorX && row < 2) continue;
+                yield return new Placement(Wall, new Vector3(x, RowHeight(row), z), 0f);
+            }
+
+            if (!entrance) yield break;
+            foreach (int side in new[] { -1, 1 })
+            {
+                float x = DoorX + side;
+                yield return new Placement(Gate, new Vector3(x, 1f, z), side < 0 ? 180f : 0f,
+                    side < 0 ? RoleOutsideLeft : RoleOutsideRight);
+                yield return new Placement(Block2, new Vector3(x, 3.5f, z), 0f);
+                yield return new Placement(Torch, new Vector3(DoorX + side * 3f, 0.65f, z + 1.2f), 0f);
+            }
+            yield return new Placement(Sign, new Vector3(DoorX, 3.5f, z + 0.56f), 0f, RoleEntranceSign);
+        }
+
         /// <summary>
         /// A 24 x 24 m room behind side 0 (inside: 12 m either side of the gate, 1 to 25 m out),
         /// with a floor above it at <see cref="UpperFloor"/>. Downstairs: the crafting stations
@@ -439,8 +471,9 @@ namespace ValhallaGauntlet.Arena
         /// the dining table in the middle, and the stairs up along the back wall. Upstairs: the
         /// portal out, where nobody walks into it by accident between waves.
         /// </summary>
-        private void AddArmory()
+        private void AddArmory(int version)
         {
+            Pieces.AddRange(BackWall(Rows, Apothem, version));
             for (int row = 0; row < Rows; row++)
             {
                 float up = RowHeight(row);
@@ -449,11 +482,6 @@ namespace ValhallaGauntlet.Arena
                     for (float @out = 3f; @out < ArmoryBack; @out += 4f)
                     {
                         Add(Wall, OnSide(0, sign * (ArmoryHalfWidth + 0.5f), @out, up), 90f);
-                    }
-
-                    for (float along = 2f; along < ArmoryHalfWidth; along += 4f)
-                    {
-                        Add(Wall, OnSide(0, sign * along, ArmoryBack + 0.5f, up), 0f);
                     }
 
                     Add(Pillar, OnSide(0, sign * (ArmoryHalfWidth + 0.5f), ArmoryBack + 0.5f, up), 0f);

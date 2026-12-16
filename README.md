@@ -4,9 +4,9 @@ An open-source Valheim mod: an arena survival mode. Players fight wave after wav
 in a walled octagon, sometimes chained together and sometimes under random curses (drunk, on
 ice...), restocking gear and food and getting Rested in the armory between waves.
 
-**1.6.2 · The way in** — [Download on Thunderstore](https://thunderstore.io/c/valheim/p/scoot_the_hero/ValhallaGauntlet/) · [Player guide](docs/player-guide.md)
+**1.6.3 · Armory doors** — [Download on Thunderstore](https://thunderstore.io/c/valheim/p/scoot_the_hero/ValhallaGauntlet/) · [Player guide](docs/player-guide.md)
 
-**Getting started** — Press **F7** to place the entrance near **world spawn**. After a wipe, Vikings without a bed respawn there and can walk straight back through the portal. Preview the arena away from it and confirm the terrain changes. Stuck inside an unlinked arena? Use **F7 → Leave Arena** between runs. [Share your first run](https://github.com/ScottElastic/ValhallaGauntlet/discussions/17).
+**Getting started** — Press **F7** to place the entrance near **world spawn**. After a wipe, Vikings without a bed respawn there and can walk straight back through the portal. Preview the arena away from it and confirm the terrain changes. On foot, look for the torchlit **Armory** doors or mark them with **F7 → Join an Existing Arena**. They lock for the whole run. [Share your first run](https://github.com/ScottElastic/ValhallaGauntlet/discussions/17).
 
 After waves 5, 10, 15, 20 and 25, the party can step through a portal for a bonus challenge. Each win gives everyone 10 coins and a perk pick. A failed objective costs all run coins. A full party wipe ends the run. Ring the ready bell to skip the portal.
 
@@ -60,7 +60,7 @@ ValhallaGauntlet/              the BepInEx plugin
     TrollDebris.cs             names and boundaries for clearing Gammeltroll remains and thrown logs
     SnowFloor.cs, SnowTracks.cs movement and packed tracks on the arena floor
     ArenaSite.cs               a built arena found in the world: layout, transforms, gate, lockers and the layout's version
-    ArenaGate.cs               opens, shuts and locks the armory gate (lock patch on Door.Interact)
+    ArenaGate.cs               locks the inner gate during waves and the exterior doors for a whole run
     ForgeCompanions.cs         run-only tame animals: persist between waves, heal and come back from death each break, released by their buyer (Shift+E twice), clean up at run end
     GauntletSpawner.cs         spawns wave creatures in the pens and keeps them arena creatures
     FlightBoundary.cs          the curved boundary that keeps wave flyers in the arena

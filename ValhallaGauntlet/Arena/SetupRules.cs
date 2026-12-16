@@ -5,7 +5,7 @@ namespace ValhallaGauntlet.Arena
     // Independent of the Unity panel so a stale preview or button is never the authority.
     internal static class SetupRules
     {
-        public const string NeedsEntrance = "Place the entrance first. We recommend world spawn. The walls have no outside gate.";
+        public const string NeedsEntrance = "Place the portal first. We recommend world spawn for a quick return after a wipe.";
 
         public static string BuildProblem(bool runActive, bool requireEntrance, int entrances)
         {

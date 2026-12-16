@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.3 (Armory doors)
+
+- Walk into the armory through double iron doors beside the stairs. Look for two torches and the Armory sign. **F7 → Join an Existing Arena → Mark It on My Map** marks the doors as well as the portal.
+- Both outside doors close and lock when the run starts. They stay locked through breaks and secret rooms, then unlock when the run ends. The inner gate still opens between waves.
+- Existing 1.6.x arenas still work. To add the doors, end the run, empty arena containers and use **F7 → Arena Setup → Rebuild Nearby Arena** twice. Records and the entrance portal carry over.
+
 ## 1.6.2 (The way in)
 
 - Place the entrance first. We recommend world spawn so Vikings without a bed have a quick way back after a wipe. The F7 preview and site finder check that the arena walls will be more than 40 m away. The upstairs portal links automatically.

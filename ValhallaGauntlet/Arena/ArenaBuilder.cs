@@ -125,11 +125,11 @@ namespace ValhallaGauntlet.Arena
 
             ArenaDirectory.Forget();
             Jotunn.Logger.LogInfo($"Built an arena at {origin}, its armory towards {yaw:0} degrees.");
-            lines.Add($"Built the arena: {placed} pieces, {2f * layout.Apothem:0} m across, floor at {floor:0.0} m. " +
-                      $"Cleared {cleared} trees, rocks and plants. The armory is straight ahead, through the iron gate, " +
-                      "and its portal out is upstairs.");
+            lines.Add("Built the arena. Enter the armory through the inner gate. Outside doors are beside the stairs, under the Armory sign. Portal upstairs.");
+            if (!fromPanel)
+                lines.Add($"{placed} pieces, {2f * layout.Apothem:0} m across, floor at {floor:0.0} m. Cleared {cleared} trees, rocks and plants.");
             if (ArenaDirectory.EntrancePortals.Count == 0)
-                lines.Add($"No entrance yet. Press [{GauntletConfig.PanelKey.Value}] inside to leave, then place the portal near world spawn.");
+                lines.Add($"No portal yet. Walk out through the armory doors, then press [{GauntletConfig.PanelKey.Value}] near world spawn to place one.");
             if (missing.Count > 0) lines.Add($"Missing prefabs (skipped): {string.Join(", ", missing.Distinct())}");
             return lines;
         }
@@ -245,7 +245,7 @@ namespace ValhallaGauntlet.Arena
 
         /// <summary>Whether an arena's table says it was built to an older layout, and wants a rebuild.</summary>
         internal static bool IsOutdated(ZNetView table) =>
-            table && table.IsValid() && table.GetZDO().GetInt(ArenaPieces.LayoutKey) < ArenaLayout.Version;
+            table && table.IsValid() && table.GetZDO().GetInt(ArenaPieces.LayoutKey) < ArenaLayout.MinimumPlayableVersion;
 
         public static void Info()
         {
@@ -267,12 +267,14 @@ namespace ValhallaGauntlet.Arena
             ZDO zdo = table.GetZDO();
             Vector3 center = zdo.GetVec3(ArenaPieces.CenterKey, table.transform.position);
             var layout = new ArenaLayout(zdo.GetInt(ArenaPieces.SegmentsKey), zdo.GetInt(ArenaPieces.RowsKey),
-                zdo.GetInt(ArenaPieces.StationsKey));
+                zdo.GetInt(ArenaPieces.StationsKey), zdo.GetInt(ArenaPieces.LayoutKey));
             float distance = Vector3.Distance(player.transform.position, center);
             Print($"Arena centre {center.x:0}, {center.z:0} (floor {center.y:0.0} m), {distance:0} m from you. " +
                   $"{2f * layout.Apothem:0} m across, walls {2 * layout.Rows} m high, {layout.Stations} lockers, " +
                   $"{layout.SpawnPoints.Count} spawn pens. {count} of its {layout.Pieces.Count} pieces are loaded.");
-            if (zdo.GetInt(ArenaPieces.LayoutKey) < ArenaLayout.Version) Print(OutdatedLayout);
+            if (IsOutdated(table)) Print(OutdatedLayout);
+            else if (zdo.GetInt(ArenaPieces.LayoutKey) < ArenaLayout.OutsideDoorVersion)
+                Print("Optional rebuild adds outside armory doors. Empty arena containers first.");
         }
 
         /// <summary>What a run, and 'arena info', say about an arena built to an older layout.</summary>

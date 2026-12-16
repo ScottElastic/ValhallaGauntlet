@@ -18,10 +18,17 @@ namespace ValhallaGauntlet.Arena
             public readonly Vector3 Center;
             public readonly bool Outdated;
 
-            public KnownArena(Vector3 center, bool outdated)
+            public readonly Vector3? OutsideDoor;
+
+            public KnownArena(ZDO table)
             {
-                Center = center;
-                Outdated = outdated;
+                Center = table.GetVec3(ArenaPieces.CenterKey, table.GetPosition());
+                int version = table.GetInt(ArenaPieces.LayoutKey);
+                Outdated = version < ArenaLayout.MinimumPlayableVersion;
+                OutsideDoor = null;
+                if (version >= ArenaLayout.OutsideDoorVersion)
+                    OutsideDoor = Center + Quaternion.Euler(0f, table.GetFloat(ArenaPieces.YawKey), 0f) *
+                        ArenaLayout.OutsideDoor(table.GetInt(ArenaPieces.SegmentsKey));
             }
         }
 
@@ -89,8 +96,7 @@ namespace ValhallaGauntlet.Arena
             foreach (ZDO zdo in All(ArenaLayout.Table))
             {
                 if (zdo.GetInt(ArenaPieces.ArenaKey) != 1 || zdo.GetString(ArenaPieces.RoleKey) != ArenaLayout.RoleTable) continue;
-                arenas.Add(new KnownArena(zdo.GetVec3(ArenaPieces.CenterKey, zdo.GetPosition()),
-                    zdo.GetInt(ArenaPieces.LayoutKey) < ArenaLayout.Version));
+                arenas.Add(new KnownArena(zdo));
             }
 
             foreach (ZDO zdo in All(ArenaLayout.Portal))

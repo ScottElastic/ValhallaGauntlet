@@ -5,7 +5,7 @@ after wave of monsters pours through the gates. Some waves chain you all togethe
 cursed: drunk, on ice, swapping places. Between waves, the armory restocks with better gear,
 three dining tables fill with food and meads, and the break room gets you Rested.
 
-**Version 1.6.2.** You can build the arena and run the gauntlet, for up to
+**Version 1.6.3.** You can build the arena and run the gauntlet, for up to
 ten players: waves, bosses, an armory that restocks gear, staves and food into each player's own
 wardrobe, an obliterator each for what you don't want, stations to repair
 your gear, a break room to rest in, a portal to it from wherever you like, bots to fill out your
@@ -20,9 +20,11 @@ every skill starts at 25 and grows with each wave, and you get it all back when 
 Made for co-op: host the world from your own game and friends join it, or play on a dedicated
 server (see [Dedicated servers](#dedicated-servers)).
 
-**Upgrading an existing arena from 1.5.x or earlier**
+**Upgrading an existing arena**
 
-End any active run and empty the arena containers first. Have the host or admin stand near the arena, press **F7** and choose **Arena Setup → Rebuild Nearby Arena** (or enter `arena rebuild` in the console) once. This replaces the pieces, levels and paves the ground again, keeps arena records and fits the double gate with outer hinges and turns wardrobes toward the aisle. All players and the dedicated server need 1.6.x. A 1.6.x arena needs no rebuild.
+Arenas built in 1.6.0–1.6.2 work as they are. Rebuild once if you want the outside armory doors. Arenas built in 1.5.x or earlier require a rebuild.
+
+End any active run and empty the arena containers first. Have the host or admin stand near the arena, press **F7** and choose **Arena Setup → Rebuild Nearby Arena** (or enter `arena rebuild` in the console) once. This replaces the pieces, levels and paves the ground again, keeps arena records and fits the double gate with outer hinges and turns wardrobes toward the aisle. Use 1.6.3 on the host, all clients and the dedicated server for the new doors.
 
 ## Quick start with friends
 
@@ -35,17 +37,20 @@ and **F7** opens it any time.
 3. **Place the entrance portal first.** We recommend a clear spot beside the **world spawn stones**.
    After a wipe, Vikings without a bed respawn there and can walk straight back through the portal.
    The host or admin faces clear ground, presses **F7** and chooses **Create an Arena → Place Portal Here**.
-   The entrance appears 4 m ahead. Leave it there. This is the way in and the builder’s way back out.
+   The entrance appears 4 m ahead. Leave it there. The portal links to the upstairs armory once you build.
 4. Travel to open ground away from spawn. Keep over 40 m between the entrance and the nearest
    wall. Open setup with **F7**. **Preview Here** draws the walls around you, with the armory
    the way you face. **Find a Spot Near Me** searches within 64 m and marks a site with a beacon.
    Green means it fits. Red explains what to change.
 5. Press **F7 → Build the Arena** and review the location before **Confirm Build**. Building
-   permanently changes the terrain. Cancel to keep looking. The entrance links to the upstairs
-   portal when the armory is built.
-6. Everyone outside walks through the entrance, goes downstairs and turns right through the
-   double iron gate. Once everyone is inside the arena or armory, press **E** at the rune stone.
+   permanently changes the terrain. Cancel to keep looking.
+6. Take the portal and go downstairs, or walk in through the torchlit double doors under the
+   **Armory** sign. **F7 → Join an Existing Arena → Mark It on My Map** marks both entrances.
+   Go through the inner gate and turn right. Once everyone is inside, press **E** at the rune stone.
    Choose a path (**P**), take gear from your wardrobe, eat and ring the ready bell.
+
+**Outside doors** close and lock when the run starts, including the first gear-up period,
+breaks and secret rooms. They unlock when the run ends. The inner gate opens between waves.
 
 **Stuck inside an unlinked arena?** Between runs, press **F7 → Leave Arena**. The game checks
 for loaded, clear, dry ground outside the walls. If no spot is suitable, you stay put. Try
@@ -115,8 +120,8 @@ over the wall anyway (a Moon Gravity jump, a Yeet, a Gale) is put back in, facin
 Valkyrie flight is exempt. An invisible dome keeps wave flyers, including Moder and drakes,
 inside the walls. Moder stays inside during takeoff and landing too, including on twin waves. It rises to 32 m over the center of a standard arena and works in existing arenas.
 
-**The portal.** Use **F7 → Arena Setup → Move Entrance Here** to relocate the only outside
-entrance. Confirm the move and tell friends to update their map pins. Carry anything through
+**The portal.** Use **F7 → Arena Setup → Move Entrance Here** to relocate the outside
+portal. Confirm the move and tell friends to update their map pins. Carry anything through
 either way, including metal. The portals resist damage and renaming. Between runs the host or
 admin can also move the entrance with `arena portal` or remove it with `arena portal remove`.
 

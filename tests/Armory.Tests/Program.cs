@@ -49,6 +49,45 @@ Assembly plugin = AssemblyLoadContext.Default.LoadFromAssemblyPath(pluginPath);
 Type Catalog(string name) => plugin.GetType("ValhallaGauntlet." + name, true)!;
 object Field(Type type, string name) => type.GetField(name, BindingFlags.Public | BindingFlags.Static)!.GetValue(null)!;
 
+// Inspect the actual rear wall placements without starting Unity. The join pin and the
+// host's door lookup must both land on the opening for every supported arena size.
+Type layout = Catalog("Arena.ArenaLayout");
+Type piece = Catalog("Arena.Placement");
+var backWall = layout.GetMethod("BackWall", BindingFlags.Static | BindingFlags.NonPublic)!;
+var outsideDoor = layout.GetMethod("OutsideDoor")!;
+int revision = (int)Field(layout, "Version");
+Check((int)Field(layout, "MinimumPlayableVersion") == 5, "1.6.2 armories stay playable");
+Check(revision >= 6, "New armories have a distinct layout revision");
+foreach (int segments in Enumerable.Range(6, 7))
+foreach (int rows in Enumerable.Range(5, 6))
+{
+    float apothem = 2f * (segments + segments % 2) / MathF.Tan(MathF.PI / 8f);
+    var at = (Vector3)outsideDoor.Invoke(null, new object[] { segments })!;
+    var wall = ((System.Collections.IEnumerable)backWall.Invoke(null, new object[] { rows, apothem, revision })!)
+        .Cast<object>().Select(p => (
+            Name: (string)piece.GetField("Prefab")!.GetValue(p)!,
+            Pos: (Vector3)piece.GetField("Position")!.GetValue(p)!,
+            Angle: (float)piece.GetField("Yaw")!.GetValue(p)!,
+            Role: (string)piece.GetField("Role")!.GetValue(p)!)).ToArray();
+    var leaves = wall.Where(p => p.Name == "iron_grate").OrderBy(p => p.Pos.x).ToArray();
+    Check(leaves.Length == 2 && leaves[0].Role == "outside-left" && leaves[1].Role == "outside-right",
+        "Only the two exterior leaves carry the outside roles");
+    Check(leaves[0].Pos.x == -7 && leaves[1].Pos.x == -5 && leaves[0].Angle == 180 && leaves[1].Angle == 0,
+        "Outside hinges clear a four metre opening beside the stairs");
+    Check(leaves.All(p => Math.Abs(p.Pos.z - at.z) < 0.001f && Math.Abs(p.Pos.x - at.x) == 1 && p.Pos.y == 1),
+        "Door lookup and map marker agree with both leaves");
+    var stones = wall.Where(p => p.Name == "stone_wall_4x2").ToArray();
+    Check(stones.Length == 6 * rows - 2 && stones.All(p => p.Pos.x != at.x || p.Pos.y >= 5),
+        "Only the two low wall blocks in the doorway were removed");
+    Check(wall.Count(p => p.Name == "stone_wall_2x1" && p.Pos.y == 3.5f && Math.Abs(p.Pos.x - at.x) == 1) == 2,
+        "Solid lintel over the doors");
+    Check(wall.Count(p => p.Name == "piece_groundtorch" && p.Pos.z > at.z && Math.Abs(p.Pos.x - at.x) == 3) == 2 &&
+        wall.Any(p => p.Role == "armory-entrance" && p.Pos.z > at.z + 0.5f && p.Pos.y > 3), "Lit and signed outside");
+    var legacy = ((System.Collections.IEnumerable)backWall.Invoke(null, new object[] { rows, apothem, 5 })!).Cast<object>().ToList();
+    Check(legacy.Count == 6 * rows && legacy.All(p => (string)piece.GetField("Prefab")!.GetValue(p)! == "stone_wall_4x2"),
+        "Legacy walls have no phantom entrance");
+}
+
 // Failed trials empty every stack of run gold, including a wardrobe stash, while keeping the rest.
 var removeCoins = Catalog("Armory.RunCoins").GetMethod("RemoveCoins", BindingFlags.Static | BindingFlags.NonPublic)!;
 foreach (var stacks in new[] { Array.Empty<int>(), new[] { 1 }, new[] { 999, 80, 9 } })

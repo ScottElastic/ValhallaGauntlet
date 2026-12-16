@@ -301,6 +301,8 @@ namespace ValhallaGauntlet.Ui
             {
                 string where = Where(arena.Center);
                 string update = arena.Outdated && manage ? " It needs a rebuild for this version: open Arena Setup near it." : "";
+                if (arena.OutsideDoor.HasValue && !ArenaBuilder.RunActive)
+                    return $"Walk in at the torchlit armory doors {Where(arena.OutsideDoor.Value)}, or use the portal.";
                 return $"This world has an arena {where}.{update}";
             }
 
@@ -372,8 +374,8 @@ namespace ValhallaGauntlet.Ui
 
             Heading("3 · Start a run", y);
             Label(Font, 15, Faint, y + 28f, 44f,
-                "From the portal, head downstairs and turn right through the iron gate. Press E at the rune stone " +
-                "once everyone is inside. Choose a path with P, gear up and ring the bell.",
+                "Use the portal or walk through the torchlit doors behind the armory. Outside doors lock for the run. " +
+                "Through the inner gate, press E at the rune stone once everyone is inside.",
                 TextAnchor.UpperLeft);
             y += 80f;
             messageText = Label(Font, 16, GUIManager.Instance.ValheimYellow, y, 52f, "");
@@ -489,12 +491,11 @@ namespace ValhallaGauntlet.Ui
             var lines = new List<string>();
             if (KnownArenas.SiteAt(player.transform.position) != null)
             {
-                lines.Add("From upstairs, go down the stairs and through the iron gate. The rune stone is on your right. Press E to start once everyone is here.");
+                lines.Add("From the armory, go through the inner iron gate. The rune stone is on your right. Press E to start once everyone is here.");
             }
             else
             {
-                lines.Add("The way in is a portal named <color=#FFB75E>Portal to the Valhalla Gauntlet</color>, usually at the " +
-                          "world's spawn. Walk through it and you arrive upstairs in the arena's armory.");
+                lines.Add("Look for <color=#FFB75E>Portal to the Valhalla Gauntlet</color> near world spawn. It leads upstairs in the armory.");
                 Vector3 me = player.transform.position;
                 if (ArenaDirectory.EntrancePortals.Count > 0)
                 {
@@ -505,7 +506,10 @@ namespace ValhallaGauntlet.Ui
 
                 if (ArenaDirectory.Nearest(me, out ArenaDirectory.KnownArena arena))
                 {
-                    lines.Add($"The arena itself is {Where(arena.Center)}.");
+                    if (arena.OutsideDoor.HasValue)
+                        lines.Add($"On foot, look for the torchlit Armory sign {Where(arena.OutsideDoor.Value)}. " +
+                                  "The outside doors lock from the start of a run until it ends.");
+                    else lines.Add($"The arena is {Where(arena.Center)}. This older arena has no outside doors.");
                     canMark = true;
                 }
 
@@ -525,6 +529,7 @@ namespace ValhallaGauntlet.Ui
             int pins = 0;
             if (ArenaDirectory.Nearest(player.transform.position, out ArenaDirectory.KnownArena arena))
             {
+                if (arena.OutsideDoor.HasValue) Pin(arena.OutsideDoor.Value, "Armory doors");
                 Pin(arena.Center, "Valhalla Gauntlet");
                 pins++;
             }
@@ -567,7 +572,9 @@ namespace ValhallaGauntlet.Ui
                 {
                     arenaState.text = outdated
                         ? "An arena stands here, built for an older version: rebuild it below."
-                        : $"Done: an arena stands {Where(table.transform.position)}.";
+                        : table.GetZDO().GetInt(ArenaPieces.LayoutKey) < ArenaLayout.OutsideDoorVersion
+                            ? "Playable. Rebuild to add outside armory doors."
+                            : $"Done: an arena stands {Where(table.transform.position)}.";
                     arenaState.color = outdated ? Warn : Done;
                 }
                 else if (ArenaDirectory.Nearest(player.transform.position, out ArenaDirectory.KnownArena arena))

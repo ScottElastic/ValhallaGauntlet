@@ -1,4 +1,4 @@
-# First wave onboarding checks (1.6.2)
+# First wave onboarding checks (1.6.3)
 
 The goal is to get a new party through the portal and into wave one without using the console.
 
@@ -18,7 +18,7 @@ Run the setup, site selection, compass and awards tests outside Valheim with
 
 ## Network compatibility
 
-Test with 1.6.2 throughout the party first. The mod checks the minor version, and 1.6.2 keeps the 1.6.1 wire format. The results
+Test with 1.6.3 throughout the party first. The mod checks the minor version, and 1.6.2 keeps the 1.6.1 wire format. The results
 screen's new numbers ride after everything 1.6.0 sends in the score message: a 1.6.0 game stops
 reading before them, and a 1.6.1 game reading a 1.6.0 host's score finds none and shows the
 1.6.0 numbers. The awards and party line are worked out on each game from the fighters' table
@@ -62,6 +62,18 @@ These are validation steps, not a claim that they've been done.
    P, gear up and ring the bell. During the run check that setup and moving are disabled.
 7. On a copy of a 1.5.x world, empty the containers, check the rebuild warning, confirm twice
    and verify the records survive. A 1.6.x arena should work without rebuilding.
+
+**Outside armory doors**
+
+1. On a new build, approach on foot. Use **F7 → Join an Existing Arena → Mark It on My Map**.
+   Check the Armory doors pin, the torches, the sign and both hinges. Walk through both ways.
+2. Leave both doors open. Start at the rune stone. Check both close immediately on host and
+   guest. Try opening them during initial gearing, a wave, a break and a secret room.
+   Confirm the inner gate still opens between waves and the upstairs portal still works.
+3. Verify both doors unlock after a manual stop and a wipe. Rejoin after an interrupted run
+   and verify the orphan cleanup releases both locks. Check ordinary player doors still work.
+4. Test an existing 1.6.2 arena before a rebuild. It should work and show no exterior pin.
+   End the run and empty containers. Rebuild and verify the entry, portal, records and pin.
 
 **Recovering from a missing entrance**
 

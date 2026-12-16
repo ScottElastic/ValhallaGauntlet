@@ -322,7 +322,7 @@ namespace ValhallaGauntlet.Run
 
             ArenaSite found = ArenaSite.Find(near ?? player.transform.position);
             if (found == null) return $"No arena within {ArenaBuilder.SearchRadius:0} m. Build one with: arena build";
-            if (!found.UpToDate) return ArenaBuilder.OutdatedLayout;
+            if (!found.Playable) return ArenaBuilder.OutdatedLayout;
 
             GauntletPlayers.Collect(players);
             List<GauntletPlayer> joining = players
@@ -398,7 +398,8 @@ namespace ValhallaGauntlet.Run
             ArmoryStock.SetOwners(site, fighters.ToDictionary(f => f.Station, f => f.Name));
             int stale = ArmoryStock.RemoveLeftovers(site, runItems: true);
             if (stale > 0) Jotunn.Logger.LogInfo($"Cleared {stale} item(s) and tombstone(s) an earlier run left behind.");
-            site.SetGate(open: true, locked: false);
+            site.SetOutsideDoors(locked: true);
+            site.SetInnerGate(open: true, locked: false);
             TakeIntoRun();
             ArmoryCatalog.BossMead bossMead = Restock(spoils: false);
             SendToArmory();
@@ -895,6 +896,7 @@ namespace ValhallaGauntlet.Run
             if (maintenanceTimer <= 0f)
             {
                 maintenanceTimer = MaintenanceInterval;
+                site.SetOutsideDoors(locked: true);
                 RefreshFighters();
                 if (!IsActive) return;
                 if (Phase == RunPhase.Trial) MaintainTrial();
@@ -971,7 +973,7 @@ namespace ValhallaGauntlet.Run
         {
             ClosePortal();
             ResolveCurseVote();
-            site.SetGate(open: false, locked: true);
+            site.SetInnerGate(open: false, locked: true);
             GauntletSounds.Broadcast(GauntletSound.WarHorn, site.Center);
             SendOutOfArmory();
             RollFuling();
@@ -1926,7 +1928,7 @@ namespace ValhallaGauntlet.Run
             challengeTaken = waveHarpooned = false;
             Wave++;
             LiftCurses();
-            site.SetGate(open: true, locked: false);
+            site.SetInnerGate(open: true, locked: false);
             ArmoryCatalog.BossMead bossMead = Restock(spoils: true);
             string challenge = beaten ? PayCurseReward(Wave - 1) : "";
             curseReward = 0;
@@ -2453,7 +2455,8 @@ namespace ValhallaGauntlet.Run
             foreach (Fighter bot in fighters.Where(f => f.IsBot)) GauntletBot.Despawn(bot.Body);
             if (site != null)
             {
-                site.SetGate(open: true, locked: false);
+                site.SetOutsideDoors(locked: false);
+                site.SetInnerGate(open: true, locked: false);
                 ArmoryStock.ClearStations(site);
                 ArmoryStock.ClearChests(site);
                 int left = ArmoryStock.RemoveLeftovers(site, runItems: true);
@@ -2725,7 +2728,7 @@ namespace ValhallaGauntlet.Run
             {
                 if (!nview || !nview.IsValid() || !nview.GetZDO().GetBool(ArenaGate.LockedKey)) continue;
                 Door gate = nview.GetComponent<Door>();
-                if (gate) ArenaGate.Set(gate, open: true, locked: false);
+                if (gate) ArenaGate.Set(gate, open: !ArenaGate.IsOutside(gate), locked: false);
             }
         }
 

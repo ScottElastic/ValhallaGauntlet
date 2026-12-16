@@ -1,6 +1,6 @@
 # Valhalla Gauntlet
 
-**Arena survival for 1–10 Vikings** · Solo, co-op, bots and dedicated servers · v1.6.2
+**Arena survival for 1–10 Vikings** · Solo, co-op, bots and dedicated servers · v1.6.3
 
 ![The portal opens in the middle of the arena](https://raw.githubusercontent.com/ScottElastic/ValhallaGauntlet/main/docs/media/portal.webp)
 
@@ -110,16 +110,16 @@ On a **Harpooned** wave, you share eight metres of chain. Run in opposite direct
 **No console needed.** The guide welcomes you once per world on this device. Press **F7** any time to open it again.
 
 1. **Install together.** Use a fresh mod manager profile with **Valhalla Gauntlet**, **BepInExPack Valheim** and **Jötunn**. Match versions on every client and the server.
-2. **Place the entrance portal first.** We recommend placing it beside the **world spawn stones**. After a wipe, Vikings without a bed respawn there and can walk straight back through the portal. The host or admin faces clear ground, presses **F7** and chooses **Create an Arena → Place Portal Here**. The entrance appears 4 m ahead. Leave it there. The walls have no outside gate.
+2. **Place the entrance portal first.** We recommend placing it beside the **world spawn stones**. After a wipe, Vikings without a bed respawn there and can walk straight back through the portal. The host or admin faces clear ground, presses **F7** and chooses **Create an Arena → Place Portal Here**. The entrance appears 4 m ahead. Leave it there and travel to the arena site.
 3. **Build the arena.** Find flat, open land away from spawn. Leave over 40 m between the entrance and the nearest wall. In **F7**, open setup and choose **Preview Here** or **Find a Spot Near Me**. Green means the site fits. Press **F7 → Build the Arena**, review the location, then **Confirm Build**. This permanently levels and paves the site, even if you remove the arena later.
-4. **Find the rune stone.** The upstairs armory portal connects automatically. Everyone outside walks through the entrance, goes downstairs and turns right through the double iron gate. **Join an Existing Arena** can mark the entrance on your map.
+4. **Find the rune stone.** Take the portal and go downstairs, or walk in through the torchlit iron doors beneath the **Armory** sign. **F7 → Join an Existing Arena → Mark It on My Map** marks both entrances. Go through the inner gate and turn right. The outside doors lock for the entire run, including breaks.
 5. **Start the run.** Once everyone is in the arena or armory, one player presses **E** at the rune stone. Choose your path (**P**), grab gear from your wardrobe, eat and ring the ready bell across the gate from the stone.
 
 **Already inside without a working portal?** Between runs, press **F7 → Leave Arena** to reach dry ground outside. Near world spawn, the host or admin can open **Arena Setup → Place Portal Here**. **Move Entrance Here** relocates an existing entrance for everyone.
 
 **Prefer the console?** Use `arena portal` near world spawn, then `arena build` on open ground. The build command acts immediately.
 
-**Upgrading?** Existing 1.6.x arenas need no rebuild. From 1.5.x or earlier, end the run and empty arena containers first. The host or admin can then stand near the arena and click **F7 → Arena Setup → Rebuild Nearby Arena** twice. This fits the wider double gate and turns wardrobes inward. Arena records carry over.
+**Upgrading?** Arenas built in 1.6.0–1.6.2 still work. Rebuild once to add the outside doors. A rebuild is required for 1.5.x or earlier. End the run and empty arena containers first. Stand near the arena as host or admin and click **F7 → Arena Setup → Rebuild Nearby Arena** twice. Records and the entrance portal carry over.
 
 ### Between waves
 

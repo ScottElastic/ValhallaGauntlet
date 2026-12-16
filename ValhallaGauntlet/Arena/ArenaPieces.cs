@@ -377,6 +377,7 @@ namespace ValhallaGauntlet.Arena
         {
             if (TryNumbered(role, ArenaLayout.RoleSign, out int curses)) return ArenaSigns.Title(curses);
             if (TryNumbered(role, ArenaLayout.RoleStationSign, out int station)) return StationSigns.Title(station);
+            if (role == ArenaLayout.RoleEntranceSign) return "Armory";
             return role == ArenaLayout.RoleBukeSign ? "Buke Bucket" : null;
         }
 
@@ -418,6 +419,8 @@ namespace ValhallaGauntlet.Arena
             {
                 if (TryNumbered(RoleOf(__instance.m_nview), ArenaLayout.RoleSign, out int n)) __result = ArenaSigns.Hover(n);
                 else if (TryNumbered(RoleOf(__instance.m_nview), ArenaLayout.RoleStationSign, out int s)) __result = StationSigns.Hover(s);
+                else if (RoleOf(__instance.m_nview) == ArenaLayout.RoleEntranceSign)
+                    __result = "Armory\nThese doors lock for the whole run. Go through the inner gate to reach the rune stone.";
                 else if (RoleOf(__instance.m_nview) == ArenaLayout.RoleBukeSign) __result = "Buke Bucket\nBukeperries clear your current food.";
             }
         }
