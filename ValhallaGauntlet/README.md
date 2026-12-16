@@ -105,17 +105,23 @@ On a **Harpooned** wave, you share eight metres of chain. Run in opposite direct
 
 ![The octagonal arena and armory in a forest clearing](https://raw.githubusercontent.com/ScottElastic/ValhallaGauntlet/main/docs/media/arena.jpg)
 
-**No console needed.** The gauntlet panel greets you the first time you load into a world. Press **F7** to open it any time.
+**No console needed.** The gauntlet panel opens the first time you load into a world. Press **F7** to open it any time.
 
-1. Everyone installs **Valhalla Gauntlet** with **BepInExPack Valheim** and **Jötunn** in a fresh mod manager profile. Use matching versions on all clients and the server.
-2. The host or server admin walks to open ground away from spawn, presses **F7** and chooses **Create an Arena**. The preview draws the walls on the ground: green fits, red tells you what's in the way. Or press **Find a Spot Near Me** and follow the beacon. Then **Build the Arena**.
-3. Back at spawn, choose **Place Portal Here**. It links to the portal upstairs in the armory.
-4. Gather in the arena or armory. Press **E** at the rune stone, choose your path with **P**, gear up and ring the bell.
+1. **Install together.** Use a fresh mod manager profile with **Valhalla Gauntlet**, **BepInExPack Valheim** and **Jötunn**. Match versions on every client and the server.
+2. **Build the arena.** The host or server admin travels to flat, open ground away from spawn, presses **F7** and chooses **Create an Arena**. **Preview Here** draws the walls on the ground: green fits, red tells you what's in the way. Face where you want the armory. Or let **Find a Spot Near Me** search for flat ground within 64 m and follow the beacon. Then press **Build the Arena**.
+3. **Place the entrance.** The arena walls have no outside gate. Back at your base or near world spawn, at least 40 m from the arena walls, open the panel and choose **Place Portal Here**. It links to the portal upstairs in the armory. Placing it again moves it.
+4. **Find the rune stone.** Everyone walks through the entrance portal, goes downstairs and steps through the double iron gate. The rune stone is on the arena side, on your right as you leave the armory. Lost? Press **F7** and choose **Join an Existing Arena** to see where the portal is and pin it on your map.
+5. **Start the run.** Once everyone is in the arena or armory, one player presses **E** at the rune stone. Choose your path (**P**), grab gear from your wardrobe, eat and ring the ready bell across the gate from the stone.
 
-Friends get **How to Play** and **Join an Existing Arena**, which shows where the portal and arena are and marks them on the map.
+**Prefer the console?** Hosts and admins who launch with `-console` can still use `arena build` and `arena portal`.
 
-**Upgrading from 1.5.x?** Everyone needs 1.6.x, including the server. End the run, empty the arena containers and have the host or admin choose **F7 → Arena Setup → Rebuild Nearby Arena** once for the wider double gate and inward-facing wardrobes. Arena records carry over.
+**Upgrading?** Update everyone to 1.6.1, including the server. 1.6.0 and 1.6.1 play together, and a 1.6.0 arena needs nothing. For an arena built with 1.5.x or earlier, end the run and empty the arena containers. Then the host or admin stands near the arena, presses **F7** and chooses **Arena Setup**, then **Rebuild Nearby Arena** (click it twice) for the wider double gate and inward-facing wardrobes. Your arena records carry over.
 
-By default, your own gear and skills are put aside until the run ends. Look at the signs above both forges for controls and prices. The **Forge** repairs and upgrades metal gear. The **Black Forge** also sells companions, wall ballistas and two team upgrades for their bolts. Ballistas grow stronger through wave 36.
+### Between waves
+
+By default, you get your own gear and skills back when the run ends. Check the signs above both forges for controls and prices.
+
+- **Forge** — Repair and upgrade metal gear.
+- **Black Forge** — Press **Shift + E** to buy or upgrade companions and wall ballistas. Two bolt upgrades benefit the whole team. Ballista damage also scales through wave 36.
 
 [Full player guide](https://github.com/ScottElastic/ValhallaGauntlet/blob/main/docs/player-guide.md) · [Share feedback](https://github.com/ScottElastic/ValhallaGauntlet/discussions) · [Report a bug](https://github.com/ScottElastic/ValhallaGauntlet/issues) · [Source and MIT license](https://github.com/ScottElastic/ValhallaGauntlet)
