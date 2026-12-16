@@ -5,7 +5,7 @@ after wave of monsters pours through the gates. Some waves chain you all togethe
 cursed: drunk, on ice, swapping places. Between waves, the armory restocks with better gear,
 three dining tables fill with food and meads, and the break room gets you Rested.
 
-**Version 1.6.0.** You can build the arena and run the gauntlet, for up to
+**Version 1.6.1.** You can build the arena and run the gauntlet, for up to
 ten players: waves, bosses, an armory that restocks gear, staves and food into each player's own
 wardrobe, an obliterator each for what you don't want, stations to repair
 your gear, a break room to rest in, a portal to it from wherever you like, bots to fill out your
@@ -20,23 +20,30 @@ every skill starts at 25 and grows with each wave, and you get it all back when 
 Made for co-op: host the world from your own game and friends join it, or play on a dedicated
 server (see [Dedicated servers](#dedicated-servers)).
 
-**Upgrading an existing arena to 1.6.0**
+**Upgrading an existing arena from 1.5.x or earlier**
 
-End any active run and empty the arena containers first. Have the host or admin stand near the arena and enter `arena rebuild` once. This replaces the pieces, levels and paves the ground again, keeps arena records and fits the double gate with outer hinges and turns wardrobes toward the aisle. All players and the dedicated server need the new version.
+End any active run and empty the arena containers first. Have the host or admin stand near the arena, press **F7** and choose **Arena Setup → Rebuild Nearby Arena** (or enter `arena rebuild` in the console) once. This replaces the pieces, levels and paves the ground again, keeps arena records and fits the double gate with outer hinges and turns wardrobes toward the aisle. All players and the dedicated server need 1.6.x. A 1.6.0 arena needs nothing for 1.6.1.
 
 ## Quick start with friends
 
+No console needed. The gauntlet panel opens by itself the first time you load into a world,
+and **F7** opens it any time.
+
 1. Everyone installs Valhalla Gauntlet in a fresh r2modman or Thunderstore Mod Manager profile.
    Accept its BepInEx and Jotunn dependencies, use matching mod versions, and choose **Start modded**.
-2. The host enables the console with the `-console` launch argument, selects a world,
-   checks **Start Server** and sets a password. Friends join the host's game.
-3. The host finds open ground away from the world spawn and types `arena build` in F5.
-   For an existing arena, use `arena rebuild` once between runs to add the three food tables
-   and Buke Bucket sign, and the signs that explain the workbench, forge, black forge and Galdr table.
-   Everyone needs the same 1.6.x version.
-4. Gather everyone in the arena or armory, then press E at the rune stone to start.
+2. The host selects a world, checks **Start Server** and sets a password. Friends join the host's game.
+3. The host walks to open ground away from the world spawn, presses **F7** and chooses
+   **Create an Arena**. **Preview Here** draws the walls around you: green fits, red says
+   what's in the way. **Find a Spot Near Me** looks for flat ground within 64 m and marks it
+   with a beacon. When the preview is green, press F7 again and choose **Build the Arena**.
+4. Back where everyone gathers (the world's spawn, say), the host chooses **Place Portal Here**
+   in the same panel. It links to the portal upstairs in the armory.
+5. Gather everyone in the arena or armory, then press E at the rune stone to start.
    Choose your path in the panel that opens (or press P), take your gear and food during the
    break, and ring the ready bell when you're ready.
+
+Everyone needs the same 1.6.x version. Friends who open the panel get **How to Play** and
+**Join an Existing Arena**, which says where the portal and arena are and can mark them on the map.
 
 The host's gameplay settings synchronize automatically. Friends don't need a copy of the world.
 For a bug report, include the mod version, wave, active curses/perks, whether you were the host
@@ -46,7 +53,8 @@ or a guest, and `BepInEx/LogOutput.log` from the affected player's profile. Repo
 ## Dedicated servers
 
 Install Valhalla Gauntlet on the server too, the same version as the players. An admin builds the
-arena with `arena build` (and the armory's far portal with `arena portal`), as above.
+arena and its entrance portal from the gauntlet panel (F7), as above, or with `arena build` and
+`arena portal` in the console. Players who aren't admins see the panel without the setup buttons.
 
 A dedicated server has no player of its own, so it can't run the gauntlet itself. Instead, whoever
 starts a run at the rune stone leads it: their game runs the waves, the monsters and the armory,
@@ -62,8 +70,14 @@ once it's over, anyone can start the next. The settings are the server's.
 
 ## The arena
 
-Stand where you want the middle of the arena, face where the armory should go, open the
-console (F5) and type `arena build`. You get:
+Press **F7** for the gauntlet panel and choose **Create an Arena** (host or admin). **Preview
+Here** draws the arena's edge on the ground around you, the armory the way you look: green
+where it fits, red with the reason where it doesn't (a building in the way, a landmark, too
+steep, water). Walk and look around until it's green, then press F7 and **Build the Arena**.
+**Find a Spot Near Me** does the walking for you: it checks the ground within 64 m, picks the
+flattest spot that fits and puts a beacon over it, and you can build it from where you stand.
+The console still works too: stand where you want the middle, face where the armory should go
+and type `arena build` in F5. You get:
 
 - A flat, paved stone octagon about 58 m across, with 12 m walls, marble columns with points on
   top and low walls for cover, and a brazier in every corner.
@@ -80,8 +94,9 @@ console (F5) and type `arena build`. You get:
 - A rune stone and ready bell, one on either side of the armory gate, and four signs inside
   the gate that explain the curses: look at one for the details.
 
-Built an arena with an older version? Stand within 150 m of it and type `arena rebuild` to
-rebuild it in place with the current layout; its records are kept. A run won't start in an
+Built an arena with an older version? Stand within 150 m of it, press F7 and choose **Arena
+Setup → Rebuild Nearby Arena** (click it twice), or type `arena rebuild`, to rebuild it in place
+with the current layout; its records are kept. A run won't start in an
 arena built before 0.21.0 (the lockers and upper floor) until it's rebuilt.
 
 **No perching, no escaping.** During a wave, a player standing more than 3.5 m above the arena
@@ -92,8 +107,8 @@ Valkyrie flight is exempt. An invisible dome keeps wave flyers, including Moder 
 inside the walls. Moder stays inside during takeoff and landing too, including on twin waves. It rises to 32 m over the center of a standard arena and works in existing arenas.
 
 **The portal.** The armory's portal, upstairs, goes to one other portal, which the host puts up wherever
-they like: stand at the world's spawn, say, and type `arena portal`. It goes up a few metres
-ahead of you, facing you. Walk through either to travel between them, with anything you
+they like: stand at the world's spawn, say, press F7 and choose **Arena Setup → Place Portal
+Here** (or type `arena portal`). It goes up a few metres ahead of you, facing you. Walk through either to travel between them, with anything you
 carry, metal included. Neither can be broken, taken down or renamed, and there's only one far
 end: `arena portal` somewhere else moves it, and `arena portal remove` takes it down.
 
@@ -661,7 +676,9 @@ Players without the mod, or with a different version, can't join a world that ru
 
 ## Console commands
 
-Open the console with F5 (start Valheim with `-console` to enable it). On a dedicated server,
+You don't need the console to play: the gauntlet panel (F7) sets up the arena and its portal. The
+commands below are for testing and fine control. Open the console with F5 (start Valheim with
+`-console` to enable it). On a dedicated server,
 "host only" means the run's leader, who must also be an admin (see [Dedicated servers](#dedicated-servers)).
 
 | Command | What it does |
@@ -698,7 +715,7 @@ Open the console with F5 (start Valheim with `-console` to enable it). On a dedi
 
 `BepInEx/config/com.valhallagauntlet.valheim.cfg`. The host's values apply to everyone, and
 only admins can change them in game. The `11 - Sound` settings, `12 - Perks / PerkKey` and
-`15 - Ultimates / UltimateKey`, `SecondUltimateKey` and `16 - Score screen / CloseKey` are the exception: each player
+`15 - Ultimates / UltimateKey`, `SecondUltimateKey`, `16 - Score screen / CloseKey` and the `17 - Gauntlet panel` settings are the exception: each player
 chooses their own, and they are not synced from the host.
 
 | Setting | Default | What it does |
@@ -804,6 +821,8 @@ chooses their own, and they are not synced from the host.
 | `15 - Ultimates / SecondUltimateKey` | F | Second ultimate during combat. Local to your game. |
 | `15 - Ultimates / UltimateKey` | R | Unleashes your ultimate in the fight. In the arena it takes the key over from the game. Local to your game. |
 | `16 - Score screen / CloseKey` | LeftShift | Closes the score screen at the end of a run, after its first second. Local to your game. |
+| `17 - Gauntlet panel / Key` | F7 | Opens and closes the gauntlet panel: arena setup (host and admins), how to play, the way to an arena, the last run's results and feedback links. Local to your game. |
+| `17 - Gauntlet panel / ShowOnLoad` | true | Opens the gauntlet panel once each time you load into a world. The panel's "Don't show this when I load a world" box turns it off. Local to your game. |
 
 ## License
 

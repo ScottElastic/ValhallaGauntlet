@@ -279,6 +279,7 @@ namespace ValhallaGauntlet.Run
             {
                 GauntletSounds.Broadcast(GauntletSound.Victory, site.Center);
                 PayCoins(coins, $" for {name}");
+                secretsWon++;
                 if (PerksOn) GrantPerks(1, 0);
                 Announce($"{name} won! {coins} coins" + (PerksOn ? " and one extra perk pick" : "") + " each.");
                 SendHud();

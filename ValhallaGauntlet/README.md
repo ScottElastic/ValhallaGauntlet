@@ -1,6 +1,6 @@
 # Valhalla Gauntlet
 
-**Arena survival for 1–10 Vikings** · Solo, co-op, bots and dedicated servers · v1.6.0
+**Arena survival for 1–10 Vikings** · Solo, co-op, bots and dedicated servers · v1.6.1
 
 ![The portal opens in the middle of the arena](https://raw.githubusercontent.com/ScottElastic/ValhallaGauntlet/main/docs/media/portal.webp)
 
@@ -105,12 +105,17 @@ On a **Harpooned** wave, you share eight metres of chain. Run in opposite direct
 
 ![The octagonal arena and armory in a forest clearing](https://raw.githubusercontent.com/ScottElastic/ValhallaGauntlet/main/docs/media/arena.jpg)
 
-1. Everyone installs **Valhalla Gauntlet** with **BepInExPack Valheim** and **Jötunn** in a fresh mod manager profile. Use matching versions on all clients and the server.
-2. Launch modded with `-console`. On open ground away from spawn, the host or server admin presses **F5** and runs `arena build`. An up-to-date 1.4 arena already works.
-3. Gather in the arena or armory. Press **E** at the rune stone, choose your path with **P**, gear up and ring the bell.
+**No console needed.** The gauntlet panel greets you the first time you load into a world. Press **F7** to open it any time.
 
-**Upgrading from 1.5.x?** Everyone needs 1.6.0, including the server. End the run, empty the arena containers and have the host or admin use `arena rebuild` once for the wider double gate and inward-facing wardrobes. Arena records carry over.
+1. Everyone installs **Valhalla Gauntlet** with **BepInExPack Valheim** and **Jötunn** in a fresh mod manager profile. Use matching versions on all clients and the server.
+2. The host or server admin walks to open ground away from spawn, presses **F7** and chooses **Create an Arena**. The preview draws the walls on the ground: green fits, red tells you what's in the way. Or press **Find a Spot Near Me** and follow the beacon. Then **Build the Arena**.
+3. Back at spawn, choose **Place Portal Here**. It links to the portal upstairs in the armory.
+4. Gather in the arena or armory. Press **E** at the rune stone, choose your path with **P**, gear up and ring the bell.
+
+Friends get **How to Play** and **Join an Existing Arena**, which shows where the portal and arena are and marks them on the map.
+
+**Upgrading from 1.5.x?** Everyone needs 1.6.x, including the server. End the run, empty the arena containers and have the host or admin choose **F7 → Arena Setup → Rebuild Nearby Arena** once for the wider double gate and inward-facing wardrobes. Arena records carry over.
 
 By default, your own gear and skills are put aside until the run ends. Look at the signs above both forges for controls and prices. The **Forge** repairs and upgrades metal gear. The **Black Forge** also sells companions, wall ballistas and two team upgrades for their bolts. Ballistas grow stronger through wave 36.
 
-[Full player guide](https://github.com/ScottElastic/ValhallaGauntlet/blob/main/docs/player-guide.md) · [Report a bug](https://github.com/ScottElastic/ValhallaGauntlet/issues) · [Source and MIT license](https://github.com/ScottElastic/ValhallaGauntlet)
+[Full player guide](https://github.com/ScottElastic/ValhallaGauntlet/blob/main/docs/player-guide.md) · [Share feedback](https://github.com/ScottElastic/ValhallaGauntlet/discussions) · [Report a bug](https://github.com/ScottElastic/ValhallaGauntlet/issues) · [Source and MIT license](https://github.com/ScottElastic/ValhallaGauntlet)

@@ -41,6 +41,18 @@ empty-arena warning, war horns and biome/boss music, the Golden Fuling, and five
 - Translations
 - Boss Rush (replaced by the multi-boss chance above)
 
+## Getting players to their first wave (1.6.1)
+
+A release with no new gameplay, about accessibility, discoverability and feedback:
+
+- ~~**No console.**~~ Done in 1.6.1: the gauntlet panel (F7, and once on loading a world) with
+  arena setup, a placement preview, a spot finder, the entrance portal and rebuilds.
+- ~~**Feedback invitation.**~~ Done in 1.6.1: links to GitHub Discussions and bug reports on the
+  panel and the results screen. Still to do: a pinned feedback thread in Discussions.
+- ~~**Shareable results.**~~ Done in 1.6.1: bosses, curses, secret rooms, party and awards.
+- **Gameplay trailer** (30–45 seconds): the arena being built, a harpooned wave, Polymorph,
+  Valkyrie, TrollHeim and a secret portal. Not started.
+
 ## Release and multiplayer work
 
 These are outside this feature pass; they do not need to wait for every feature above:

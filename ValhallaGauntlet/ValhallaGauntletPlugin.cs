@@ -15,7 +15,7 @@ namespace ValhallaGauntlet
     {
         public const string PluginGUID = "com.valhallagauntlet.valheim";
         public const string PluginName = "ValhallaGauntlet";
-        public const string PluginVersion = "1.6.0";
+        public const string PluginVersion = "1.6.1";
 
         private void Awake()
         {
@@ -41,6 +41,8 @@ namespace ValhallaGauntlet
             gameObject.AddComponent<Ui.GauntletHud>();
             gameObject.AddComponent<Ui.PerkPanel>();
             gameObject.AddComponent<Ui.ForgeShopPanel>();
+            gameObject.AddComponent<Ui.GauntletPanel>();
+            gameObject.AddComponent<Arena.ArenaPlacement>();
             Bots.BotPrefab.Register();
             Arena.ArenaProps.Register();
             TrapModels.Register();
@@ -54,7 +56,7 @@ namespace ValhallaGauntlet
             DevHitCommand.Register();
 #endif
 
-            Jotunn.Logger.LogInfo($"{PluginName} {PluginVersion} loaded. Open the console (F5) and type: arena build, then arena start");
+            Jotunn.Logger.LogInfo($"{PluginName} {PluginVersion} loaded. In game, press {GauntletConfig.PanelKey.Value} for the gauntlet panel: create an arena, learn how to play, or find the way in.");
         }
     }
 }

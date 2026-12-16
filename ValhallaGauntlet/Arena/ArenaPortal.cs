@@ -125,13 +125,13 @@ namespace ValhallaGauntlet.Arena
                 {
                     __result = "Portal out of the gauntlet\n<size=14>" + (linked
                         ? "Walk through it to its other end, and come back the same way."
-                        : "It goes nowhere yet. The host puts up its other end (at the world's spawn, say) with: arena portal") + "</size>";
+                        : $"It goes nowhere yet. The host puts up its other end (at the world's spawn, say) from the gauntlet panel: [{GauntletConfig.PanelKey.Value}], Arena Setup.") + "</size>";
                 }
                 else
                 {
                     __result = "Portal to the Valhalla Gauntlet\n<size=14>" + (linked
                         ? "Walk through it to the arena's armory."
-                        : "It goes nowhere yet: the arena's armory needs its portal. Type 'arena rebuild' near the arena.") + "</size>";
+                        : $"It goes nowhere yet: the arena's armory needs its portal. The host rebuilds the arena from the gauntlet panel: [{GauntletConfig.PanelKey.Value}], Arena Setup.") + "</size>";
                 }
             }
         }

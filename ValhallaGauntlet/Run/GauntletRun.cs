@@ -257,6 +257,9 @@ namespace ValhallaGauntlet.Run
         private int wavesBeaten;
         private int lastBeaten;
 
+        /// <summary>For the results screen: bosses killed on beaten waves, curses on beaten waves (Harpooned counts) and secret rooms won.</summary>
+        private int bossesBeaten, cursesSurvived, secretsWon;
+
         /// <summary>Only a run that started at wave 1 and skipped none can set the arena's record.</summary>
         private int startWave;
         private bool skipped;
@@ -337,6 +340,7 @@ namespace ValhallaGauntlet.Run
             runStarted = Time.time;
             wavesBeaten = 0;
             lastBeaten = 0;
+            bossesBeaten = cursesSurvived = secretsWon = 0;
             Paused = false;
             emptySeconds = 0f;
             emptyWarned = false;
@@ -944,6 +948,8 @@ namespace ValhallaGauntlet.Run
                         DespawnAll(); // whatever joined the wave goes with it
                         wavesBeaten++;
                         lastBeaten = Wave;
+                        bossesBeaten += CurrentPlan != null ? CurrentPlan.Orders.Count(o => o.Boss) : 0;
+                        cursesSurvived += activeCurses.Count + (waveHarpooned ? 1 : 0);
                         GauntletSounds.Broadcast(GauntletSound.Victory, site.Center);
                         NextRound($"Wave {Wave} beaten!", beaten: true);
                     }
@@ -2488,6 +2494,10 @@ namespace ValhallaGauntlet.Run
                 WavesBeaten = wavesBeaten,
                 Seconds = Time.time - runStarted,
                 Kills = Kills,
+                LastBeaten = lastBeaten,
+                Bosses = bossesBeaten,
+                CursesSurvived = cursesSurvived,
+                SecretsWon = secretsWon,
             };
             foreach (Fighter f in fighters)
             {

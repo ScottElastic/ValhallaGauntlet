@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using HarmonyLib;
 using UnityEngine;
 using ValhallaGauntlet.Bots;
@@ -272,6 +273,24 @@ namespace ValhallaGauntlet.Run
         public int Kills;
         public readonly List<FighterScore> Fighters = new List<FighterScore>();
 
+        // Added in 1.6.1, after everything 1.6.0 sends, so the two still read each other's scores:
+        // a 1.6.0 game stops before them, and a 1.6.1 game reading a 1.6.0 host's score finds none.
+
+        /// <summary>Whether the host sent the results below (1.6.1 and later).</summary>
+        public bool HasHighlights;
+
+        /// <summary>The last wave the run beat (0: none).</summary>
+        public int LastBeaten;
+
+        /// <summary>Bosses killed on beaten waves (twins count as two).</summary>
+        public int Bosses;
+
+        /// <summary>Curses on the waves the run beat, added up.</summary>
+        public int CursesSurvived;
+
+        /// <summary>Secret portal rooms won.</summary>
+        public int SecretsWon;
+
         public ZPackage Write()
         {
             var pkg = new ZPackage();
@@ -295,6 +314,10 @@ namespace ValhallaGauntlet.Run
                 pkg.Write(f.Deaths);
             }
 
+            pkg.Write(LastBeaten);
+            pkg.Write(Bosses);
+            pkg.Write(CursesSurvived);
+            pkg.Write(SecretsWon);
             return pkg;
         }
 
@@ -326,8 +349,25 @@ namespace ValhallaGauntlet.Run
                 });
             }
 
+            // Four ints a 1.6.1 host adds; a 1.6.0 host's score ends here.
+            if (pkg.Size() - pkg.GetPos() >= 4 * sizeof(int))
+            {
+                score.HasHighlights = true;
+                score.LastBeaten = pkg.ReadInt();
+                score.Bosses = pkg.ReadInt();
+                score.CursesSurvived = pkg.ReadInt();
+                score.SecretsWon = pkg.ReadInt();
+            }
+
             return score;
         }
+
+        /// <summary>The awards on the results screen, worked out from the fighters' scores.</summary>
+        public List<RunAward> Awards() =>
+            RunHighlights.Awards(Fighters.Select(f => (f.Name ?? "", f.Bot, f.Kills, f.Damage, f.Deaths)).ToList());
+
+        /// <summary>Who took part: "Solo", "3 Vikings", "2 Vikings + 1 bot".</summary>
+        public string Party() => RunHighlights.Party(Fighters.Count(f => !f.Bot), Fighters.Count(f => f.Bot));
 
         /// <summary>The score as plain lines, for the console and the log.</summary>
         public IEnumerable<string> Lines()
@@ -338,6 +378,9 @@ namespace ValhallaGauntlet.Run
             if (NewBest) yield return $"New best for this arena{mode}: wave {BestWave}!";
             else if (BestWave > 0) yield return $"This arena's best{mode}: wave {BestWave} ({BestBy}).";
             if (!string.IsNullOrEmpty(Note)) yield return Note;
+            if (HasHighlights)
+                yield return $"Party: {Party()}. Bosses defeated: {Bosses}. Curses survived: {CursesSurvived}. Secret rooms won: {SecretsWon}.";
+            foreach (RunAward award in Awards()) yield return $"  {award}";
             foreach (FighterScore f in Fighters)
             {
                 yield return $"  {f.Name}: {f.Kills} kills, {f.Damage:0} damage, {f.Deaths} death(s)";

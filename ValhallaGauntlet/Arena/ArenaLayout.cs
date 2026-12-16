@@ -245,6 +245,32 @@ namespace ValhallaGauntlet.Arena
             return false;
         }
 
+        /// <summary>
+        /// The edge of the ground <see cref="Covers"/> takes in, relative to the centre: the octagon,
+        /// closed, then the armory and each pen as three sides standing out from it. What the
+        /// placement preview draws.
+        /// </summary>
+        public List<(Vector3[] Points, bool Closed)> Outline()
+        {
+            var lines = new List<(Vector3[], bool)>();
+            float corner = (Apothem + 1f) / Mathf.Cos(22.5f * Mathf.Deg2Rad);
+            var octagon = new Vector3[8];
+            for (int i = 0; i < 8; i++) octagon[i] = Normal(i * 45f + 22.5f) * corner;
+            lines.Add((octagon, true));
+
+            for (int side = 0; side < 8; side++)
+            {
+                if (side != 0 && !IsPenSide(side)) continue;
+                float halfWidth = side == 0 ? ArmoryHalfWidth + 1f : 5f;
+                float depth = side == 0 ? ArmoryBack + 1f : 10f;
+                Vector3 along = Tangent(side * 45f), @out = Normal(side * 45f);
+                Vector3 wall = @out * (Apothem + 1f), far = @out * (Apothem + depth);
+                lines.Add((new[] { wall - along * halfWidth, far - along * halfWidth, far + along * halfWidth, wall + along * halfWidth }, false));
+            }
+
+            return lines;
+        }
+
         /// <summary>Whether a point (relative to the centre) is inside the armory's walls, on either floor.</summary>
         public bool InArmory(Vector3 p)
         {

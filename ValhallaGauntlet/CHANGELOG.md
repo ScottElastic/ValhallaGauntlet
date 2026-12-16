@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.6.1 (First wave)
+
+- No console needed. The gauntlet panel greets you the first time you load into a world, and **F7** opens it any time. Tick "Don't show this when I load a world" to keep it closed.
+- Hosts and admins can choose **Create an Arena**. **Preview Here** draws the arena on the ground: green fits, red explains what's in the way. **Find a Spot Near Me** searches the ground within 64 m for the flattest fit and marks it with a beacon. **Build the Arena**, **Place Portal Here** and **Rebuild Nearby Arena** replace `arena build`, `arena portal` and `arena rebuild`, which still work.
+- Everyone gets **How to Play** and **Join an Existing Arena**, which says where the portal and arena are and can pin them on your map.
+- The results screen is made for sharing: highest wave beaten, difficulty, party, time, kills, bosses defeated, curses survived and secret rooms won, plus MVP, Most Kills, Heaviest Hitter and Unbroken awards.
+- Tell us what you think: the results screen and the panel link to [GitHub Discussions](https://github.com/ScottElastic/ValhallaGauntlet/discussions) and bug reports. **Last Run's Results** brings the screen back.
+- Plays with 1.6.0. A 1.6.0 host's results show without the new numbers. A 1.6.0 arena needs no rebuild.
+
 ## 1.6.0 (Co-op balance)
 
 - Install on all peers. After ending a run, empty arena containers and use `arena rebuild` once. This fits a double gate with outer hinges, turns wardrobes toward the aisle and repairs the terrain while keeping records.

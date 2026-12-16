@@ -146,6 +146,13 @@ namespace ValhallaGauntlet
         /// <summary>Each player's own key for closing the score screen; not synced.</summary>
         public static ConfigEntry<KeyboardShortcut> ScoreKey;
 
+        // 17 - Gauntlet panel
+        /// <summary>Each player's own key for the gauntlet panel (welcome, setup, how to play, feedback); not synced.</summary>
+        public static ConfigEntry<KeyboardShortcut> PanelKey;
+
+        /// <summary>Whether the gauntlet panel opens by itself once each time this player loads into a world; not synced.</summary>
+        public static ConfigEntry<bool> ShowWelcome;
+
         // 13 - Traps
         public static ConfigEntry<bool> Traps;
         public static ConfigEntry<int> FirstTrapWave;
@@ -491,6 +498,14 @@ namespace ValhallaGauntlet
             ScoreKey = cfg.Bind("16 - Score screen", "CloseKey", new KeyboardShortcut(UnityEngine.KeyCode.LeftShift),
                 "Closes the score screen at the end of a run (after its first second, so a sprint as the run ends doesn't " +
                 "close it unseen). 'arena score' in the console shows it again. Only your own game.");
+
+            const string panel = "17 - Gauntlet panel";
+            PanelKey = cfg.Bind(panel, "Key", new KeyboardShortcut(UnityEngine.KeyCode.F7),
+                "Opens and closes the gauntlet panel: create an arena and its portal without the console (host and admins), " +
+                "how to play, how to reach an arena, and feedback links. Only your own game.");
+            ShowWelcome = cfg.Bind(panel, "ShowOnLoad", true,
+                "Open the gauntlet panel once each time you load into a world. The panel's 'Don't show this again' box " +
+                "turns it off. Only your own game.");
 
             const string traps = "13 - Traps";
             Traps = Synced(cfg, traps, "Traps", true, null,

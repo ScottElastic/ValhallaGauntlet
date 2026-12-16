@@ -27,7 +27,7 @@ namespace ValhallaGauntlet.Ui
         private const float Top = 10f;
 
         private const float HudWidth = 520f;
-        private const float ScoreWidth = 660f;
+        private const float ScoreWidth = 720f;
 
         private static readonly Color Chain = new Color(1f, 0.5f, 0.32f);
         private static readonly Color Faint = new Color(0.75f, 0.72f, 0.66f);
@@ -96,6 +96,12 @@ namespace ValhallaGauntlet.Ui
         public static HudState Current =>
             state != null && state.Active && Time.time - stateTime < StaleSeconds ? state : null;
 
+        /// <summary>Whether a run has ended since this player came into the world, so there are results to show again.</summary>
+        public static bool HasScore => lastScore != null;
+
+        /// <summary>Whether the results screen is up.</summary>
+        public static bool ScoreVisible => lastScore != null && Time.time < scoreUntil;
+
         public static void ShowScore(RunScore score)
         {
             lastScore = score;
@@ -115,10 +121,17 @@ namespace ValhallaGauntlet.Ui
                 return "Score hidden.";
             }
 
+            ShowLastScore();
+            return string.Join("\n", lastScore.Lines());
+        }
+
+        /// <summary>Brings the last run's results screen back for another <see cref="ScoreSeconds"/>, from the gauntlet panel.</summary>
+        public static void ShowLastScore()
+        {
+            if (lastScore == null) return;
             scoreUntil = Time.time + ScoreSeconds;
             scoreShown = Time.time;
             scoreDirty = true;
-            return string.Join("\n", lastScore.Lines());
         }
 
         private void Update()
@@ -460,7 +473,7 @@ namespace ValhallaGauntlet.Ui
             }
 
             // It sits above the game's own windows, so it steps aside for them.
-            bool covered = Menu.IsVisible() || InventoryGui.IsVisible() || Minimap.IsOpen();
+            bool covered = Menu.IsVisible() || InventoryGui.IsVisible() || Minimap.IsOpen() || GauntletPanel.IsOpen;
             if (scoreRoot.activeSelf == covered) scoreRoot.SetActive(!covered);
             if (!covered && Time.time - scoreShown >= CloseDelay && ClosePressed())
             {
@@ -489,20 +502,38 @@ namespace ValhallaGauntlet.Ui
 
             bool record = score.BestWave > 0;
             bool note = !string.IsNullOrEmpty(score.Note);
-            float height = 234f + (!record ? 0f : score.NewBest ? 30f : 54f) + (note ? 24f : 0f) + 28f * score.Fighters.Count;
             GameObject panel = GUIManager.Instance.CreateWoodpanel(parent, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(0f, -70f), ScoreWidth, height, false);
+                new Vector2(0f, -40f), ScoreWidth, 600f, false);
             panel.name = "ValhallaGauntletScore";
             var rect = (RectTransform)panel.transform;
             foreach (Graphic g in panel.GetComponentsInChildren<Graphic>()) g.raycastTarget = false;
 
-            float y = -18f;
+            // Made to be screenshotted and shared: the mod's name, the run's numbers, the awards, the table.
+            float y = -16f;
             bool normal = score.Difficulty == Difficulty.Normal;
             string mode = normal ? "" : $" on {score.Difficulty}";
-            Row(rect, titleFont, 40, GUIManager.Instance.ValheimOrange, ref y, 48f, normal ? "The Gauntlet" : $"The Gauntlet: {score.Difficulty}", fit: false);
+            Row(rect, titleFont, 44, GUIManager.Instance.ValheimOrange, ref y, 52f, "Valhalla Gauntlet", fit: false);
             Row(rect, font, 20, GUIManager.Instance.ValheimBeige, ref y, 30f, GauntletPlayers.Localize(score.Headline));
-            Row(rect, font, 20, GUIManager.Instance.ValheimBeige, ref y, 30f,
-                $"Waves beaten {score.WavesBeaten}   ·   Kills {score.Kills}   ·   Time {RunScore.Clock(score.Seconds)}");
+            y -= 6f;
+
+            string reached = score.HasHighlights
+                ? (score.LastBeaten > 0 ? $"Wave {score.LastBeaten}" : "None")
+                : score.WavesBeaten.ToString();
+            Tiles(rect, font, ref y,
+                (score.HasHighlights ? "Highest wave beaten" : "Waves beaten", reached),
+                ("Difficulty", score.Difficulty.ToString()),
+                ("Party", score.Party()),
+                ("Time", RunScore.Clock(score.Seconds)));
+            if (score.HasHighlights)
+            {
+                Tiles(rect, font, ref y,
+                    ("Kills", score.Kills.ToString()),
+                    ("Bosses defeated", score.Bosses.ToString()),
+                    ("Curses survived", score.CursesSurvived.ToString()),
+                    ("Secret rooms won", score.SecretsWon.ToString()));
+            }
+
+            y -= 4f;
             if (record && score.NewBest)
             {
                 Row(rect, font, 20, GUIManager.Instance.ValheimYellow, ref y, 30f, $"A new best for this arena{mode}: wave {score.BestWave}!");
@@ -515,6 +546,17 @@ namespace ValhallaGauntlet.Ui
 
             if (note) Row(rect, font, 16, Faint, ref y, 24f, score.Note);
 
+            List<RunAward> awards = score.Awards();
+            if (awards.Count > 0)
+            {
+                y -= 6f;
+                foreach (RunAward award in awards)
+                {
+                    Row(rect, font, 18, GUIManager.Instance.ValheimBeige, ref y, 26f,
+                        $"<color=#FFD479>{award.Title}</color>   {award.Names}   <color=#BFB8A8>{award.Detail}</color>");
+                }
+            }
+
             y -= 12f;
             Columns(rect, font, 18, GUIManager.Instance.ValheimOrange, ref y, "Fighter", "Kills", "Damage", "Deaths");
             foreach (FighterScore f in score.Fighters)
@@ -523,10 +565,40 @@ namespace ValhallaGauntlet.Ui
                     f.Deaths.ToString());
             }
 
-            y -= 8f;
+            y -= 10f;
+            string panelKey = GauntletConfig.PanelKey.Value.MainKey == KeyCode.None ? "" : $" Press [{GauntletConfig.PanelKey.Value}] for the feedback links.";
+            Row(rect, font, 16, GUIManager.Instance.ValheimYellow, ref y, 24f,
+                $"Enjoying Valhalla Gauntlet? Tell us your highest wave, favorite curse or what you'd change.{panelKey}");
             string close = GauntletConfig.ScoreKey.Value.MainKey == KeyCode.None ? "" : $"Press [{GauntletConfig.ScoreKey.Value}] to close this. ";
-            Row(rect, font, 15, Faint, ref y, 24f, $"{close}Type 'arena score' in the console to see it again.");
+            string again = GauntletConfig.PanelKey.Value.MainKey == KeyCode.None ? "'arena score' shows it again." : $"[{GauntletConfig.PanelKey.Value}] shows it again.";
+            Row(rect, font, 15, Faint, ref y, 22f, $"{close}{again}");
+            Row(rect, font, 13, Faint, ref y, 20f, $"Valhalla Gauntlet {ValhallaGauntletPlugin.PluginVersion} for Valheim · thunderstore.io · scoot_the_hero");
+            float height = -y + 14f;
+            rect.sizeDelta = new Vector2(ScoreWidth, height);
+
+            // Ten fighters and every award make a tall screen: shrink it to fit a small window.
+            if (parent is RectTransform canvas && canvas.rect.height > 0f)
+            {
+                float fit = Mathf.Min(1f, (canvas.rect.height - 40f) / height, (canvas.rect.width - 24f) / ScoreWidth);
+                rect.localScale = Vector3.one * Mathf.Max(0.5f, fit);
+                rect.anchoredPosition = new Vector2(0f, fit < 1f ? 0f : -40f);
+            }
+
             return panel;
+        }
+
+        /// <summary>A row of up to four numbers, each under its own small label.</summary>
+        private static void Tiles(RectTransform parent, Font font, ref float y, params (string Label, string Value)[] tiles)
+        {
+            float width = (ScoreWidth - 60f) / tiles.Length;
+            float left = -(ScoreWidth - 60f) / 2f;
+            for (int i = 0; i < tiles.Length; i++)
+            {
+                Cell(parent, font, 14, Faint, y, left + i * width, width, 20f, tiles[i].Label, TextAnchor.MiddleCenter);
+                Cell(parent, font, 22, GUIManager.Instance.ValheimBeige, y - 20f, left + i * width, width, 30f, tiles[i].Value, TextAnchor.MiddleCenter);
+            }
+
+            y -= 56f;
         }
 
         /// <summary>A centred line across the panel. With <paramref name="fit"/>, a line too long for it shrinks to fit.</summary>

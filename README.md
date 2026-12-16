@@ -4,7 +4,7 @@ An open-source Valheim mod: an arena survival mode. Players fight wave after wav
 in a walled octagon, sometimes chained together and sometimes under random curses (drunk, on
 ice...), restocking gear and food and getting Rested in the armory between waves.
 
-**1.6.0 · Co-op balance** — [Download on Thunderstore](https://thunderstore.io/c/valheim/p/scoot_the_hero/ValhallaGauntlet/) · [Player guide](docs/player-guide.md)
+**1.6.1 · First wave** — [Download on Thunderstore](https://thunderstore.io/c/valheim/p/scoot_the_hero/ValhallaGauntlet/) · [Player guide](docs/player-guide.md)
 
 After waves 5, 10, 15, 20 and 25, the party can step through a portal for a bonus challenge. Each win gives everyone 10 coins and a perk pick. A failed objective costs all run coins. A full party wipe ends the run. Ring the ready bell to skip the portal.
 
@@ -34,7 +34,10 @@ ValhallaGauntlet/              the BepInEx plugin
   Arena/
     ArenaLayout.cs             where every piece goes: pure geometry, no world access
     ArenaProps.cs              the rune stone and ready bell: custom prefabs, interactions and host RPCs
-    ArenaBuilder.cs            `arena build / rebuild / clear / info`: site check, clearing, terrain, placement
+    ArenaBuilder.cs            `arena build / rebuild / clear / info`, and the panel's build and rebuild: site check, clearing, terrain, placement
+    ArenaPlacement.cs          the host's placement preview (the arena's edge drawn on the ground, green or red with the reason) and "Find a spot near me"
+    SiteSearch.cs              where that search looks, in what order, and how it picks the flattest nearby spot; pure, no Unity
+    ArenaDirectory.cs          the arenas and entrance portals this game knows of anywhere in the world, for the panel's status lines and map pins
     ArenaPieces.cs             marks arena pieces, keeps them intact and their fires lit, crafting stations at level 4, the lockers' size and names, the curse signs' text (Harmony patches)
     ArenaSigns.cs              the four curse signs inside the armory gate: titles, and hover text built from the config and the coming wave
     ArenaPortal.cs             `arena portal`: the far end of the armory's upstairs portal, kept clear of the arena; the portals' hover text, and no renaming them
@@ -95,8 +98,10 @@ ValhallaGauntlet/              the BepInEx plugin
     GauntletChains.cs          harpooned waves: the host's chain list, the pull on each game's own characters, the drawn line
     ChainClothesline.cs        a chain swept into a monster knocks it down (forced stagger, push, a little damage)
     GauntletScore.cs           HUD and score data sent to players; counts damage and kills (patch on Character.RPC_Damage)
+    RunHighlights.cs           the results screen's awards (MVP, most kills, heaviest hitter, unbroken) and party line; pure, no Unity
   Ui/
-    GauntletHud.cs             the wave display at the top of the screen and the score panel at the end of a run
+    GauntletHud.cs             the wave display at the top of the screen and the results screen at the end of a run
+    GauntletPanel.cs           the gauntlet panel (F7, and once on loading a world): welcome, arena setup without the console, how to play, joining, feedback links
     MessageWrap.cs             makes the game's yellow centre message wrap, so long announcements stay on screen
     ForgeShopPanel.cs          the black forge shop, six offers, coins, damage and capacity
     PerkPanel.cs               the perk panel (P), `arena perks` / `arena perk`, and the pick RPC to the host
@@ -120,7 +125,7 @@ ValhallaGauntlet/              the BepInEx plugin
     MonsterTraits.cs           monster traits: the dice, the numbers, names and summaries; pure, no Unity
   Package/                     Thunderstore manifest + icon
 scripts/publish.ps1            post-build: deploy (Debug) or package (Release)
-tests/                         console tests, including SecretTrial.Tests, BallistaPurchase.Tests and PerkSheet.Tests
+tests/                         console tests, including SecretTrial.Tests, BallistaPurchase.Tests, PerkSheet.Tests and Onboarding.Tests
 ```
 
 ## Setup
@@ -152,7 +157,7 @@ solution directory.
 
 ## Testing
 
-See [Secret portals and combat playtest](docs/secret-portals-playtest.md) for focused checks.
+See [Secret portals and combat playtest](docs/secret-portals-playtest.md) and [First wave: onboarding checks](docs/first-wave-onboarding.md) for focused checks.
 Build Release for the console suites. Debug automatically deploys to the configured game.
 
 ```powershell
